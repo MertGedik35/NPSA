@@ -20,10 +20,15 @@ def test_i4_gradients_reach_kia_mreh_and_late_fusion_maps() -> None:
     last = output.session_traces[0].blocks[-1]
     assert last.prepared.shortlist_ids.numel() >= 2
     assert last.stage_reads[0].selected_chunk_ids.shape[-1] == 2
-    assert not torch.equal(
-        last.stage_reads[0].selected_scores[:, 0],
-        last.stage_reads[0].selected_scores[:, 1],
-    )
+    score_gap = (
+        last.stage_reads[0].selected_scores[:, 0]
+        - last.stage_reads[0].selected_scores[:, 1]
+    ).abs()
+    assert torch.all(score_gap > 1.0e-8)
+    for selected in last.stage_reads[0].selected_chunk_ids:
+        first = last.prepared.snapshot.get_record(int(selected[0]))
+        second = last.prepared.snapshot.get_record(int(selected[1]))
+        assert not torch.equal(first.token_ids, second.token_ids)
 
     loss = output.logits[:, -2:].square().mean()
     loss.backward()
@@ -41,6 +46,7 @@ def test_i4_gradients_reach_kia_mreh_and_late_fusion_maps() -> None:
     assert _nonzero(model.kia.summary_projection.weight)
     assert _nonzero(model.kia.root_projection.weight)
     assert _nonzero(model.kia.chunk_projection.weight)
+    assert _nonzero(model.kia.token_embedding.weight)
     assert _nonzero(model.token_embedding.weight)
     assert _nonzero(model.position_embedding.weight)
     assert _nonzero(model.vocabulary_head.weight)
@@ -52,7 +58,10 @@ def test_i4_gradients_reach_kia_mreh_and_late_fusion_maps() -> None:
         assert _nonzero(stage.dendrite.weight_input)
         assert _nonzero(stage.dendrite.weight_read)
         assert _nonzero(stage.dendrite.weight_context)
+        assert _nonzero(stage.dendrite.weight_output)
         assert _nonzero(stage.transition_projection.weight)
+        assert _nonzero(stage.tau_raw)
+        assert _nonzero(stage.interaction_raw)
         assert _nonzero(stage.output_projection.weight)
 
 

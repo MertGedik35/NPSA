@@ -14,6 +14,11 @@ def test_i0_shapes_depth_store_levels_and_graph_order() -> None:
     output = model(tokens, encoder_version="shape-v1", session_ids=("a", "b"))
 
     assert len(model.stages) == 2
+    assert [
+        name
+        for name, _ in model.named_parameters()
+        if name == "kia.token_projection.weight"
+    ] == ["kia.token_projection.weight"]
     assert output.logits.shape == (2, 5, 17)
     assert output.pre_fusion_hidden.shape == (2, 5, 6)
     assert output.fused_hidden.shape == (2, 5, 6)
