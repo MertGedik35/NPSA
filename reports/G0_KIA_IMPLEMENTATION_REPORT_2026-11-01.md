@@ -168,3 +168,91 @@ and has no known remaining mathematical-contract violation in G0-KİA scope.
 **NO-GO for G1 or subsequent architecture stages under this report.** Review and
 merge are intentionally separate decisions; passing numerical G0-KİA does not
 establish recall quality, speed, energy efficiency or scientific novelty.
+
+## PR #1 P1 review correction addendum
+
+This addendum preserves all earlier historical evidence above and records the
+correction of PR #1 review discussion `discussion_r4437050461` against reviewed
+HEAD `1c59766301a59cacc0fd9b8323be56febac41d65`.
+
+### Root cause and correction
+
+`StoreSnapshot.validate()` enforced full root/index/payload coherence during
+publication or an explicit validation call. The actual `get_record()` path
+checked only part of the selected row, while `KIAReference.read_block()` did not
+perform snapshot coherence validation before block scoring. Its `K=0` early
+return could therefore consume an inconsistent root without checking the
+snapshot's append-only visibility contract.
+
+Correction commit:
+`32cd8b414f446655a225679f355a0efb3cdbb61c`.
+
+The correction makes the validation boundary explicit:
+
+- `StoreSnapshot.validate_coherence()` checks root/index/payload metadata,
+  session and encoder IDs, chunk IDs and spans, record versions, keys,
+  summaries, serialized sizes, root mean and the append-only publication
+  sequence.
+- `KIAReference.read_block()` calls that coherence check before reading the
+  root, computing the block query, scoring keys or taking the `K=0` path.
+- `StoreSnapshot.get_record()` repeats coherence validation for direct record
+  reads and then performs the selected record's full hash/content validation.
+- `StoreSnapshot.validate()` remains the publication/explicit full validation:
+  it combines coherence validation with every exact payload hash check.
+- Root-only `K=0` validates all routing-visible metadata but intentionally does
+  not open exact token/source payloads, preserving the frozen root-only access
+  contract.
+
+### Added regression coverage
+
+Seven collected test cases were added to `tests/test_kia_store.py`, covering:
+
+1. root version older than a contained record and root/payload session mismatch;
+2. payload chunk ID and token-span inconsistencies (two parametrized cases);
+3. duplicate/out-of-sequence record publication version;
+4. invalid snapshot passed to normal `read_block()` and to `K=0` (two cases);
+5. a legitimate historical snapshot remains readable after a later publication.
+
+The earlier missing/corrupt/hash, atomic visibility, mixed-version, stale
+encoder, access-byte and exact-record tests remain unchanged and passing.
+
+### Actual post-correction verification
+
+Targeted store/routing/byte run:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -ra tests/test_kia_store.py tests/test_kia_routing.py tests/test_kia_bytes.py
+```
+
+Result: `24 passed in 2.38s`.
+
+Complete suite on the exact correction commit:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -ra
+```
+
+Result: `110 passed in 3.71s` — 75 original G0-Core tests and 35 G0-KİA
+tests; 0 failed, 0 skipped, 0 xfailed.
+
+Isolated original regression on the exact correction commit:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -ra tests/test_causality.py tests/test_dendrite.py tests/test_gradients.py tests/test_memory.py tests/test_scan.py tests/test_stability.py
+```
+
+Result: `75 passed in 2.80s`.
+
+Section 10 conditions 3, 4 and 5 now have direct actual-read-path regression
+coverage. Condition 12 remains PASS. No frozen specification, G0-Core source,
+historical report, MREH file or unrelated module changed.
+
+### Updated scoped decision
+
+**GO recommendation for merging the G0-KİA PR after the P1 thread is reviewed
+and resolved.** The reported coherence defect is corrected with direct
+regression coverage and no known remaining G0-KİA mathematical-contract
+violation.
+
+**NO-GO remains in force for G0-MREH, integration, training and G1.** This
+correction is not evidence of recall quality, efficiency or model performance.
