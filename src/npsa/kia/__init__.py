@@ -18,6 +18,7 @@ from npsa.kia.routing import (
     AccessByteCount,
     KIAReadResult,
     KIAReference,
+    PreparedKIAAccess,
     stable_topk,
 )
 from npsa.kia.store import (
@@ -35,6 +36,7 @@ __all__ = [
     "KIAReadResult",
     "KIARecordError",
     "KIAReference",
+    "PreparedKIAAccess",
     "RecordIntegrityError",
     "RecordNotFoundError",
     "RootRecord",
