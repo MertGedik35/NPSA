@@ -113,9 +113,10 @@ after observing these results.
 ```text
 Execution date: 2026-11-02 (Europe/Istanbul)
 Command: .\.venv\Scripts\python.exe scripts\run_g0_integrated_experiment.py
-Clean reproduction commit: TESTED_COMMIT_PENDING
+Clean reproduction commit: 0232e8610eb666431ac79090e20c27612088419d
 Python 3.13.5; PyTorch 2.15.0+cpu; NumPy 2.5.4; pytest 9.2.0
 Windows 11 10.0.26200; CPU; torch.float64; deterministic algorithms; one thread
+Full suite on the same commit: 170 collected, 170 passed, 0 failed, 0 skipped (7.52s)
 ```
 
 | Run | Initial CE | Final CE | Initial recall | Final recall | Update L2 | First-step diagnostic |

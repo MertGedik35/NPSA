@@ -4,7 +4,7 @@
 **Implementation period:** 2026-11-01 to 2026-11-02 (Europe/Istanbul)  
 **Baseline main:** `30077eb53b145478481b5e60e970aa1bec5826da`  
 **Contract freeze:** v0.2, commit `39d1075dad89065ebb3d4f01a079a1be7cdcc45e`  
-**Clean tested implementation commit:** `TESTED_COMMIT_PENDING`  
+**Clean tested implementation commit:** `0232e8610eb666431ac79090e20c27612088419d`  
 **Device/dtype:** CPU / float64 reference; existing registered float32 tests unchanged  
 
 ## Scope and implementation
@@ -59,8 +59,16 @@ After adding I6 trainability regression:
 # 16 passed, 154 deselected in 5.52s
 ```
 
-Final full-suite result on the clean tested commit is filled after the final
-evidence run: `FINAL_PYTEST_PENDING`.
+Final full-suite result on that clean commit:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -ra
+# collected 170 items; 170 passed, 0 failed, 0 skipped in 7.52s
+```
+
+The same clean commit reproduced the frozen training script with exactly the
+losses, predictions and update norms reported below; only wall-clock durations
+varied between repetitions.
 
 ## I0–I6 evidence
 
