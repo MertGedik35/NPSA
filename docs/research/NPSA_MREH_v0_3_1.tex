@@ -1,0 +1,769 @@
+\documentclass[10.5pt,a4paper]{article}
+\usepackage[margin=23mm,top=22mm,bottom=23mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Liberation Serif}
+\setsansfont{Liberation Sans}
+\setmonofont{Liberation Mono}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{graphicx,xcolor,tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,shapes.geometric,calc}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{fancyhdr,lastpage}
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{needspace}
+\usepackage{float}
+\definecolor{navy}{HTML}{10253E}
+\definecolor{teal}{HTML}{087C83}
+\definecolor{ink}{HTML}{253448}
+\definecolor{soft}{HTML}{EFF6F7}
+\definecolor{muted}{HTML}{586A7A}
+\definecolor{rule}{HTML}{D7E2E7}
+\definecolor{gold}{HTML}{A37830}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,pdftitle={NPSA - Multiscale Relational Energy Hypothesis v0.3.1},pdfsubject={Research note v0.3.1: predictive reconstruction, selective computation and rigorous research limits},pdfkeywords={NPSA, relational energy, hippocampus, dendrites, sparse activation, multiscale memory}}
+\color{ink}
+\titleformat{\section}{\Large\bfseries\sffamily\color{navy}}{\thesection}{0.75em}{}
+\titleformat{\subsection}{\large\bfseries\sffamily\color{navy}}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\sffamily\color{teal}}{\thesubsubsection}{0.65em}{}
+\titlespacing*{\section}{0pt}{15pt}{7pt}
+\titlespacing*{\subsection}{0pt}{11pt}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlist[itemize]{topsep=3pt,itemsep=2pt,leftmargin=18pt}
+\setlist[enumerate]{topsep=3pt,itemsep=3pt,leftmargin=18pt}
+\setlength{\headheight}{17pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{teal}\textbf{NPSA} / Multiscale Relational Energy Hypothesis}
+\fancyhead[R]{\sffamily\footnotesize\color{muted} Research note v0.3.1}
+\fancyfoot[L]{\sffamily\footnotesize\color{muted}1 November 2026  |  Research-to-implementation clarification}
+\fancyfoot[R]{\sffamily\footnotesize\color{muted}\thepage\ / \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0pt}
+\newtcolorbox{takeaway}[1][]{enhanced,breakable,colback=soft,colframe=teal!45!white,boxrule=.6pt,arc=2mm,left=10pt,right=10pt,top=8pt,bottom=8pt,#1}
+\newtcolorbox{caution}[1][]{enhanced,breakable,colback=gold!5,colframe=gold!45!white,boxrule=.6pt,arc=2mm,left=10pt,right=10pt,top=8pt,bottom=8pt,#1}
+\newcommand{\badgeB}{\textsf{\textbf{[B]}}}
+\newcommand{\badgeM}{\textsf{\textbf{[M]}}}
+\newcommand{\badgeH}{\textsf{\textbf{[H]}}}
+\newcommand{\badgeO}{\textsf{\textbf{[O]}}}
+\newcommand{\citeR}[1]{\textcolor{teal}{\textbf{[R#1]}}}
+\newcommand{\E}{\mathcal E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\prox}{\operatorname{prox}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\Act}{\mathcal A}
+\newtheorem{proposition}{Proposition}
+\newtheorem{remark}{Remark}
+\begin{document}
+
+\thispagestyle{empty}
+\vspace*{15mm}
+{\sffamily\color{teal}\large NPSA / FOUNDATIONAL RESEARCH}\par{\sffamily\color{muted}\small Nested Predictive State Architecture}\par\vspace{9mm}
+{\sffamily\bfseries\color{navy}\fontsize{26}{33}\selectfont Multiscale Relational\\Energy Hypothesis}\par\vspace{6mm}
+{\sffamily\Large\color{muted} Implementation-focused revision: mathematical readiness for the first trainable reference}\par
+\vspace{9mm}
+\begin{tikzpicture}[x=1cm,y=1cm,>=Latex]
+  \fill[soft] (0,0) rectangle (16,4.7);
+  \draw[rounded corners,teal!40,line width=.8pt] (0,0) rectangle (16,4.7);
+  \foreach \x/\y in {1/2.6,2.1/3.6,2.1/1.2,3.1/2.3,4.2/3.5,4.4/.9,5.3/2.2,6.5/3.1,7.1/1.1,8.2/2.5,9.5/3.6,9.7/1.4,11/2.7,12.4/3.7,12.8/1.1,14.2/2.5,15/3.5} {
+    \fill[teal!30] (\x,\y) circle (.085);
+  }
+  \draw[teal!40,line width=.55pt] (1,2.6)--(2.1,3.6)--(3.1,2.3)--(4.2,3.5)--(5.3,2.2)--(6.5,3.1)--(8.2,2.5)--(9.5,3.6)--(11,2.7)--(12.4,3.7)--(14.2,2.5)--(15,3.5);
+  \draw[teal!40,line width=.55pt] (2.1,1.2)--(3.1,2.3)--(4.4,.9)--(5.3,2.2)--(7.1,1.1)--(8.2,2.5)--(9.7,1.4)--(11,2.7)--(12.8,1.1)--(14.2,2.5);
+  \draw[teal!40,line width=.55pt] (2.1,3.6)--(5.3,2.2) (5.3,2.2)--(9.7,1.4) (9.5,3.6)--(12.8,1.1);
+  \foreach \x/\y in {3.1/2.3,5.3/2.2,8.2/2.5,11/2.7,14.2/2.5} {\fill[teal] (\x,\y) circle (.18);\draw[teal!20,line width=2pt] (\x,\y) circle (.33);}
+  \draw[gold,line width=1.5pt,->] (0.35,2.3)--(2.7,2.3);
+  \node[align=left,font=\sffamily\footnotesize,text=navy] at (8,4.25) {PARTIAL CUE \quad $\longrightarrow$ \quad LOCAL RELATIONAL ERRORS \quad $\longrightarrow$ \quad SPARSE REACTIVATION};
+  \node[font=\sffamily\small,text=navy] at (8,.38) {Linked states across local, regional, and coarse scales};
+\end{tikzpicture}
+\vspace{12mm}
+\begin{takeaway}
+\textbf{Research question.} Can partial-cue pattern completion, cross-scale state organization, and selective neural recruitment be expressed as behaviors of \emph{one mathematically specified state transformation}---while remaining accurate, scalable, and economical on digital hardware?
+\end{takeaway}
+\vfill
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Document ID} & NPSA-MREH-RN-001\\
+\textbf{Status} & Implementation-focused research revision; \textbf{not an integrated tested model}\\
+\textbf{Version} & Research note v0.3.1 | 1 November 2026\\
+\textbf{Relationship} & Foundational NPSA mathematics research; does not change the frozen v1.4/v1.4.1 reference or verified G0-Core\\
+\textbf{Purpose} & Preserve mathematical results; clarify minimal forward/training path and G0 readiness without adding optimization methods\\
+\end{tabularx}
+\newpage
+{\small\tableofcontents}
+\newpage
+\section{Executive summary and claim boundaries}
+This note studies whether three observed or theoretically motivated brain behaviors can be coupled through one \emph{relational-energy inference mechanism}: (i) partial-cue memory reactivation, (ii) organization of state across spatial/functional/temporal scales, and (iii) sparse local changes that avoid unnecessary work.
+
+\begin{takeaway}
+\textbf{Candidate unification.} Define a heterogeneous graph of latent states, a cue-conditioned relational energy, and a group-sparse penalty on changes from a resting state. A proximal-gradient update of that \emph{single objective} can create associative state completion, cross-scale interaction, and exact zeros in changes. This is a \textbf{new NPSA research proposal}, \emph{not} a new claim about how the biological brain necessarily computes.
+\end{takeaway}
+
+The independently reviewed v0.1 received a \textbf{REVISE} decision. The v0.2/v0.3 sequence formalized certified one-step screening, reference-gradient reuse, regional bounds, invalidation, and the measurement burden. \textbf{None of these certificates proves exact semantic recall or runtime speed.} The engineering-stage limitation is equally important: a unified mathematical objective \emph{does not automatically provide} an inexpensive execution algorithm, guaranteed recall, exact inference, parallel sequence training, or superiority over Transformers. Computing all graph gradients before skipping a node would defeat the intended sparsity advantage. Theoretical and empirical evidence must be assessed separately.
+
+\subsection{Evidence labels}
+\begin{tabularx}{\linewidth}{@{}p{.10\linewidth}p{.20\linewidth}X@{}}
+\toprule
+\badgeB & Biological evidence & A specific observation or experimentally supported physiological mechanism.\\
+\badgeM & Mathematical result & A derivation or conditional property that follows from stated assumptions.\\
+\badgeH & Research hypothesis & Proposed NPSA abstraction, not yet shown to be useful or novel.\\
+\badgeO & Open problem & A necessary unresolved proof, mechanism, or engineering constraint.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{What remains frozen}
+The existing NPSA v1.4 specification, its v1.4.1 access-contract addendum, and the reported passing G0-Core test suite remain unchanged. The present document neither retroactively modifies those tested equations nor authorizes replacing the working implementation. MREH is a foundational NPSA mathematics research line, \emph{not} an independent competing architecture or optional product feature. Its energy-based candidate remains unvalidated and must not be silently inserted into the frozen reference implementation.
+
+\section{Revision record and independent-review response}
+\subsection{What changed since v0.1}
+This document preserves the original neuroscience motivation, relational-energy objective, proximal update, and two-node example. It is an expanded mathematical and engineering revision, not a new frozen architecture or a retroactive reinterpretation of the NPSA G0-Core tests.
+
+\begin{longtable}{@{}p{.24\linewidth}p{.39\linewidth}p{.29\linewidth}@{}}
+\toprule
+\textbf{Review finding} & \textbf{v0.3 foundation} & \textbf{Scientific status}\\\midrule\endhead
+Full-gradient overhead & Conditional pointwise and regional screening theorems with required cached reference and bounds & \badgeM\ conditional, \badgeO\ cheapness\\
+Irregular hardware access & Separate logical FLOPs, bytes, latency and setup/rebuild accounting; explicit break-even & \badgeM\ accounting, \badgeO\ empirical\\
+Energy decrease vs recall & Distinguish one-step equality, trajectory equality, stationary solutions and semantic recovery & \badgeM\ distinctions; \badgeO\ recall\\
+Coarse summaries lose detail & Restrict coarse states to routing; preserve exact records under their own integrity contract & \badgeH\ design boundary\\
+Local learning vs global credit & Separate fast state inference and slow parameter learning; no automatic global credit claims & \badgeO\ learning\\
+\bottomrule
+\end{longtable}
+\subsection{Six claims that must not be merged}
+\begin{enumerate}[label=\textbf{C\arabic*.}]
+\item A single objective can \emph{represent} cue completion, cross-scale relations and sparse state changes (formal construction).
+\item A proximal step can yield exact-zero \emph{state changes} (proven for the specified operator).
+\item A valid upper-bound certificate can skip a \emph{particular numerical update} without changing that step (conditional proof below).
+\item Exact equality of all reference iterates follows only if each skipped operation is valid under its actual snapshot at every round.
+\item Correct associative \emph{memory recall} requires additional task-specific representation and basin-of-attraction properties.
+\item Lower latency or energy consumption requires empirical hardware evidence after all overheads are counted.
+\end{enumerate}
+
+\begin{takeaway}
+\textbf{Central mathematical boundary.} A safe certificate identifies a \emph{numerically zero update}, not a semantically irrelevant memory. Proving that a skipped block does not change this proximal step neither proves recovery of the correct memory nor demonstrates a speedup.
+\end{takeaway}
+
+
+\section{v0.3.1 development alignment: what must be completed first}
+\begin{takeaway}
+\textbf{Current objective.} Finish the minimum mathematically closed, causal and differentiable NPSA reference; resume the uncompleted G0 checks; then show that a small model can be trained. \emph{Do not require} certified screening, learned value-of-computation, Triton/CUDA kernels, or performance superiority to declare the first learning experiment ready. This clarification is a \badgeH\ development decision, not an empirical result.
+\end{takeaway}
+
+\subsection{Scientific review: accepted findings and non-binding suggestions}
+The 1 November 2026 independent-review text supplied for v0.3 reached \textbf{REVISE}. Its core warnings are retained: energy descent is not semantic recall; loose regional certificates may be unusable; sparse arithmetic does not guarantee GPU speed; and a learned selector can cost more than the work it saves. These are \emph{future efficiency and accuracy questions}, not reasons to postpone a simple full-evaluation training smoke test.
+
+The review proposed dual Gap-Safe screening, structural-locality graph pruning, asynchronous proximal updates and tree-restricted value-of-computation. None is adopted in this revision. The usual convex Gap-Safe results do not transfer without a valid dual formulation to the present generally nonconvex energy. A graph with threshold-pruned edges may alter the reference result; asynchronous updates may invalidate the same-snapshot G0 comparison; and a binary search tree does not give generic constant-time lookup. These suggestions may be studied later with explicit new hypotheses, if needed.
+
+\subsection{Two meanings of ``mathematical completion''}
+\textbf{Mathematical completeness for a first learning test} means: every input has a declared shape, every transformation is defined, a finite causal forward computation terminates, the output loss is defined, and gradients with respect to selected trainable parameters are testable. It \emph{does not} mean a proof of optimal recall, sparsity benefit, global convergence, novelty, or real-device speed.
+
+\textbf{Integration completeness for NPSA} additionally means: an explicit bridge to the existing v1.4.1 causal streams and exact-record access, without changing verified equations by implication. The former can be tested independently; the latter is the \emph{next compatibility audit}, not an accomplished result of this note.
+
+\section{Minimal differentiable MREH reference for a learning smoke test}
+\begin{caution}
+\textbf{Scope.} The following is an \badgeH\ minimal executable mathematical \emph{harness} for the energy field, not a binding replacement for v1.4's affine scan, delta fast weights or two-level exact store. Projection/readout maps are ordinary trainable linear interfaces, not a newly proposed NPSA operator. Their placement in the integrated NPSA forward pass is explicitly undecided pending the compatibility audit.
+\end{caution}
+
+\subsection{Input, graph and trainable parameters}
+Let the token vocabulary have size $V_{\rm tok}$ and a finite training sequence be $(x_1,\ldots,x_T)$. At position $t<T$, a causal feature extractor returns $h_t\in\R^{d_h}$ from tokens $x_{\le t}$ only. For a standalone harness this extractor can be a simple causal embedding/encoder; for an integrated test its source must be chosen by the v1.4.1 audit. No future token or target may enter $h_t$ or the graph cue.
+
+Fix a finite node set $V$, edges $E$, node dimensions $d_v$, cue dimensions $m_v$, and observed subset $O\subseteq V$. For each node define ordinary trainable projections
+\begin{equation}\label{eq:learn_inputs}
+ z_{v,t}^{0}=A_v h_t\in\R^{d_v},\qquad q_{v,t}=Q_v h_t\in\R^{m_v}\quad(v\in O),
+\end{equation}
+where $A_v\in\R^{d_v\times d_h}$ and $Q_v\in\R^{m_v\times d_h}$. The cue term uses $q_{v,t}$ and the existing observation map $C_v:\R^{d_v}\to\R^{m_v}$. The existing edge predictors $F_{uv,\theta}:\R^{d_u}\to\R^{d_v}$ define the relational energy in Eq.~\eqref{eq:rel}. Set $\alpha_v=0$ for the simplest prototype-free first check; prototype terms may then be restored \emph{without redefining} the forward contract.
+
+A minimal trainable parameter set is $\theta=(\{A_v,Q_v,F_{uv,\theta}\},\theta_h,W_o,b_o)$, with $\theta_h$ included only when the causal feature extractor itself is trained. During an individual inference update $\theta$ is fixed; it may change between training batches. Any fast task memory and the v1.4.1 exact store remain different objects and must not be silently identified with $z$, prototypes or $\theta$.
+
+\subsection{Finite forward pass: dense reference first}
+For each training position $t$, initialize $\delta_t^{(0)}=0$, $z_t^{(0)}=z_t^0$. Choose a declared \emph{fixed} number of rounds $R\ge1$, a declared $\eta>0$, and $\lambda\ge0$; for each $r=0,\ldots,R-1$ apply the \emph{existing} full-gradient, synchronous proximal step in Eqs.~\eqref{eq:ystep}--\eqref{eq:recover} using the current causal cue $q_t$. In the first tests, \emph{all nodes and edges are evaluated}; no screening, tree-based selector, sparse runtime, auxiliary observed evidence or adaptive stopping is applied. The controlled case $\lambda=0$ reduces the proximal map to an ordinary gradient step and helps isolate numerical errors. A positive $\lambda$ exercises the originally proposed block shrinkage.
+
+Concatenate the last graph states in a fixed node order, $u_t=\operatorname{concat}_{v\in V} z_{v,t}^{(R)}\in\R^{d_\Sigma}$ where $d_\Sigma=\sum_v d_v$. An ordinary output map gives
+\begin{equation}\label{eq:learn_output}
+ o_t=W_o u_t+b_o\in\R^{V_{\rm tok}},\qquad p_\theta(x_{t+1}\mid x_{\le t})=\operatorname{softmax}(o_t),
+\quad W_o\in\R^{V_{\rm tok}\times d_\Sigma}.
+\end{equation}
+This is a deliberately small \emph{isolated trainability test}, not the final NPSA language-model readout. An integrated architecture must instead specify how $u_t$ enters or reads the v1.4 processing stream, with every tensor shape and residual dependency audited.
+
+\subsection{Defined first training objective and gradient path}
+Use ordinary teacher-forced next-token cross-entropy
+\begin{equation}\label{eq:learn_loss}
+\mathcal L_{\rm train}(\theta)=-\frac1{T-1}\sum_{t=1}^{T-1}
+\log p_\theta(x_{t+1}\mid x_{\le t}).
+\end{equation}
+Backpropagation through the finite $R$ unrolled steps defines a standard gradient-based learning path for the projections, edge maps and output layer. The cue and initialization are computed from \emph{prefix} information; next-token targets enter the loss only. The proximal shrinkage has nondifferentiable thresholds: automatic-differentiation conventions should be documented, numerical gradient comparisons should avoid threshold boundaries, and a zero parameter gradient is not automatically a numerical bug. No biological local learning rule or proof of global credit assignment is asserted; a gradient-based optimizer is an admissible first reference.
+
+\subsection{Minimal G0/learning verification matrix}
+\begin{longtable}{@{}p{.13\linewidth}p{.51\linewidth}p{.27\linewidth}@{}}
+\toprule\textbf{ID}&\textbf{Check}&\textbf{Result needed}\\\midrule\endhead
+M0 & All node, edge, cue and readout tensor dimensions are checked, including a graph with unequal $d_v$. & No shape ambiguity\\
+M1 & Finite-difference versus automatic-differentiation gradients for smooth paths and shrinkage away from its kink; use finite $R$. & Agreement within declared precision\\
+M2 & At $\lambda=0$, the proximal update equals full-gradient descent; for $\lambda>0$, compare to direct block soft-thresholding including exactly-zero groups. & Numerical reference agreement\\
+M3 & Changing any future token leaves earlier cues, graph states and logits unchanged. & No future leakage\\
+M4 & Fit a tiny synthetic next-token sequence and a small key--value association task; compare against chance/untrained initial loss. & Evidence of trainability, not superiority\\
+M5 & Re-run the original reported 75 G0-Core tests unchanged; finish all mandatory v1.4.1 G0-KIA access tests separately. & No regressions; explicit G0 status\\
+M6 & Only after the interface audit, test the entire composed path and gradient flow from the NPSA loss through its chosen MREH integration. & Integrated model gate, not yet passed\\
+\bottomrule
+\end{longtable}
+
+\begin{takeaway}
+\textbf{Gate order.} (i) Complete this minimal mathematical check, (ii) audit v1.4.1--MREH compatibility and choose a single explicit interface, (iii) implement and pass any remaining G0-KIA and new integration tests, and (iv) train a small end-to-end model. No runtime optimization or quality-superiority gate is introduced at this stage.
+\end{takeaway}
+
+\section{Specific interface questions for the next NPSA compatibility audit}
+The next document must decide the following, and must not substitute a guess or an implicit module connection for a specification:
+\begin{enumerate}[label=\textbf{I\arabic*.}]
+\item \textbf{State identity:} Is a graph node $z_{v,t}$ a separate relational latent state, or a view of the existing per-coordinate $2\times2$ affine scan state? These are \emph{not} equivalent by notation alone.
+\item \textbf{Forward composition:} At which processing stage and causal time does the MREH graph read $H_t$, the existing delta fast-memory readout, and/or a frozen exact-store snapshot? Is its output added to the residual stream, used only as a readout, or omitted in the first integrated model?
+\item \textbf{Causal clock:} Preserve the v1.4.1 rule that a block shortlist is computed before the current block; current-block source records are not routed until publication. A graph cue or observed term must not bypass this rule.
+\item \textbf{Training derivatives:} Which learnable tensors receive gradient through which explicit paths? A hard Top-K route does not give gradient to excluded keys through the primary readout, and a hard acquisition decision must not be called differentiable without an estimator.
+\item \textbf{Memory scope:} Keep fast delta memory, finite graph states, learned global parameters and exact task-local source chunks distinct. Define serialization/versioning only for the store, not for an imaginary globally exact graph memory.
+\item \textbf{Reference behavior:} Preserve the previously tested v1.4 operators as a regression reference. Every new composed operation receives fresh numerical and causality tests; no prior test is retroactively evidence for an untested graph update.
+\end{enumerate}
+
+\textbf{Stop condition:} If a proposed integrated forward route has no well-defined input/output tensor, causal order, loss dependence or gradient path, that particular integration is \emph{not yet ready}. Fix the missing interface only; do not initiate a new optimization research program.
+
+\section{The biological evidence: observation before abstraction}
+\subsection{Partial cues and pattern completion}
+\badgeB\ Nakazawa et al. manipulated NMDA receptors in hippocampal CA3 pyramidal neurons in mice and found impaired retrieval when environmental cues were incomplete, providing evidence that CA3 mechanisms contribute to associative memory recall \citeR{1}. Hopfield's attractor framework offers a mathematical model in which a state started near a stored pattern may approach the full pattern \citeR{7}. These two findings should not be conflated: one is a biological intervention; the other is a theoretical model.
+
+\badgeH\ For NPSA, an incomplete cue perturbs only a subset of latent nodes. Learned graph relations then spread that perturbation until a coherent pattern is recovered. \emph{No exact ZIP-like recovery of lost semantic information is implied.}
+
+\subsection{Dendritic nonlinear computation}
+\badgeB\ Poirazi et al. modeled pyramidal neurons as systems with nonlinear dendritic subunits and a second integrative stage \citeR{2}. Gidon et al. observed distinctive dendritic action potentials in human cortical neurons \citeR{3}. Thus, a single modeled unit need not be a simple scalar accumulator.
+
+\badgeH\ Each relational map $F_{uv}$ may use a local collection of nonlinear branches, without simulating individual biological ion channels. This reflects a \emph{computational motif}, not a claim of cellular equivalence.
+
+\subsection{Multiple timescales and local plasticity}
+\badgeB\ Murray et al. reported a hierarchy of intrinsic spiking timescales across primate cortical areas \citeR{4}. Long-term potentiation/depression and reward-modulated synaptic plasticity motivate the separation of fast state and slowly changing relationships \citeR{5,6}.
+
+\badgeH\ Distinct nodes or scales may have different relaxation rates $\eta_v$, baseline persistence, and learning rates. No fixed biological ratio of timescales is assumed.
+
+\subsection{Hippocampal indexing and metabolic constraints}
+\badgeH\ The hippocampal indexing theory proposes that an index can help reactivate distributed cortical representations; it is a neuroscience theory, not an observed digital address table \citeR{8}. \badgeB\ Energetic analyses indicate substantial cost for action potentials and synaptic signaling, motivating economical neural activity without proving software-level sparse speedup \citeR{9}.
+
+\begin{caution}
+\textbf{Rejected biological overclaim.} The brain is not known to store memories in ZIP archives, use a unique universal energy minimizer, or implement exact tree-pruned nearest-neighbor search. Those are digital design analogies, not medical facts. Predictive coding has influential computational models, but these do not establish one universal cortical algorithm \citeR{10}.
+\end{caution}
+
+\section{Mathematical precursors and novelty limits}
+\begin{longtable}{@{}p{.21\linewidth}p{.34\linewidth}p{.37\linewidth}@{}}
+\toprule
+\textbf{Literature family} & \textbf{Established mechanism} & \textbf{Implication for NPSA}\\\midrule\endhead
+Hopfield / attractors & State evolution can complete a stored pattern from partial input \citeR{7,11}. & Associative energy by itself is not a new operation.\\
+Predictive coding & Hierarchical mismatch or prediction-error signals \citeR{10}. & Error propagation is a model family, not proven universal biology.\\
+Sparse coding & Sparse representations can match important response properties of visual cortex \citeR{12}. & Sparse activation objectives exist independently of NPSA.\\
+Proximal optimization & Group thresholding yields exact-zero variable changes \citeR{13}. & The update operator is mathematically known.\\
+Multigrid / coarse correction & Coarse representations and residual corrections accelerate some numerical problems \citeR{14}. & Coarse-to-fine is a useful analogy, not guaranteed to work on language states.\\
+Modern Hopfield & Certain modern associative updates are equivalent to attention \citeR{15}. & Attention-equivalent special cases must be disclosed.\\
+Adaptive resonance & Recognition, matching and reset under stability/plasticity constraints \citeR{16}. & Selective recognition and vigilance are prior research directions.\\
+\bottomrule
+\end{longtable}
+\textbf{Proposed novelty locus \badgeH:} Not the use of an energy function, group sparsity, or multigrid separately. The research question is whether one \emph{learned, scale-consistent relational field} admits (a) reliable cue completion, (b) certified inexpensive activation/pruning, and (c) sufficiently parallel computation at competitive real cost. No novelty claim is established by this note.
+
+\section{Formal state space and assumptions}
+\subsection{A heterogeneous multiscale factor graph}
+Let $\mathcal G=(V,E)$ be a graph. Each node $v\in V$ carries $z_v\in\R^{d_v}$ and a preserved baseline $z_v^0\in\R^{d_v}$. Edges $e=(u,v)$ carry nonlinear learned predictions $F_{uv}:\R^{d_u}\to\R^{d_v}$ and nonnegative weights $w_{uv}$. Edges may connect local peers, parent-child scales, or memory associations; the graph is \emph{not} constrained to a chain of layers.
+
+A cue $q$ acts on an observed subset $O(q)\subseteq V$, with $C_v:\R^{d_v}\to\R^{m_v}$ and cue component $q_v\in\R^{m_v}$. Different nodes need not share a dimension. Optional stored prototypes $p_{v,j}\in\R^{d_v}$ and positive prior weights $\pi_{v,j}$ represent attractor hypotheses, not physical synaptic traces.
+
+\subsection{Regularity requirements}
+For basic descent statements assume: (A1) finite graph and finite-dimensional states; (A2) $w_{uv}\ge0$, $\alpha_v\ge0$, $c_v>0$, $\sigma_v>0$; (A3) every $F_{uv}$ is continuously differentiable on the region visited; (A4) the smooth energy gradient is $L$-Lipschitz there; (A5) parameters and memory prototypes remain fixed \emph{during one inference step}; and (A6) the unsmoothed penalty groups are nonoverlapping node states. These are modeling assumptions, not empirical properties of brains.
+
+\section{The candidate multiscale relational energy}
+\subsection{Cue term}
+\begin{equation}\label{eq:cue}
+\E_{\mathrm{cue}}(z;q)=\sum_{v\in O(q)}\frac{1}{2\sigma_v^2}\norm{C_vz_v-q_v}_2^2.
+\end{equation}
+\badgeH\ The observed nodes act as anchors; an incomplete cue may constrain only a small subset of the graph.
+
+\subsection{Relational consistency term}
+\begin{equation}\label{eq:rel}
+\E_{\mathrm{rel}}(z)=\sum_{(u,v)\in E}\frac{w_{uv}}2\norm{z_v-F_{uv}(z_u)}_2^2.
+\end{equation}
+The same factor family can operate within a local microcircuit or across scales, even though $F_{uv}$ and $d_v$ differ by context. A factor from parent $p$ to child $v$ may encode a coarse-to-fine prediction; a reciprocal edge can be represented explicitly or absorbed into another relation. Counting both directions requires deliberate normalization.
+
+\subsection{Associative prototype potential}
+For $\pi_{v,j}>0$ and $\sum_j\pi_{v,j}=1$, define
+\begin{equation}\label{eq:prototype}
+\psi_v(z_v)=-\tau_v\log\sum_{j=1}^{J_v}\pi_{v,j}\exp\!\left(-\frac{\norm{z_v-p_{v,j}}_2^2}{2\tau_v}\right),\quad\tau_v>0.
+\end{equation}
+This soft-minimum of prototype distances creates a differentiable preference for learned states. It is a convenient modeling choice, not a validated optimal memory representation. Dense prototype evaluation costs $O(J_vd_v)$ unless additional approximate or exact indexing is introduced.
+
+\subsection{Sparse change penalty}
+\begin{equation}\label{eq:sparse}
+\E_{\mathrm{change}}(z)=\lambda\sum_{v\in V}c_v\norm{z_v-z_v^0}_2,\qquad \lambda\ge 0.
+\end{equation}
+Node-wise $\ell_2$ norms combined by a sum of groups penalize \emph{which nodes change}. The penalty does not directly count FLOPs, bytes, synaptic spikes, or joules; $c_v$ is a proxy cost requiring validation.
+
+\subsection{One unified objective}
+\begin{equation}\label{eq:total}
+\boxed{\E(z;q)=\E_{\mathrm{cue}}+\E_{\mathrm{rel}}+\sum_{v\in V}\alpha_v\psi_v(z_v)+\lambda\sum_{v\in V}c_v\norm{z_v-z_v^0}_2.}
+\end{equation}
+\begin{takeaway}
+\textbf{Central hypothesis \badgeH.} Pattern completion, cross-scale correction, and sparse recruitment could arise as three consequences of minimizing the same cue-conditioned energy. This is a \emph{unified objective}, not evidence of one efficient hardware primitive.
+\end{takeaway}
+
+\section{Deriving the single local state transformation}
+Write $\delta_v=z_v-z_v^0$, $F(z;q)=\E_{\mathrm{cue}}+\E_{\mathrm{rel}}+\sum_v\alpha_v\psi_v$, and $G(\delta)=\lambda\sum_vc_v\norm{\delta_v}_2$. One full proximal-gradient step is
+\begin{align}
+ y_v^{(r)}&=\delta_v^{(r)}-\eta\nabla_{\delta_v}F(z^0+\delta^{(r)};q),\label{eq:ystep}\\
+ \delta_v^{(r+1)}&=\left(1-\frac{\eta\lambda c_v}{\norm{y_v^{(r)}}_2}\right)_+y_v^{(r)},\quad \delta_v^{(r+1)}=0\text{ when }y_v^{(r)}=0,\label{eq:prox}\\
+ z_v^{(r+1)}&=z_v^0+\delta_v^{(r+1)}.\label{eq:recover}
+\end{align}
+This is ordinary block soft-thresholding, not a new proximal operator \citeR{13}. Its \emph{use as an NPSA relational field} is the proposed hypothesis.
+
+\subsection{Which gradient does a node actually need?}
+Set $r_{uv}=z_v-F_{uv}(z_u)$ and $J_{vu}=\partial F_{vu}(z_v)/\partial z_v$. The gradient at node $v$ has both destination and source contributions:
+\begin{align}\label{eq:grad}
+\nabla_{z_v}F={}&\mathbf 1_{v\in O(q)}\frac{C_v^\top(C_vz_v-q_v)}{\sigma_v^2}
++\sum_{(u,v)\in E}w_{uv}r_{uv}\\[-2pt]
+&-\sum_{(v,w)\in E}w_{vw}J_{vw}(z_v)^\top r_{vw}
++\alpha_v\nabla\psi_v(z_v).\nonumber
+\end{align}
+For the prototype term, with
+\[
+\rho_{v,j}(z)=\frac{\pi_{v,j}\exp(-\norm{z-p_{v,j}}^2/(2\tau_v))}{\sum_k\pi_{v,k}\exp(-\norm{z-p_{v,k}}^2/(2\tau_v))},\qquad
+\nabla\psi_v(z)=z-\sum_j\rho_{v,j}(z)p_{v,j}.
+\]
+This expression shows exactly why merely testing a node's own incoming messages is insufficient when it also predicts downstream nodes. The full gradient depends on adjacent edge residuals and their Jacobians.
+
+\subsection{Activation threshold and its exact scope}
+If $\delta_v^{(r)}=0$, equation \eqref{eq:prox} leaves node $v$ unchanged when
+\begin{equation}\label{eq:threshold}
+\norm{\nabla_{z_v}F(z^{(r)};q)}_2\le \lambda c_v.
+\end{equation}
+This is an \emph{exact conditional statement for the computed gradient}, not permission to skip evaluating that gradient. Efficient avoidance of the gradient is a separate open problem.
+
+\subsection{A conditional descent guarantee}
+\begin{proposition}
+Suppose $F$ has an $L$-Lipschitz gradient on the line segments joining each iterate to its full proximal-gradient successor, $G$ is proper convex and lower bounded, and the update is the \emph{full} proximal-gradient step with $0<\eta\le1/L$. Then $\E(z^{(r+1)};q)\le\E(z^{(r)};q)$.
+\end{proposition}
+\textit{Reason.} The descent lemma majorizes $F$ by its first-order model plus $(1/(2\eta))\norm{\delta-\delta^{(r)}}^2$; the proximal step minimizes this majorizer plus $G$, which is no larger at the minimizer than at the previous iterate. Global optimality is \emph{not} implied because $F$ is generally nonconvex. Monotone energy decrease alone does not establish convergence of the whole iterate sequence without additional boundedness and regularity conditions. Correct recall is also not implied by energy descent.
+
+\section{A worked two-node example}
+Consider scalar nodes $z_1,z_2$, baseline $(0,0)$, cue $q=1$ at node 1, one relation $z_2\approx z_1$, and no prototype term:
+\[
+\E(z_1,z_2)=\tfrac12(z_1-1)^2+\tfrac12(z_2-z_1)^2+0.1(|z_1|+|z_2|).
+\]
+Initialize $z^{(0)}=(0,0)$ and choose $\eta=0.25$. Then $\nabla F(0,0)=(-1,0)$. Before thresholding, $y=(0.25,0)$; the threshold is $0.025$ per node. Thus:
+\[
+ z^{(1)}=(0.225,0).
+\]
+At the next step $\nabla F(0.225,0)=(-0.55,-0.225)$, so $y=(0.3625,0.05625)$ and:
+\[
+\boxed{z^{(2)}=(0.3375,0.03125).}
+\]
+\textbf{Interpretation.} The cue initially moves node 1; only after a relationship error accumulates does node 2 become active. This illustrates \emph{a possible} sparse expansion mechanism. It does not establish convergence to a useful memory, and the toy evaluation computes both gradients at each step.
+
+\section{Multiscale structure: more than a compression analogy}
+\subsection{Parent-child relational factors}
+Let levels $\ell=0,1,\ldots,L_s-1$ denote resolution scales, not neural network depth. A parent $p$ at level $\ell+1$ may predict children $v\in\operatorname{child}(p)$ at level $\ell$ via $F_{pv}(z_p)$. Fine-to-coarse summaries are given by a learned restriction map $\Pi_\ell$ and prolongation by $P_\ell$.
+
+\begin{equation}\label{eq:scale}
+\epsilon_\ell(z)=\norm{\Pi_\ell(\Phi_\ell(z))-\Phi_{\ell+1}(\Pi_\ell z)}_2,
+\end{equation}
+where $\Phi_\ell$ is one specified local state evolution at scale $\ell$. Small $\epsilon_\ell$ is a \emph{desirable consistency condition}, not an automatic law. A compressed parent cannot reconstruct arbitrary erased detail.
+
+\subsection{Coarse solution plus detailed residual}
+A conceptual multigrid-style correction is
+\begin{equation}\label{eq:coarse}
+ z_\ell^{\mathrm{new}}=z_\ell^{\mathrm{coarse\ lifted}}+\sum_{v\in\Act_\ell(q)}P_{\ell,v}\,\Delta z_{\ell,v}.
+\end{equation}
+Here $P_{\ell,v}$ maps a local correction into the fine-scale space. The correction is paid for only when relevant substructures are activated. Formula \eqref{eq:coarse} is not lossless decoding and must not be presented as one. Algebraic multigrid is a prior mathematical family for coarse correction \citeR{14}.
+
+\subsection{How to preserve exact details}
+\badgeO\ The graph must distinguish \emph{approximate semantic state} from \emph{exact source records}. A parent summary may guide attention, but must not be the sole copy when exact strings, numbers, or code are required. Any proposed NPSA storage layer must specify identifiers, content integrity, update versions, and whether retrieval is approximate or exact. Existing v1.4.1 access-contract details should not be silently imported as proofs of this new energy mechanism.
+
+\section{Deferred efficiency research: exact screening of updates}
+\subsection{The circularity objection is real}
+For \(\delta_v^{(r)}=0\), the proximal rule uses the exact gradient norm \(\norm{g_v^{(r)}}_2\), where \(g_v^{(r)}:=\nabla_{z_v}F(z^{(r)};q)\). Direct evaluation of all \(g_v\) is not selective execution; it computes the very quantities that the proposed sparse procedure wishes to avoid. The valid question is whether a \emph{cheaper, certified upper bound} is available. Safe-screening methods exist for certain convex sparse estimation problems \citeR{17}; their guarantees \emph{do not transfer wholesale} to this generally nonconvex field.
+
+\subsection{Proposition 2: pointwise one-step screening}
+\begin{proposition}[Certified zero update for a dormant node]\label{prop:point}
+Fix an inference snapshot \(z^{(r)}\), cue \(q\), parameters and a step size \(\eta>0\). Suppose \(\delta_v^{(r)}=0\) and a certified pair \((\widehat g_v,\varepsilon_v)\) obeys
+\begin{equation}\label{eq:grad_enclosure}
+ \norm{g_v^{(r)}-\widehat g_v}_2\le\varepsilon_v,\qquad \varepsilon_v\ge0.
+\end{equation}
+If
+\begin{equation}\label{eq:point_certificate}
+\boxed{\norm{\widehat g_v}_2+\varepsilon_v\le\lambda c_v,}
+\end{equation}
+then the \emph{full, simultaneous} proximal-gradient reference step sets \(\delta_v^{(r+1)}=0\). Its expensive exact gradient need not be evaluated \emph{provided the bound itself is cheaper and valid}.
+\end{proposition}
+\textit{Proof.} By the triangle inequality, \(\norm{g_v^{(r)}}\le\norm{\widehat g_v}+\varepsilon_v\le\lambda c_v\). Since \(\delta_v^{(r)}=0\), the pre-prox vector is \(-\eta g_v^{(r)}\), whose norm does not exceed \(\eta\lambda c_v\); group soft-thresholding returns exactly zero. \(\square\)
+
+\textbf{Scope restriction.} The proposition certifies a \emph{single numerical update} at a \emph{particular state}. It does not certify that the unit will remain dormant under future changes, that the fixed point is correct, or that its semantic content is unnecessary. The bound is a hypothesis to be constructed, \emph{not} free computation.
+
+\subsection{Existing nonzero states require a different condition}
+If \(\delta_v^{(r)}\neq0\), a small gradient does \emph{not} imply no state change: shrinkage alone may alter the state. A sufficient condition for the \emph{next value to be zero} is instead
+\begin{equation}\label{eq:nonzero_screen}
+\norm{\delta_v^{(r)}-\eta\widehat g_v}_2+\eta\varepsilon_v\le \eta\lambda c_v.
+\end{equation}
+This can eliminate exact gradient evaluation but still requires writing the known zero output; it is not a ``leave unchanged'' certificate. Any implementation treating \eqref{eq:point_certificate} as a generic condition for nonzero states is incorrect.
+
+\subsection{Proposition 3: a sufficient incremental gradient enclosure}
+Write \(g_v(z;q)=\nabla_{z_v}F(z;q)\). Fix a reference \((\bar z,\bar q)\) and assume the line segment from \(\bar z\) to \(z\) lies in a domain on which the block Hessian of the smooth field obeys
+\begin{equation}\label{eq:block_hessian}
+\norm{\nabla_{z_u}g_v(\xi;q)}_{\mathrm{op}}\le L_{vu}\qquad\text{for every visited }\xi.
+\end{equation}
+Further assume the cue-dependent change in \(g_v\) at fixed \(\bar z\) has a \emph{valid} bound \(d_v(q,\bar q)\):
+\(\norm{g_v(\bar z;q)-g_v(\bar z;\bar q)}_2\le d_v(q,\bar q)\). Then
+\begin{equation}\label{eq:incremental_bound}
+\boxed{\norm{g_v(z;q)}_2\le\norm{g_v(\bar z;\bar q)}_2+d_v(q,\bar q)+\sum_{u\in V}L_{vu}\norm{z_u-\bar z_u}_2.}
+\end{equation}
+\textit{Proof sketch.} Add and subtract \(g_v(\bar z;q)\); integrate the block Jacobians along the state segment, and apply the triangle inequality and operator-norm bounds. \(\square\)
+
+For the fixed cue term in \eqref{eq:cue}, if a node is observed under both cues, one can take
+\begin{equation}\label{eq:cue_delta}
+ d_v(q,\bar q)=\frac{\norm{C_v^\top(q_v-\bar q_v)}_2}{\sigma_v^2}.
+\end{equation}
+If the cue support changes, adding or removing an anchor creates a separate gradient contribution at that anchor; it must be included explicitly. Other cue-conditioned factors would require their own bounds. Do \emph{not} silently assign \(d_v=0\) to a changed cue.
+
+For local edge factors, \(L_{vu}=0\) when \(z_u\) cannot affect \(g_v\) under the declared factor graph and there are no global or cross-coupled terms. This locality is a \emph{structural assumption}. Arbitrary dense learned maps, attention-like couplings or global normalization can destroy it. The constants must bound the actual learned nonlinearities over the actual state domain, not just the weights at the current point.
+
+\subsection{Reference reuse, parameter drift and honest amortization}
+A reference gradient \(g_v(\bar z;\bar q)\) may be cached, together with conservative \(L_{vu}\). The baseline construction cost is counted, and the cache is invalidated when parameter versions, prototypes, edge topology, baseline states or the certified domain change. A cache for one cue is not automatically valid for another. If the baseline residuals are expensive and only one query is made, building the cache can cost more than full inference.
+
+\begin{caution}
+\textbf{Important mathematical limitation.} A \emph{reference} gradient is often exact but expensive to build. Equations \eqref{eq:point_certificate}--\eqref{eq:incremental_bound} show when a skip is \emph{sound}, not when its preconditions can be met with low overhead in a large learned language model. The bound may be so loose that no node can be pruned.
+\end{caution}
+
+\section{Deferred efficiency research: certified multiscale regions}
+\subsection{A regional certificate and its assumptions}
+Let \(\mathcal R\subseteq V\) be a region with \(\delta_v^{(r)}=0\) for \emph{every} \(v\in\mathcal R\) and \(\lambda c_v>0\). If an aggregated, valid bound \(U_{\mathcal R}\) satisfies
+\begin{equation}\label{eq:region}
+ U_{\mathcal R}\ge \max_{v\in\mathcal R}\frac{\norm{g_v(z^{(r)};q)}_2}{\lambda c_v},
+ \qquad \boxed{U_{\mathcal R}\le1,}
+\end{equation}
+then every unit in \(\mathcal R\) will remain unchanged \emph{during this full synchronous proximal step}. This follows directly from Proposition~\ref{prop:point}. If even one member is already active, the region is \emph{not} eligible for the simple all-dormant certificate; it must be subdivided or handled explicitly.
+
+One conservative construct, derived from \eqref{eq:incremental_bound}, is
+\begin{equation}\label{eq:region_upper}
+ U_{\mathcal R}=b_{\mathcal R}+d_{\mathcal R}(q,\bar q)
+ +\sum_{u\in\mathcal A_\Delta}
+ \ell_{\mathcal R u}\norm{z_u-\bar z_u}_2,
+\end{equation}
+where \(\mathcal A_\Delta=\{u:z_u\neq\bar z_u\}\) and
+\begin{align*}
+ b_{\mathcal R}&=\max_{v\in\mathcal R}\frac{\norm{g_v(\bar z;\bar q)}_2}{\lambda c_v},\\
+ d_{\mathcal R}&=\max_{v\in\mathcal R}\frac{d_v(q,\bar q)}{\lambda c_v},\\
+ \ell_{\mathcal R u}&=\max_{v\in\mathcal R}\frac{L_{vu}}{\lambda c_v}.
+\end{align*}
+The sum-of-maxima can be very loose but is rigorous. The term \(b_{\mathcal R}\) and sparse nonzero coefficients \(\ell_{\mathcal R u}\) may be precomputed in an index. A region can be skipped without reading its members only if the summary is stored, current, and cheaply updateable from the changed sources. Otherwise \(\max_{v\in\mathcal R}\) is itself a hidden full scan.
+
+\subsection{A multi-round equivalence result: what is and is not proved}
+\begin{proposition}[Equality with the dense reference trajectory]\label{prop:trajectory}
+Consider a fixed finite sequence of \(R\) \emph{synchronous} proximal-gradient rounds with identical initial states, cue, parameters, arithmetic conventions and step sizes. If at every round the sparse implementation (i) evaluates every non-skipped node using the same old-state snapshot as the dense reference and (ii) skips only nodes/regions whose output for \emph{that round} is certified exactly equal to the dense result, then both implementations produce identical iterates in exact arithmetic for all \(r\le R\).
+\end{proposition}
+\textit{Proof.} By induction on \(r\). Equal input states give the same reference gradients and certificate conditions. Each coordinate either receives the reference update or an output proven equal to it, hence the next states agree. \(\square\)
+
+This implies the same energy sequence and \emph{the same success or failure} at recall as the dense reference. It does \emph{not} improve recall quality. On floating-point devices, equality means agreement within a declared numerical contract, and the bounds need outward rounding or safety margins to withstand rounding error. The proof does not cover asynchronous in-place updates or stale snapshots without additional assumptions.
+
+\subsection{Active frontier and invalidation discipline}
+An engineering candidate maintains a queue of modified sources, cached region bounds, sparse region-to-source dependencies, and exact roots for active subgraphs. A query first marks its directly anchored factors. After updating an active node, only registered dependent certificates are refreshed or conservatively invalidated. Stale, missing or uncertified bounds force exact evaluation or refinement, never a silent skip. Parameter updates invalidate relevant cached certificates. Regional splitting can increase accuracy but also increases metadata and memory traffic.
+
+\subsection{Reference execution protocol (conceptual, not optimized code)}
+\begin{enumerate}[label=\textbf{S\arabic*.}]
+\item Freeze the old-state vector, cue, parameter version, prototype version, and certified domains for the \emph{whole} Jacobi round.
+\item Apply the cue only to its explicitly registered anchors; mark all affected region summaries dirty if their cue-dependence cannot be bounded.
+\item Query each candidate dormant region's latest certified upper bound. If its validity cannot be established, do not prune it.
+\item Skip a dormant region only when the bound is at most one, with a declared numerical safety margin. If the region contains active nodes or its bound is inconclusive, descend into subregions or compute their exact gradients.
+\item Compute all non-skipped updates from the same old-state snapshot. Never feed a newly updated neighbor into a nominally simultaneous reference step.
+\item Publish the new state vector. Propagate only registered dependency changes to the relevant cached bounds; invalidate all affected certificates if parameters, topology or cue semantics change.
+\item Compare with a full-reference round under identical arithmetic and account for the index, cache checks, fallbacks, synchronization and record reads.
+\end{enumerate}
+This protocol is a \emph{specification of the claimed equivalence experiment}, not evidence of an efficient graph scheduler. A failure to maintain the version and dependency invariants invalidates the numerical guarantee.
+
+\begin{takeaway}
+\textbf{Multiscale screening hypothesis \badgeH.} A common update rule plus composable regional certificates may produce \emph{coarse-first, fine-only-when-necessary} processing without checking all leaves. This remains a conditional engineering possibility; the existence of cheap and sufficiently tight regional bounds in high-dimensional learned networks is the key open problem.
+\end{takeaway}
+
+\section{Numerical illustration, counterexamples, and formal limits}
+\subsection{A three-node activation front with a cheap certificate}
+Let scalar states form a chain \(1\!\rightarrow\!2\!\rightarrow\!3\), with zero baseline and
+\begin{equation}\label{eq:chain}
+F(z;q)=\tfrac12(z_1-1)^2+\tfrac12(z_2-z_1)^2+\tfrac12(z_3-z_2)^2,
+\quad G(z)=0.1\sum_{j=1}^3|z_j|.
+\end{equation}
+At \(z^{(0)}=(0,0,0)\) and \(\eta=0.2\), the dense gradient is \((-1,0,0)\) and the first proximal step is \(z^{(1)}=(0.18,0,0)\). At that point the exact full gradient is \((-0.64,-0.18,0)\), so
+\(z^{(2)}=(0.288,0.016,0)\).
+
+For node 3, while \(z_3=0\) the graph structure gives the \emph{cheap exact bound} \(\norm{g_3}=|z_2|\). At state \(z^{(1)}\), it is zero; at \(z^{(2)}\), it is \(0.016<0.1\). Thus node 3's update may be skipped at those snapshots without recomputing the entire three-node gradient. This example does not prove asymptotic savings: the toy graph is tiny, and an implementation must still know the relevant neighbor value.
+
+\subsection{Why energy decrease can accompany wrong recall}
+Consider an associative field with two stable basins around learned prototypes \(p_A\) and \(p_B\). A corrupted cue may initialize the state inside basin \(B\) even if the intended answer is \(A\). A monotone descent algorithm can then reach \(p_B\) while \(\E\) decreases at every round. Neither Proposition 1 nor Proposition~\ref{prop:trajectory} rules this out. Retrieval metrics must use ground-truth targets independent of the optimized energy.
+
+\subsection{Three counterexamples that defeat performance promises}
+\begin{enumerate}[label=\textbf{X\arabic*.}]
+\item \textbf{Dense dependence.} If every node influences every other node, \(L_{vu}>0\) densely and region bounds may require \(\Omega(N)\) information per changed source; local frontier savings disappear.
+\item \textbf{Weak certificates.} Even in a sparse graph, large conservative \(L_{vu}\) can make \(U_{\mathcal R}>1\) for every region; exact screening remains mathematically valid but saves no work.
+\item \textbf{High fan-out or nonlocal cues.} A query anchoring \(\Theta(N)\) units or a single update changing \(\Theta(N)\) dependencies forces widespread work. No unconditional \(o(N)\) cost statement follows.
+\end{enumerate}
+\subsection{Safe screening is not correct semantic routing}
+A separate exact geometric bound can be applied to a nearest-neighbor \emph{score}: if all candidate keys \(k\) in a region obey \(\norm{k-\mu_{\mathcal R}}\le r_{\mathcal R}\), then
+\begin{equation}\label{eq:geometric_bound}
+q^\top k\le q^\top\mu_{\mathcal R}+\norm q_2r_{\mathcal R}.
+\end{equation}
+A region whose score upper bound is below the current K-th best lower bound can be eliminated without losing the actual top-K \emph{under that score}. This is known branch-and-bound logic, not a proof of identifying memories needed for a task. No theorem here shows that learned semantic relevance is equivalent to the chosen score.
+
+\section{Deferred efficiency research: cost, screening and falsifiable claims}
+\subsection{Cost accounting: the certificate must pay for itself}
+For one query and \(R\) inference rounds, a proposed sparse implementation needs at least
+\begin{equation}\label{eq:cost_total}
+C_{\rm sparse}=C_{\rm index}+C_{\rm seed}+C_{\rm cert}+C_{\rm frontier}
++C_{\rm active}+C_{\rm sync}+C_{\rm exact\,record}+\frac{C_{\rm rebuild}}{Q},
+\end{equation}
+where \(Q\) is the number of queries over which a stable prepared structure is genuinely reused. \(Q=1\) is the conservative single-query case. The dense comparator includes its own initialization, data movement, active computation and output costs. No term may be assumed free because it is cached in a runtime.
+
+An engineering \emph{break-even} requires an end-to-end comparison in the \emph{same units}, including every term in the sparse path:
+\begin{equation}\label{eq:breakeven}
+\boxed{C_{\rm sparse}<C_{\rm dense\ reference},\qquad C_{\rm sparse}\text{ as defined in Eq. }\eqref{eq:cost_total}.}
+\end{equation}
+Shared costs may be cancelled \emph{only if} identical on both paths; in particular, seed discovery and exact-record access must not disappear from the comparison.
+All quantities must use a consistent unit (e.g., latency) when compared; FLOPs, bytes and joules are reported separately and are not summed without an explicit conversion model. \(\Delta C_{\rm memory}\) represents extra traffic or scheduling penalties relative to the comparator. Sparse computation can perform fewer floating-point operations yet run slower because of irregular memory access \citeR{18,19}.
+
+\subsection{Conditional work and worst-case behavior}
+Let \(N=|V|\), \(b\) be bounded graph degree, \(k_r\) the active set size at round \(r\), and \(f_r\) the number of certificate/frontier events. An optimistic per-query \emph{conditional} work expression is
+\begin{equation}\label{eq:conditional_cost}
+O\Big(C_{\rm build}/Q + C_{\rm seed} + \sum_{r=1}^{R}
+[k_rb\,c_{\rm factor}+f_r c_{\rm cert}]+C_{\rm readout}\Big).
+\end{equation}
+It holds only if the dependency structure is sparse, metadata access and certificate processing match the counted events, and the index does not secretly scan all \(N\) nodes. In the worst case \(k_r=N\), or \(f_r=\Omega(N)\), and there is no speedup theorem. A bounded number of parallel rounds is likewise unproved.
+
+\subsection{CPU/GPU engineering requirements before any efficiency claim}
+\begin{itemize}
+\item Count prerequisite graph/index construction and learned-key regeneration, not only the evaluation loop.
+\item Report logical bytes read from summaries, keys, exact payloads, gradients, and frontier metadata; separate from physical device traffic.
+\item Compare dense reference, cached-but-unscreened reference, exact certified sparse, and heuristic sparse variants. Do not compare a warmed sparse cache to an uncached dense baseline.
+\item Track certificate coverage, false-safe-skip count (must be zero for correct certificates), refinement rate, live/invalid cache fraction, and round count.
+\item Use the same targets, model parameters and random seeds for recall evaluation; show confidence intervals over task families, not only illustrative examples.
+\item Record precision and verify threshold margins; conservative floating-point arithmetic is required for strict formal screening statements.
+\end{itemize}
+\subsection{Pre-implementation proof obligations and stop criteria}
+\begin{longtable}{@{}p{.13\linewidth}p{.42\linewidth}p{.35\linewidth}@{}}
+\toprule\textbf{Gate}&\textbf{Requirement}&\textbf{Stop/pivot observation}\\\midrule\endhead
+P0& Domain, smoothness and lower-boundedness of the actual finite model & Undefined or unbounded graph/potential\strut\\
+P1& Sound \(L_{vu}\), cue perturbation and stored region summaries; proof of upper-bound validity & Unjustified, stale or extremely loose bounds\\
+P2& Stepwise equality against complete synchronous proximal reference & Any false-safe skip in exact arithmetic\\
+P3& Separate recall correctness from certificate correctness & Energy decreases but target recall fails\\
+P4& Complete per-query cost accounting, including build/rebuild & Certificate overhead dominates saved work\\
+P5& Comparison with indexed retrieval, predictive coding and Hopfield-like reference & Proposed mechanism adds no measurable benefit\\
+\bottomrule
+\end{longtable}
+\begin{caution}
+\textbf{Research decision: REVISE, not implementation GO.} A sound mathematical conditional screening rule is available; a realistic, efficiently maintainable certificate system for high-dimensional learned NPSA states is \emph{not} demonstrated. The original G0-Core 75-test report does not validate any claim in this new energy-field proposal.
+\end{caution}
+
+\section{Learning relationships rather than only states}
+\subsection{Local error-driven parameter update}
+For $F_{uv}(z_u)=W_{uv}\phi(z_u)$ and a fixed pair of states, the edge error $r_{uv}=z_v-W_{uv}\phi(z_u)$ yields
+\begin{equation}\label{eq:learning}
+ \Delta W_{uv}=\eta_w w_{uv}\,r_{uv}\phi(z_u)^\top.
+\end{equation}
+This is the negative gradient step for the corresponding edge energy, not a novel plasticity rule. It depends only on local pre/post state and error, conditional on those being available. Three-factor plasticity extends such traces with a modulator but does not by itself solve global credit assignment \citeR{5}.
+
+\subsection{Timescale separation}
+One may define fast inference $z^{(r)}$, intermediate associative traces $m^{(c)}$, and slow parameters $\theta^{(e)}$, with effective update rates $\eta_z\gg\eta_m\gg\eta_\theta$. This is a design choice motivated by multiscale biology, not a proof that exactly these scales are optimal. \emph{Inference-time state change} and \emph{training-time weight change} must not be mixed in mathematical claims.
+
+\subsection{Learning objectives that need independent validation}
+A future model may combine output supervision, energy discrimination between correct/incorrect completions, local consistency, and resource budgets. Introducing all at once creates unidentifiable sources of improvement. This note therefore \emph{does not preregister} a final loss or claim that a local edge update will train an expressive language model.
+
+\section{Deferred runtime analysis: computation, parallelism and complexity}
+\subsection{Separating sequence length, graph size, and active support}
+Let $T$ be token length, $N=|V|$ stored state nodes, $k_r=|\Act^{(r)}|$ active nodes at iteration $r$, $b$ maximum degree, and $c_{\mathrm{edge}}$ cost per evaluated edge factor. Conditional work is
+\begin{equation}\label{eq:complexity}
+C=O\!\left(C_{\mathrm{build}}+C_{\mathrm{index}}+\sum_{r=1}^{R}\left(k_r b\,c_{\mathrm{edge}}+C_{\mathrm{frontier},r}\right)+C_{\mathrm{readout}}\right).
+\end{equation}
+This is an accounting framework. It assumes a valid sparse frontier and excludes no indexing costs. In the worst case $k_r=N$; the number of inference iterations $R$ may grow with problem difficulty. $O(T)$ scaling in tokens requires \emph{additional} bounds on active work per token, iteration count, and memory access.
+
+\subsection{Parallelism: a precise distinction}
+Node-wise gradient computations can be performed in parallel from a common prior state (Jacobi-style), followed by a simultaneous proximal update. This is \emph{parallel within a round}. It is not an associative scan over an arbitrary time sequence. Multiple rounds remain sequential unless a new compositional identity is proven.
+
+Graph coloring can sometimes schedule mutually independent local updates, but heterogeneous neighborhoods and cross-scale edges may limit parallelism. GPU speed is controlled by kernel launch, irregular gathers, bandwidth, occupancy, and synchronization as well as arithmetic counts.
+
+\subsection{Biological and digital efficiency are distinct}
+The term $\lambda\sum_v c_v\norm{z_v-z_v^0}$ is a mathematical prior on state changes. The biological energy budget of cortical tissue is not measured in FLOPs or GPU bytes \citeR{9}. A successful NPSA energy hypothesis requires separate evaluation of memory traffic, wall-clock latency, tokens/second, training throughput, and actual device energy where measurable.
+
+\section{Failure modes and falsifiers}
+\begin{longtable}{@{}p{.29\linewidth}p{.34\linewidth}p{.29\linewidth}@{}}
+\toprule
+\textbf{Failure mode} & \textbf{Mechanism} & \textbf{Required analysis}\\\midrule\endhead
+False memory completion & Multiple attractive states; misleading partial cue & Basin of attraction, corruption robustness, exact vs semantic recall\\
+Suppressed relevant node & Threshold/approximate routing misses needed path & False-negative certificates and recovery rate\\
+Full-gradient overhead & Dense scan precedes sparse updates & End-to-end work/byte accounting\\
+Weak scale consistency & Coarse summary erases task-critical distinctions & $\epsilon_\ell$ and downstream quality degradation\\
+Nonconvex traps & Descent reaches wrong local stationary point & Multistart and loss/accuracy dissociation\\
+Slow iterative inference & Many sequential local rounds & Iteration budget and critical-path cost\\
+Unstable learning & Local rules interfere with global objective & Fixed-point and gradient stability conditions\\
+Attention-equivalent special case & Associative read reduces to known Hopfield/attention form & Explicit reduction and prior-art audit\\
+\bottomrule
+\end{longtable}
+\textbf{Later-stage efficiency claim, not a first-training gate.} At fixed useful recall quality and declared memory budget, a cue-triggered local active-set inference process uses less \emph{total} computation or data movement than the relevant full-graph and indexed-access baselines. If it does not, the proposed efficiency mechanism fails even when the energy equation remains mathematically valid.
+
+\section{Original theory gates retained from v0.1}
+These are mathematical acceptance questions, \emph{not} instructions to overwrite the frozen G0-Core or begin a new training campaign.
+
+\begin{enumerate}[label=\textbf{T\arabic*.}]
+\item \textbf{Well-posedness:} every operator has a domain/codomain; prototype energy and its gradient are stable; the objective is bounded below under the stated parameter constraints.
+\item \textbf{Correct derivative:} incoming and outgoing edge terms in equation \eqref{eq:grad} are preserved; a sparse update and a full reference update agree when pruning is disabled.
+\item \textbf{Descent vs recall:} prove a conditional descent result, then explicitly separate it from a guarantee of retrieving the intended memory.
+\item \textbf{Safe activation:} derive any exact skipped-node certificate from bounds; if it cannot be derived, mark pruning approximate and account for failures.
+\item \textbf{Scale composition:} specify parent-child maps and a measurable $\epsilon_\ell$; avoid claiming lossless decoding from a generic parent summary.
+\item \textbf{Competitive scope:} compare not only against a Transformer but against attractor, predictive-coding, indexed retrieval, and sparse graph inference baselines.
+\item \textbf{Cost accounting:} distinguish token count $T$, graph size $N$, active support $k$, iterations $R$, and full data movement.
+\end{enumerate}
+
+\section{Longer-term open research questions (not first-training blockers)}
+\begin{tabularx}{\linewidth}{@{}p{.10\linewidth}X p{.22\linewidth}@{}}
+\toprule
+\textbf{ID} & \textbf{Question} & \textbf{Priority}\\\midrule
+O1 & Can gradient/relevance bounds be maintained incrementally without touching most inactive factors? & Critical\\
+O2 & Can an indexed cue find all task-relevant paths when task relevance is not equivalent to key similarity? & Critical\\
+O3 & Can coarse-to-fine corrections preserve exact and semantic memory separately with predictable error? & High\\
+O4 & Does a useful fixed number of parallel local rounds exist for language-scale relation composition? & High\\
+O5 & What learning rule shapes basins of attraction while preserving continual plasticity and stability? & High\\
+O6 & Which transformation-family restrictions, if any, permit exact parallel composition without collapsing expressivity? & High\\
+O7 & How should local cost weights approximate FLOPs, bytes, and latency across real hardware? & High\\
+\bottomrule
+\end{tabularx}
+
+\section{Relationship to the verified NPSA G0-Core}
+\begin{takeaway}
+\textbf{Status boundary.} The existing NPSA G0-Core code reportedly passed 75 tests for a specific dendritic/structured-scan/delta-memory reference, according to the project record; this revision does not independently re-run those tests. This note does \emph{not} assert that those tests validate the new multiscale energy field; the proposed transformation was not tested by them.
+\end{takeaway}
+
+\textbf{Keep separate:} (1) frozen, implemented, numerically checked G0-Core reference; (2) current frozen access contract for PRE/KIA; and (3) this conceptual multiscale relational energy proposal. The pending v1.4.1--MREH interface audit will decide what, if anything, is required to connect the candidate relation field to the first training reference without changing tested operations. A new name is not evidence of a new computational complexity class.
+
+\section{Multidisciplinary synthesis and relation to NPSA specifications}
+\subsection{Neuroscience interpretation: motif, not proof of neural implementation}
+CA3 partial-cue recall, dendritic nonlinearities and cortical temporal hierarchies are heterogeneous, separately supported findings \citeR{1,2,3,4}. They do not entail that cortical regions compute gradients of a common differentiable energy or evaluate mathematical region certificates. The \emph{engineering abstraction} is to borrow distributed associative coupling, local nonlinear maps, and heterogeneous timescales while treating the proposed screening rule as a mathematical instrument, not a biological discovery. Predictive-coding networks are an active modeling literature; the relationship between local inference and global learning is not settled by analogy \citeR{20}.
+
+\subsection{Mathematics interpretation: exact round versus global solution}
+In nonconvex energy landscapes, Proposition~\ref{prop:trajectory} preserves one chosen reference path, \emph{including its failures}. It says nothing about all possible initializations or recovering a global minimizer. Likewise convex-model Gap Safe results require their own dual structure \citeR{17}; the present one-step certificate is a different, local implication. A finite collection of local bounds is not an optimality certificate for the whole nonlinear system.
+
+\subsection{Engineering interpretation: exact records and route semantics}
+The existing NPSA v1.4.1 root-plus-exact-chunk specification remains a \emph{separate frozen implementation contract}. MREH coarse states must be used only as approximate predictions or access guidance; a semantic summary alone cannot claim recovery of source byte strings. If a later architecture integrates MREH with KIA/PRE, it must define an explicit interface, distinguish state updates from immutable exact records, and count all scanned route keys and opened payloads. No such integration is claimed in v0.3.
+
+\subsection{Scientific decision matrix}
+\begin{tabularx}{\linewidth}{@{}p{.35\linewidth}p{.19\linewidth}X@{}}\toprule
+Claim & Status & Reason\\\midrule
+Single unified energy formalism & \badgeM\ constructed & Objective and gradient are explicit\\
+Sparse proximal update & \badgeM\ standard & Exact zero-change property follows from prox\\
+One-step node screening & \badgeM\ conditional & Requires certified error enclosure\\
+Whole-region screening & \badgeM\ conditional & Requires tight and cheap aggregate bound\\
+Correct pattern completion & \badgeO\ unresolved & Wrong basins can satisfy descent\\
+Useful learnability & \badgeO\ unresolved & Global credit assignment remains open\\
+Hardware advantage & \badgeO\ unresolved & Irregular data movement and metadata cost\\
+New fundamental operator & \badgeO\ unestablished & Reductions to existing families remain possible\\\bottomrule
+\end{tabularx}
+
+\section{Conclusion}
+A single \emph{energy objective} and its node-wise proximal-gradient transformation can formally encompass partial-cue reactivation, local relational consistency, cross-scale corrections, and exact-zero state changes. The proposed mapping is compatible with important motifs in experimental neuroscience, yet it is neither a demonstrated universal brain algorithm nor a proven new machine-learning primitive. A conditional one-step screening mechanism and a conservative multiscale aggregation rule have now been derived. The immediate unresolved step is \emph{implementation-readiness}: specify and test a complete differentiable training path and explicit interfaces between the MRE state field, the causal processing stream, and exact context records. Screening efficiency remains a later-stage question, not a precondition for the first training experiments. The defensible claim remains a \textbf{mathematically explicit, neuroscience-motivated research hypothesis under a REVISE decision}.
+
+\newpage
+\sloppy\section*{Source register (verified literature)}
+\addcontentsline{toc}{section}{Source register}
+\small
+\begin{enumerate}[label={[R\arabic*]},leftmargin=13mm,itemsep=5pt]
+\item Nakazawa K. et al. (2002). \emph{Requirement for Hippocampal CA3 NMDA Receptors in Associative Memory Recall}. Science 297:211--218. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC2877140/}{doi:10.1126/science.1071795}.
+\item Poirazi P., Brannon T., Mel B. W. (2003). \emph{Pyramidal Neuron as Two-Layer Neural Network}. Neuron 37:989--999. \href{https://pubmed.ncbi.nlm.nih.gov/12670427/}{doi:10.1016/S0896-6273(03)00149-1}.
+\item Gidon A. et al. (2020). \emph{Dendritic action potentials and computation in human layer 2/3 cortical neurons}. Science 367:83--87. \href{https://pubmed.ncbi.nlm.nih.gov/31896716/}{doi:10.1126/science.aax6239}.
+\item Murray J. D. et al. (2014). \emph{A hierarchy of intrinsic timescales across primate cortex}. Nature Neuroscience 17:1661--1663. \href{https://www.nature.com/articles/nn.3862}{doi:10.1038/nn.3862}.
+\item Gerstner W. et al. (2018). \emph{Eligibility Traces and Plasticity on Behavioral Time Scales}. Frontiers in Neural Circuits 12:53. \href{https://doi.org/10.3389/fncir.2018.00053}{doi:10.3389/fncir.2018.00053}.
+\item Gerstner W., Kistler W. M., Naud R., Paninski L. (2014). \emph{Neuronal Dynamics}, Chapter 19, Synaptic Plasticity and Learning. \href{https://neuronaldynamics.epfl.ch/online/Ch19.html}{Open online textbook}.
+\item Hopfield J. J. (1982). \emph{Neural networks and physical systems with emergent collective computational abilities}. PNAS 79:2554--2558. \href{https://pmc.ncbi.nlm.nih.gov/articles/PMC346238/}{doi:10.1073/pnas.79.8.2554}.
+\item Teyler T. J., DiScenna P. (1986). \emph{The hippocampal memory indexing theory}. Behavioral Neuroscience 100:147--154. \href{https://pubmed.ncbi.nlm.nih.gov/3008780/}{doi:10.1037/0735-7044.100.2.147}.
+\item Attwell D., Laughlin S. B. (2001). \emph{An energy budget for signaling in the grey matter of the brain}. J. Cereb. Blood Flow Metab. 21:1133--1145. \href{https://pubmed.ncbi.nlm.nih.gov/11598490/}{doi:10.1097/00004647-200110000-00001}.
+\item Rao R. P. N., Ballard D. H. (1999). \emph{Predictive coding in the visual cortex}. Nature Neuroscience 2:79--87. \href{https://www.nature.com/articles/nn0199_79}{doi:10.1038/4580}.
+\item Gerstner W. et al. (2014). \emph{Neuronal Dynamics}, Chapter 17, Memory and Attractor Dynamics. \href{https://neuronaldynamics.epfl.ch/online/Ch17.html}{Open online textbook}.
+\item Olshausen B. A., Field D. J. (1996). \emph{Emergence of simple-cell receptive field properties by learning a sparse code for natural images}. Nature 381:607--609. \href{https://pubmed.ncbi.nlm.nih.gov/8637596/}{doi:10.1038/381607a0}.
+\item Parikh N., Boyd S. (2014). \emph{Proximal Algorithms}. Foundations and Trends in Optimization 1(3):127--239. \href{https://nparikh.org/publications/prox_algs/}{Author publication page}.
+\item Briggs W. L., Henson V. E., McCormick S. F. (2000). \emph{A Multigrid Tutorial}, second edition. SIAM. \href{https://epubs.siam.org/doi/10.1137/1.9780898719505.ch8}{Algebraic multigrid chapter}.
+\item Ramsauer H. et al. (2020/2021). \emph{Hopfield Networks is All You Need}. \href{https://arxiv.org/abs/2008.02217}{arXiv:2008.02217}.
+\item Carpenter G. A., Grossberg S. (1987). \emph{ART 2: Self-organization of stable category recognition codes for analog input patterns}. Applied Optics 26:4919--4930. \href{https://pubmed.ncbi.nlm.nih.gov/20523470/}{doi:10.1364/AO.26.004919}.
+\item Ndiaye E., Fercoq O., Gramfort A., Salmon J. (2017). \emph{Gap Safe Screening Rules for Sparsity Enforcing Penalties}. Journal of Machine Learning Research 18(128):1--33. \href{https://jmlr.org/papers/v18/16-577.html}{JMLR article}. \emph{Convex-family result; not an NPSA theorem}.
+\item Isaac--Chassande V., Evans A., Durand Y., Rousseau F. (2024). \emph{Dedicated Hardware Accelerators for Processing of Sparse Matrices and Vectors: A Survey}. ACM TACO 21(2), article 27. \href{https://doi.org/10.1145/3640542}{doi:10.1145/3640542}.
+\item Zhu Z. et al. (2026). \emph{DynamicInfer: Runtime-Aware Sparse Offloading for LLMs Inference on a Consumer-Grade GPU}. ICLR 2026. \href{https://proceedings.iclr.cc/paper_files/paper/2026/hash/0b9762d1f15c68057275fa18d384c1a8-Abstract-Conference.html}{Conference abstract}. \emph{Implementation context, not evidence for NPSA}.
+\item van Zwol B., Jefferson R., van den Broek E. L. (2026). \emph{Predictive Coding Networks and Inference Learning: Tutorial and Survey}. ACM Computing Surveys 58(10), article 257. \href{https://doi.org/10.1145/3797870}{doi:10.1145/3797870}.
+\end{enumerate}
+
+\clearpage
+\section{Deferred Research Extension: Predictive Reconstruction and Budgeted Correction}
+\begin{takeaway}
+\textbf{Status [H]:} This section retains an exploratory research extension for later stages; it is \emph{not} required to run or train the first mathematical reference. It draws transferable computational lessons from neural rendering and adaptive sampling; it does not claim that image reconstruction and semantic recall are equivalent. The NPSA objective remains a single scalable computational principle for learning, memory, state evolution, and selective execution.
+\end{takeaway}
+
+\subsection{Technical motivation and scope}
+Ray tracing computes transport; DLSS-style super-resolution and ray reconstruction infer higher-quality signals from limited rendered evidence and learned priors. Neural radiance caching amortizes expensive transport calculations by predicting reusable radiance. ReSTIR allocates and reuses samples; neural temporal adaptive sampling learns where additional samples are valuable. These are distinct algorithms. Their common transferable lesson is \emph{budgeted prediction with selective measurement and correction}, not a universal proof of sparse computation.
+
+\subsection{Candidate local transformation}
+For node $v$ at scale $\ell$, let $m$ denote previously committed relational memory, $q$ the causal cue, and $\mathcal I_v$ cheap information available before detailed retrieval. Define
+\begin{align}
+\widehat z_v^\ell &= P_{\theta,\ell}(m,q,z_{\mathrm{parent}(v)}), \label{eq:newpred}\\
+s_v &= R_{\theta,\ell}(\mathcal I_v),\quad
+a \in \arg\max_{a_v\in\{0,1\}}\sum_v a_vs_v
+\quad\mathrm{s.t.}\quad \sum_v a_vc_v\le B, \label{eq:newbudget}\\
+e_v &= y_v-H_{\theta,\ell}(\widehat z_v^\ell),\qquad
+z_v^{\ell,+}=\widehat z_v^\ell+a_v U_{\theta,\ell}(e_v,m,q).
+\label{eq:newcorr}
+\end{align}
+The observation $y_v$ is available \emph{only after} a selected exact read, measurement, or authorized computation; it must not be used by the pre-selection score. For unselected nodes, no inaccessible $e_v$ is computed. Equations \eqref{eq:newpred}--\eqref{eq:newcorr} define a \emph{candidate} and do not imply optimal routing, exact reconstruction, or cost advantage. The knapsack form is conceptual; an implementable approximate policy must count its own selection cost.
+
+\subsection{A single principle is a testable claim, not a naming convention}
+A stronger unification requires that the prediction, correction, and local memory update follow from one specified objective or state law, rather than three arbitrary neural modules. One possible objective is
+\begin{equation}
+\mathcal J(\theta,z,a)=
+\mathbb E\!\left[\mathcal L_{\mathrm{task}}(\widehat y,y^*)
++\gamma \mathcal L_{\mathrm{consistency}}
++\mu \sum_v a_vc_v\right],
+\label{eq:newjoint}
+\end{equation}
+where the training target $y^*$ may be observed during training but not at inference. Joint optimization of a selector and reconstructor is \emph{not} by itself a new primitive. We must derive a local update and demonstrate its behavior across scales, then compare against known predictive-coding, equilibrium, attention, memory, and adaptive-compute baselines.
+
+\subsection{Safe screening versus learned allocation}
+The certified rule from earlier sections and a learned value-of-computation score answer different questions:
+\begin{align}
+\mathrm{SafeSkip}(v)&:\ \|\widehat g_v\|+\varepsilon_v\le\lambda c_v,\\
+\mathrm{Allocate}(v)&:\ s_v \text{ predicts useful improvement per unit cost}.
+\end{align}
+The former conditionally preserves one proximal step under its stated assumptions; the latter may improve average quality but can miss rare exact facts. Neither should be misrepresented as guaranteeing correct semantic recall. A possible hybrid uses certified skips where available and measured-risk routing elsewhere, but that combination remains [H].
+
+\subsection{Multiscale and exact-information requirements}
+For aggregation $\Pi_\ell$ and state evolution $\Phi_{\theta,\ell}$, assess the measurable commutation error
+\begin{equation}
+D_\ell(z,q)=\left\|\Pi_\ell\Phi_{\theta,\ell}(z,q)
+-\Phi_{\theta,\ell+1}(\Pi_\ell z,\Pi_\ell q)\right\|.
+\label{eq:newscale}
+\end{equation}
+A small $D_\ell$ on selected training samples does not prove exact retrieval. Preserve immutable exact records separately from lossy coarse predictions. Exact factual tasks require explicit retrieval or verification rather than confidence-only hallucinated completion. Distinguish parametric world knowledge from context-specific records.
+
+\subsection{Causality, learning, and computational accounting}
+Routing at block $c$ may depend on preceding blocks and committed state, not future tokens in the same block. Inference-time observations cannot include unknown ground truth. Define learning as an open research obligation: specify how $\theta$, relational memory, and selector parameters receive credit; gradient-based training is an admissible reference and local plasticity alone does not solve global credit assignment. Include all costs:
+\begin{equation}
+C_{\mathrm{total}}=C_{\mathrm{predict}}+C_{\mathrm{route}}+
+C_{\mathrm{read}}+C_{\mathrm{correct}}+C_{\mathrm{learn}}+
+C_{\mathrm{metadata}}+C_{\mathrm{sync}}.
+\end{equation}
+Report activated parameter operations, memory bytes, latency, and reconstruction/recall quality separately. Asymptotic sparsity alone is insufficient.
+
+\subsection{Later-stage falsification and decision gates}
+\begin{enumerate}
+\item \textbf{Mathematical consistency:} derive the proposed local updates from a well-defined objective or prove explicitly which components are heuristic. Check dimensions, stability, and causality.
+\item \textbf{Controlled synthetic recall:} compare cue completion, exact-span retrieval, false-memory rate, and cross-scale commutation error on 100--1000-node structured and dense graphs.
+\item \textbf{Budget accounting:} compare full evaluation, certified screening, learned allocation, and hybrid routing at matched task quality; include selector overhead.
+\item \textbf{Training viability:} demonstrate that the selector receives nonzero learning signals and does not collapse into always-open or always-closed behavior.
+\item \textbf{Hardware gate:} benchmark on representative batch sizes and accelerators only after algorithmic feasibility is established; a negative result must be retained.
+\end{enumerate}
+\textbf{Decision: REVISE.} This extension does not alter the existing v1.4/v1.4.1 or reported G0-Core results and is not authorization to replace that core or claim G1 readiness. The learned selector, certificates, and hardware gate are deferred until basic learnability and causal correctness have been demonstrated.
+
+\subsection{Additional literature for this extension}
+\begin{enumerate}[label={[V\arabic*]}]
+\item M\"uller T. et al. (2021), \emph{Real-time Neural Radiance Caching for Path Tracing}, ACM TOG / SIGGRAPH. \url{https://research.nvidia.com/publication/2021-08_real-time-neural-radiance-caching-path-tracing}.
+\item Bitterli B. et al. (2020), \emph{Spatiotemporal Reservoir Resampling for Real-Time Ray Tracing with Dynamic Direct Lighting}, ACM TOG / SIGGRAPH. \url{https://research.nvidia.com/publication/2020-07_spatiotemporal-reservoir-resampling-real-time-ray-tracing-dynamic-direct}.
+\item Schied C. et al. (2017), \emph{Spatiotemporal Variance-Guided Filtering: Real-Time Reconstruction for Path-Traced Global Illumination}, ACM I3D. \url{https://research.nvidia.com/publication/2017-02_spatiotemporal-variance-guided-filtering-real-time-reconstruction-path-traced}.
+\item Hasselgren J. et al. (2020), \emph{Neural Temporal Adaptive Sampling and Denoising}, Computer Graphics Forum. \url{https://research.nvidia.com/publication/2020-07_neural-temporal-adaptive-sampling-and-denoising}.
+\end{enumerate}
+
+\end{document}
