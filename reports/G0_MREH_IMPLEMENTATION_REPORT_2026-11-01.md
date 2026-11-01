@@ -181,3 +181,87 @@ causality and numerical checks are executable and all 148 repository tests pass.
 **NO-GO:** do not merge automatically, do not begin G0-Integrated implementation,
 G1, GPU optimization, screening/runtime claims or full model training until this
 PR is reviewed and the proposed integration contract is separately approved.
+
+## PR #2 review correction — inference gradient context
+
+### Finding and root cause
+
+The review of PR #2 at `e85837920fd4e01f5b20e1fbfd452c92fa863f85`
+identified a P1 inference correctness defect. `DenseMREHReference.forward()` set
+round states to `requires_grad=True`, but an enclosing `torch.no_grad()` still
+prevented the energy operations from being recorded. The subsequent
+`smooth_energy.requires_grad` check was false, so the implementation treated
+every round gradient as absent and substituted zeros. Ordinary inference then
+returned the initial graph states rather than evaluating Eqs. (9)-(11).
+
+Six newly added regression tests were executed before the correction. They
+failed against the reviewed implementation exactly as expected: normal/no-grad
+graph-state equivalence, the no-grad worked example, `create_graph=False`
+equivalence, the disconnected-node distinction, explicit inference-mode
+handling, and standalone-logit equivalence. The targeted pre-fix result was
+`6 failed, 15 passed`.
+
+### Correction
+
+Correction commit: `444bcce4e0174d49c3624c943266a1618b75e843`.
+
+Each round now executes only its state construction, smooth-energy evaluation
+and `torch.autograd.grad` call inside `torch.enable_grad()`. The existing
+all-node synchronous snapshot, energy, proximal formula, `R`, `eta`, `lambda`
+and `allow_unused=True` handling are unchanged. Update application remains in
+the caller's surrounding gradient mode:
+
+- normal training with `create_graph=True` retains differentiable unrolling;
+- `torch.no_grad()` still performs the defining internal energy derivative and
+  produces correct inference values;
+- `create_graph=False` produces the same forward values without retaining the
+  higher-order training path;
+- a genuinely disconnected node receives `None` from `autograd.grad`, is
+  converted to its mathematically valid zero gradient, and remains unchanged;
+- a connected node can no longer be mistaken for disconnected merely because
+  the caller disabled ordinary gradient recording.
+
+`torch.inference_mode()` is not supported by this gradient-defined reference.
+It now raises an explicit `RuntimeError` directing callers to
+`torch.no_grad()`, instead of silently returning incorrect unchanged states.
+
+### Added regression evidence
+
+| Check | Result | Maximum absolute difference |
+|---|---|---:|
+| normal vs `torch.no_grad()` graph states | PASS | `0.0` |
+| two-node/two-round no-grad result | PASS: `(0.3375, 0.03125)` | `0.0` |
+| `create_graph=False` vs `create_graph=True` forward | PASS | `0.0` |
+| normal vs no-grad standalone logits | PASS | `0.0` |
+| connected plus genuinely disconnected node | PASS | disconnected update `0.0` |
+| `torch.inference_mode()` explicit limitation | PASS | explicit error, no state result |
+
+The existing finite-difference and training-gradient tests also remained green;
+no tolerance, equation or expected worked-example value was changed.
+
+### Post-correction execution
+
+Exact command at the clean correction commit:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -ra
+```
+
+Result: **154 passed, 0 failed, 0 skipped in 5.43s**.
+
+| Group | Passed | Change from original report |
+|---|---:|---:|
+| unchanged G0-Core | 75 | 0 |
+| frozen G0-KIA | 35 | 0 |
+| G0-MREH | 44 | +6 regression tests |
+| total | 154 | +6 |
+
+The earlier 148-test evidence above remains the historical pre-review run. This
+154-test result supersedes it for the corrected PR head.
+
+### Updated scoped decision
+
+**GO for renewed independent review of G0-MREH.** The P1 inference defect is
+corrected and the regression would fail on the reviewed prior implementation.
+There is still **NO-GO for automatic merge, G0-Integrated, G1, GPU optimization
+or full NPSA training** until PR #2 review is complete.
