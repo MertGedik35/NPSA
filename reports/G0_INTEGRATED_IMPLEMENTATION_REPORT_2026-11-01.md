@@ -1,11 +1,11 @@
 # G0-Integrated implementation and first training report
 
-**Report ID:** `NPSA-G0-INT-IMPL-001`  
-**Implementation period:** 2026-11-01 to 2026-11-02 (Europe/Istanbul)  
-**Baseline main:** `30077eb53b145478481b5e60e970aa1bec5826da`  
-**Contract freeze:** v0.2, commit `39d1075dad89065ebb3d4f01a079a1be7cdcc45e`  
-**Clean tested implementation commit:** `0232e8610eb666431ac79090e20c27612088419d`  
-**Device/dtype:** CPU / float64 reference; existing registered float32 tests unchanged  
+**Report ID:** `NPSA-G0-INT-IMPL-001`<br>
+**Implementation period:** 2026-11-01 to 2026-11-02 (Europe/Istanbul)<br>
+**Baseline main:** `30077eb53b145478481b5e60e970aa1bec5826da`<br>
+**Contract freeze:** v0.2, commit `39d1075dad89065ebb3d4f01a079a1be7cdcc45e`<br>
+**Clean tested implementation commit:** `0232e8610eb666431ac79090e20c27612088419d`<br>
+**Device/dtype:** CPU / float64 reference; existing registered float32 tests unchanged
 
 ## Scope and implementation
 
