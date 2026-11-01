@@ -1,0 +1,695 @@
+\documentclass[11pt,a4paper,oneside]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=.82]
+\usepackage[english]{babel}
+\addto\captionsenglish{\renewcommand{\contentsname}{Contents}}
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{geometry,booktabs,longtable,array,tabularx,enumitem,multicol}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,shapes.geometric,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage{xcolor,fancyhdr,hyperref,bookmark,graphicx,lastpage,microtype}
+\geometry{top=22mm,bottom=22mm,left=21mm,right=21mm,headheight=15pt,headsep=8mm}
+\definecolor{navy}{HTML}{15314A}
+\definecolor{teal}{HTML}{147D87}
+\definecolor{sky}{HTML}{EAF3F7}
+\definecolor{pale}{HTML}{F3F7F8}
+\definecolor{gold}{HTML}{B68A36}
+\definecolor{muted}{HTML}{516476}
+\definecolor{line}{HTML}{CBD9DF}
+\definecolor{leaf}{HTML}{E7F6F1}
+\definecolor{amber}{HTML}{FFF6DF}
+\hypersetup{unicode=true,colorlinks=true,linkcolor=teal,urlcolor=teal,pdftitle={NPSA v1.4 - Frozen Pre-Experimental Technical Architecture Specification},pdfauthor={NPSA Research Draft},pdfsubject={Brain-grounded independent AI architecture research hypothesis}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\setcounter{tocdepth}{2}
+\setlist[itemize]{leftmargin=6mm,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=7mm,itemsep=3pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.22}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{muted} NPSA / Core technical specification}
+\fancyhead[R]{\sffamily\footnotesize\color{muted} Frozen hypothesis v1.4}
+\fancyfoot[L]{\sffamily\scriptsize\color{muted} 01 Nov 2026 · Research draft}
+\fancyfoot[R]{\sffamily\scriptsize\color{muted} \thepage\,/\,\pageref{LastPage}}
+\renewcommand{\headrulewidth}{.25pt}
+\newtcolorbox{factbox}[1][]{enhanced,breakable,colback=sky,colframe=line,boxrule=.45pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,#1}
+\newtcolorbox{hypbox}[1][]{enhanced,breakable,colback=leaf,colframe=teal!45,boxrule=.55pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,#1}
+\newtcolorbox{riskbox}[1][]{enhanced,breakable,colback=amber,colframe=gold!65,boxrule=.5pt,arc=2mm,left=3mm,right=3mm,top=2mm,bottom=2mm,#1}
+\newcommand{\tagB}{\textsf{[B]}}
+\newcommand{\tagM}{\textsf{[M]}}
+\newcommand{\tagH}{\textsf{[H]}}
+\newcommand{\tagA}{\textsf{[A]}}
+\newcommand{\mem}{\mathcal{M}}
+\newcommand{\idx}{\mathcal{I}}
+\newcommand{\tree}{\mathcal{T}}
+\newcommand{\activeset}{\mathcal{A}}
+\newcommand{\loss}{\mathcal{L}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\eqlab}[2]{\begin{equation}\label{#1}#2\end{equation}}
+\newcommand{\subh}[1]{\subsection{#1}}
+\newcommand{\smallhead}[1]{\vspace{2mm}\noindent{\sffamily\bfseries\color{navy}#1}\par}
+\newcommand{\src}[1]{\textsuperscript{\color{teal}[#1]}}
+\newcommand{\methrow}[3]{\textbf{#1}& #2 & #3\\\midrule}
+
+\begin{document}
+\sloppy
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{5mm}
+{\sffamily\color{navy}\fontsize{42}{45}\selectfont\bfseries NPSA\par}
+\vspace{2mm}
+{\sffamily\color{navy}\fontsize{20}{26}\selectfont Nested Predictive State Architecture\par}
+\vspace{6mm}
+{\color{teal}\rule{\linewidth}{1.2pt}}\par
+\vspace{6mm}
+{\sffamily\fontsize{16}{21}\selectfont\bfseries A brain-grounded independent architecture hypothesis: progressive relational expansion\par}
+\vspace{5mm}
+{\sffamily\large Frozen pre-experimental specification · Mathematical transformations · Decision gates · Scientific foundations\par}
+\vspace{5mm}
+\begin{center}
+\begin{tikzpicture}[font=\sffamily]
+\node[draw=navy!45,fill=sky,rounded corners=7pt,minimum width=12.3cm,minimum height=1.5cm,align=center] (root) at (0,2.8) {\textbf{Global relational state}\quad Summary + address + confidence + access policy};
+\node[draw=teal!65,fill=leaf,rounded corners=5pt,minimum width=5.3cm,minimum height=1.45cm,align=center] (a) at (-3.2,.7) {\textbf{Relevant region A}\\Summary + relational links};
+\node[draw=teal!65,fill=leaf,rounded corners=5pt,minimum width=5.3cm,minimum height=1.45cm,align=center] (b) at (3.2,.7) {\textbf{Relevant region B}\\Summary + relational links};
+\node[draw=gold!70,fill=amber,rounded corners=4pt,minimum width=4.9cm,minimum height=1.2cm,align=center] (ra) at (-3.2,-1.2) {\textbf{Detail: chunk / residual}\\Expanded on demand};
+\node[draw=gold!70,fill=amber,rounded corners=4pt,minimum width=4.9cm,minimum height=1.2cm,align=center] (rb) at (3.2,-1.2) {\textbf{Detail: chunk / residual}\\Expanded on demand};
+\draw[->,thick,teal] (root.south west) -- (a.north);
+\draw[->,thick,teal] (root.south east) -- (b.north);
+\draw[->,thick,gold] (a.south) -- (ra.north);
+\draw[->,thick,gold] (b.south) -- (rb.north);
+\draw[<->,dashed,thick,navy] (a.east) -- (b.west);
+\end{tikzpicture}
+\end{center}
+\vspace{5mm}
+\begin{factbox}
+\textbf{Central proposition.} Not all details of stored knowledge need to remain active simultaneously. The upper scale preserves a coarse description of context-specific memory and addresses of subordinate chunks; only pertinent details are retrieved under a fixed budget. Learned processing stages, fast relational memory, and two-level access are specified separately. The benefit of PRE is a \emph{hypothesis}; no guarantee of compression or computational superiority is asserted.
+\end{factbox}
+\begin{hypbox}
+\textbf{Guiding principle.} ``Sequential output does not imply that all computations producing it must be sequential.''
+\end{hypbox}
+\vspace{2mm}
+{\sffamily\bfseries Technical revision v1.4 \quad | \quad 1 November 2026}\par
+{\color{muted}\small Status: detailed research hypothesis. Scientific novelty, training performance, and computational advantage have not yet been demonstrated.}\par
+\end{titlepage}
+
+\section*{Abstract and frozen architectural decisions}
+\addcontentsline{toc}{section}{Abstract and frozen architectural decisions}
+NPSA is neither a physical chip design nor a neuron simulator. Nor is it conceived as an auxiliary module attached to a Transformer layer. It is an \emph{independent architecture candidate} with its own rules governing input, memory, processing, and output. Independence as a design objective does not mean that all its components are scientifically novel.
+
+\begin{hypbox}
+\textbf{Main v1.4 research hypothesis: Progressive Relational Expansion (PRE).} The cycle \emph{summarize -- address -- selectively expand -- update local relationships -- summarize again} is the shared \textbf{computational grammar} across scales. The upper level carries not merely a lossy abstraction but also an \textbf{index and detail-access budget}. Details are expanded according to the representation level and accuracy requirements of the task.
+\end{hypbox}
+\textbf{Six frozen decisions in v1.4:} (1) In the initial model, $M_{\rm store}$ contains only \emph{episodic and relational memory from the current conversation/task}; it is not a global world-knowledge repository. (2) PRE is a \emph{budgeted, coarse-to-fine retrieval} mechanism, not a guaranteed compression method. (3) Learned computational depth $D$ and memory hierarchy depth $L$ are distinct. (4) Output is \emph{autoregressive}; parallelism applies to internal computation. (5) The first experiment uses two memory levels, fixed $K$, controlled matrix structure, and a small number of processing stages. (6) G0--G3 acceptance/rejection gates are specified before the next experiment.
+
+\begin{factbox}
+\textbf{Scope freeze.} This is a \emph{pre-experimental architecture contract}, not an open-ended feature roadmap. Prefetching, multi-round non-autoregressive generation, dynamic early stopping, online global-parameter learning, and sophisticated versioned consolidation are excluded from the first reference implementation. No new features are to be introduced without experimental evidence.
+\end{factbox}
+\begin{riskbox}
+\textbf{Critical qualification.} The ZIP analogy does not mean that brains store memories as ZIP archives. Game asset streaming is not biological evidence for learned-memory retrieval. Wavelet decompositions, indexing, DeltaNet, and caching/streaming are individually established techniques. Whether their proposed combination in NPSA is useful remains an open research question.
+\end{riskbox}
+\smallhead{Evidence labels}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\tagB & \textbf{Biological basis:} Experimental finding or cited neuroscience model; biological evidence is distinguished from modeling interpretation.\\
+\tagM & \textbf{Mathematical result:} Identity, derivation, error bound, or complexity claim with explicit assumptions.\\
+\tagH & \textbf{NPSA hypothesis:} A proposed, computationally specified design choice not yet validated.\\
+\tagA & \textbf{Open problem:} An ability, bound, or performance property not established by this specification.\\
+\end{tabularx}
+\newpage
+\tableofcontents
+\newpage
+
+\section{Vision, scope, and core research questions}
+\subh{Faithful statement of the original idea}
+\tagH\ The analogy of zooming into a chip and observing further functional detail is about \textbf{computational scaling}, not \emph{geometric replication of neurons}: small units process local state and relationships; larger systems reuse analogous principles while preserving heterogeneous specialization. A second analogy is that an entire game world need not be loaded at once: an index supports access, nearby information stays active, and detail is loaded or prefetched when required. The scientific objective is to turn these analogies into digital computation principles grounded in real brain information processing.
+
+\subh{Core research questions}
+\begin{enumerate}
+\item Why are so many learned-weight operations performed for a single token? Can high-quality outputs be produced by accessing a bounded subset of relevant information?
+\item Even when outward output is sequential, which internal dependencies are truly serial and which can be processed concurrently?
+\item When an upper-scale answer is insufficient, how can \emph{only the required detail} be retrieved and used to correct the current representation?
+\item As relationships are updated locally, how can accurate recall and efficient training be maintained at scale?
+\end{enumerate}
+\subh{Claims outside the scope}
+This document does not claim to be a complete digital brain replica, a direct neurological explanatory theory, a newly proven fundamental algebra, superior energy efficiency, exact recall guarantees, or demonstrated learning success. Computing output tokens in parallel would not by itself establish equivalence to the conventional autoregressive probability distribution.
+
+\section{Auditable changes from v1.3 to v1.4}
+\small
+\begin{longtable}{@{}p{.22\linewidth}p{.33\linewidth}p{.38\linewidth}@{}}
+\toprule Area & Unresolved in v1.3 & Binding decision in v1.4\\\midrule\endfirsthead
+\toprule Area & Previous issue & Frozen decision\\\midrule\endhead
+$M_{\rm store}$ & Context memory versus global world knowledge was unspecified. & Current task/conversation only; $\theta$ holds generally learned knowledge.\\
+PRE & Compression and retrieval benefits were conflated. & Addressable, coarse-to-fine \emph{retrieval}; no guaranteed storage-size reduction.\\
+Routing & Unbounded expansion and counterfactual $J_v$ were proposed. & Fixed coarse-region width $w$, fixed active-chunk limit $K$, inexpensive key scores.\\
+Processing depth & Memory hierarchy substituted for computational depth. & Residual processing stages $D\ge 2$ and $L=2$ memory levels.\\
+Memory write & Within-block writes existed but the data types were not clearly separated. & Per-layer delta fast-weight memory; distinct context-episodic index.\\
+State composition & General lower-triangular $T$ could become dense within its block. & Per-coordinate lower-triangular $2\times2$ structure closed under composition.\\
+Output & NAR refinement rounds were mixed with the core. & First model uses AR output only; multi-token hypothesis deferred.\\
+Prefetching & Appeared to be part of the main processing path. & Outside the first experiment; retained as future research.\\
+Validation & Gates were outcome-focused but thresholds were underspecified. & G0--G3 and ablation plan registered in advance; no results yet.\\
+\bottomrule
+\end{longtable}
+\normalsize
+\begin{riskbox}\textbf{Scientific caveat.} Equations in the earlier v1.3 document remain historical. For experiments, only those marked as the ``frozen initial model in v1.4 are binding. Other mechanisms are explicitly classified as \emph{future research} or \emph{hypotheses}.\end{riskbox}
+
+\section{Biological and mathematical foundations}
+\subh{Nonlinear computation in dendritic subunits}
+\tagB\ Poirazi, Brannon, and Mel (2003) showed that detailed compartmental responses of CA1 pyramidal neurons could be described by a two-stage abstraction incorporating dendritic subunits.\src{R1} This supports the choice of a bounded, branched, nonlinear intra-unit transformation in NPSA. It does not mean all biological neurons literally function as two-layer MLPs.
+
+\subh{Hippocampal indexing and recall from partial cues}
+\tagB\ The hippocampal indexing \emph{hypothesis} of Teyler and DiScenna proposes that an index can reactivate representations distributed across the cortex. Teyler and Rudy (2007) revisited this framework.\src{R2,R3} Studies of CA3 pattern completion investigate retrieval from partial cues.\src{R4} The NPSA index is a digital retrieval mechanism inspired by that theory, not an anatomical database within the brain.
+
+\subh{Multiple timescales and local plasticity}
+\tagB\ Different primate cortical regions can exhibit distinct intrinsic activity timescales.\src{R5} Synaptic cascade models propose multiple levels of plasticity mediating a trade-off between rapid learning and long-term retention.\src{R6} Three-factor learning research examines eligibility traces and delayed modulatory signals.\src{R7} NPSA therefore separates \emph{instantaneous states}, \emph{working relationships}, and \emph{more persistent parameters}.
+
+\subh{Multiresolution representation and error in mathematics}
+\tagM\ Mallat's multiresolution wavelet theory describes signals in terms of coarse representations and scale-dependent detail differences.\src{R8} Rate-distortion theory characterizes the fundamental trade-off between finite bit budgets and acceptable distortion.\src{R9} NPSA investigates a specific adaptation of these ideas to \emph{query-dependent memory expansion}; it claims neither a biological equivalence nor a new compression theorem.
+
+\subh{Game asset streaming: the technically accurate analogy}
+\tagM\ World-partition and asset-streaming systems can load only the required portions of large game worlds. Unreal Engine World Partition manages streaming cells based on the active region, while Unity Addressables can asynchronously load assets by key.\src{R10,R11} \textbf{Cloud gaming} is different: gameplay runs on a server and the client mainly receives a video stream. NPSA uses the analogy of \emph{asset streaming plus indexed, partial expansion}.
+
+\begin{riskbox}
+\textbf{Boundary between biology and digital design.} The full mechanisms of consciousness, reasoning, synaptic coding, and memory reactivation in the brain are not yet understood. The NPSA terms \texttt{compression}, \texttt{prefetch}, and \texttt{cache} are software abstractions and not literal anatomical claims. Theories such as predictive coding are not treated as universal, uncontested biological laws.
+\end{riskbox}
+
+\section{Mathematical contract: symbols and state spaces}
+\subh{Sequence, scale, state, and version}
+Input tokens are $X=(x_1,\ldots,x_T)$; $T$ is the total token count; $c$ denotes a processed chunk; $B$ is chunk length; $\ell=0,\ldots,L$ indexes scale levels; $v$ is a tree node; $i$ is a local processing group; and $q$ is a query. Increasing $L$ indicates movement \emph{from root to leaf} into finer levels; some earlier documents used the opposite convention. $\theta$ denotes all long-term learned parameters.
+
+State of a node:
+\eqlab{eq:node}{\boxed{\mathcal D_v=(c_v,k_v,p_v,r_v,z_v,M_v,E_v,\nu_v,\omega_v)}}
+$c_v$ is a coarse conceptual summary; $k_v$ a routing key; $p_v$ child addresses; $r_v$ a lower-scale detail/residual code; $z_v$ a fast processing state; $M_v$ relational fast memory; $E_v$ an exact episodic record when needed; $\nu_v$ a content version; and $\omega_v$ importance, confidence, and access statistics. Not every field must be populated for every node.
+
+\subh{Types of information and storage locations}
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}X p{.29\linewidth}@{}}
+\toprule Type & Content & Update frequency\\\midrule
+\toprule Type & Content & Update frequency\\\midrule
+$\theta$ & Pretrained transformations and parametric knowledge & Slow/infrequent during training or adaptation\\
+$z_{v,t}$ & Short-lived numerical working states & Every token or computation step\\
+$M_{v,t}$ & Fast associations linking keys and values & At token granularity when necessary\\
+$E_v$ & Addressable copy of an exact record & Event-driven writes/deletions\\
+$(c_v,r_v)$ & Multiscale approximation plus preserved detail & Consolidation or version update\\
+$\idx$ & Node-search and access information & Versioned in coordination with memory\\
+$\mathcal C$ & Active chunks and decoded-memory cache & Query-dependent loading/eviction\\
+\end{tabularx}
+\subh{Four independent budgets}
+\eqlab{eq:budget}{\mathcal B=(B_{\mathrm{compute}},B_{\mathrm{bytes}},B_{\mathrm{latency}},B_{\mathrm{error}})}
+\tagH\ The permissible operations, active-memory footprint, latency, and acceptable error for a query are separate constraints, not four interchangeable forms of a single budget. NPSA must choose \emph{which details to expand} while respecting these constraints.
+
+\section{Precise scope of memory: what is stored where?}
+\subh{Explicit definition of $M_{\rm store}$ in the initial model}
+\tagH\ In the initial model, $M_{\rm store}^{\rm ctx}$ contains \textbf{only memory records observed within the current session/task}, together with addresses, coarse summaries, and exact episodic contents when needed. It is \emph{not} a persistent giant tree storing global world knowledge across training. This narrows the first PRE hypothesis to \emph{reducing long-context retrieval cost}. It should not by itself reduce the parameter computation over $\theta$ required for each token.
+\eqlab{eq:storescope}{\boxed{\mathfrak M=(\theta,\,M_{\rm fast}^{(1:D)},\,M_{\rm store}^{\rm ctx},\,\mathcal C)}}
+$\theta$: general parametric knowledge and skills; $M_{\rm fast}^{(\ell)}$: matrix-valued associative state updated across tokens for processing stage $\ell$; $M_{\rm store}^{\rm ctx}$: separately indexed conversation/task records; $\mathcal C$: active retrieval cache (optional and initially disabled in the first experiment). Cross-session persistent memory $M_{\rm persistent}$ is \emph{absent} from this version.
+\begin{riskbox}\textbf{Two distinct hypotheses.} H1: PRE may reduce retrieval work or transferred bytes without materially degrading context recall. H2: Selective dendrite-inspired use of parameters may reduce total computation per token. The first experiments target \emph{H1}. Success on H1 alone must not be interpreted as validating H2.\end{riskbox}
+
+\subh{Information lifecycle and source fidelity}
+When processing a new token or document chunk, the system must \emph{read the previous memory before writing the new record}, then update its fast associative state. Episodic records are not merely copies of upper-level summaries; they retain addresses pointing to original token spans. Summaries can be regenerated; if irreplaceable exact details are lost, any claim of exact recall fails. Compression ratio is not the main metric of the first PRE experiment; the priority is \emph{low-cost access to the correct chunk}.
+
+\section{Separating learned processing depth from two-level memory}\label{sec:stack}
+\tagH\ $D$ is the number of sequential learned processing stages (first reference model: $D=2$), while $L$ is the number of memory access levels (first reference model: $L=2$). $D$ and $L$ are independent: additional summary levels do not automatically imply deeper computation. No mandatory Attention/QKV operation or Transformer decoder is present in the network.
+
+\subh{Residual representation stream}
+Let $H^{(0)}_{t}=\operatorname{Embed}_{\theta}(x_t)+p_t$ and $\ell=0,\ldots,D-1$. Each processing stage generates its query and write features exclusively from \emph{its currently available causal representation}: 
+\begin{align}
+q^{(\ell)}_t&=Q_\ell\big(H^{(\ell)}_t\big),\\
+(k^{(\ell)}_t,v^{(\ell)}_t,\beta^{(\ell)}_t)&=\operatorname{WriteFeatures}_\ell\big(H^{(\ell)}_t\big),\\
+r^{(\ell)}_t&=\operatorname{Read}_{\rm causal}\big(M^{(\ell)}_{t-1},q^{(\ell)}_t\big),\\
+\mathcal A^{(\ell)}_t&=\operatorname{Select}_{K}\big(q^{(\ell)}_t,\idx^{\rm ctx},\mathcal B\big),\\
+c^{(\ell)}_t&=\operatorname{PRE}\big(q^{(\ell)}_t,\mathcal A^{(\ell)}_t,M_{\rm store}^{\rm ctx}\big),\\
+p^{(\ell)}_t&=\operatorname{Dendrite}_\ell\big(H^{(\ell)}_t,r^{(\ell)}_t,c^{(\ell)}_t\big),\\
+z^{(\ell)}_{1:T}&=\operatorname{StructuredScan}_\ell\big(p^{(\ell)}_{1:T}\big),\\
+H^{(\ell+1)}_t&=\operatorname{Norm}_{\ell}\!\left(H^{(\ell)}_t+O_\ell z^{(\ell)}_t\right).
+\end{align}
+Each $H^{(\ell)}_t$ contains information only from $x_{\le t}$. At time $t$, memory $M^{(\ell)}$ is \emph{read before it is written}; it is then updated with $k,v,\beta$. Thus the next position $t+1$ within the same chunk can access the new association. Stage $\ell+1$ begins after stage $\ell$ has completed; no cross-stage parallelism is guaranteed.
+Each $H^{(\ell)}_t$ contains information only from $x_{\le t}$. At time $t$, memory $M^{(\ell)}$ is \emph{read before it is written}; it is then updated with $k,v,\beta$. Thus the next position $t+1$ within the same chunk can access the new association. Stage $\ell+1$ begins after stage $\ell$ has completed; no cross-stage parallelism is guaranteed.
+\subh{Input-output contract and language generation}
+\eqlab{eq:arhead}{\boxed{p_\theta(y_t\mid y_{<t},X)=\operatorname{softmax}\big(W_{\rm vocab}\,H_t^{(D)}+b\big)}}
+Language generation in the first reference model is \textbf{autoregressive}. The next token depends on previously generated tokens; however, along a \emph{known training sequence}, local feature extraction, chunkwise associative memory updates, and structured scans can be parallelized under their respective assumptions. Simultaneously sampling several output tokens is not part of the initial model.
+
+\subh{Stage count, tensor shapes, capacity, and initial configuration}
+A measurable starting configuration is $D=2$, $L=2$ (root summary plus detail chunks), at most $K$ retrievable chunks per processing stage, fixed chunk size $B$, for example $d_{\rm model}=128$ and $K=4$. These are \emph{initial experimental values}, not claims of optimality. Ablations should compare $D=1$ and $D=2$ and preserve a $K=0$ variant with upper-level retrieval disabled.
+
+\section{Overall architecture diagram and processing flow}
+\begin{center}
+\begin{tikzpicture}[scale=.87,transform shape,node distance=9mm and 10mm,font=\sffamily\footnotesize,
+nd/.style={draw=navy!60,fill=sky,rounded corners=2mm,align=center,minimum height=9mm,text width=3.45cm},
+mem/.style={draw=teal!75,fill=leaf,rounded corners=2mm,align=center,minimum height=9mm,text width=3.5cm},
+alt/.style={draw=gold!70,fill=amber,rounded corners=2mm,align=center,minimum height=9mm,text width=3.5cm}]
+\node[nd] (input) at (-5,3.5) {Input encoding / query $q$};
+\node[nd] (route) at (0,3.5) {Coarse upper-scale read / index $\idx$};
+\node[mem] (root) at (5,3.5) {Summary $c_{root}$ / confidence $\omega$};
+\node[nd] (decide) at (0,1.65) {Expansion decision\\$\operatorname{Select}(q,\mathcal B)$};
+\node[alt] (detail) at (5,1.65) {Selected lower-level chunk\\$r_v$, $E_v$, $M_v$};
+\node[mem] (expand) at (5,-.25) {PRE: partial reconstruction\\$\widehat y^{(r+1)}=\widehat y^{(r)}+\Delta$};
+\node[nd] (compute) at (0,-.25) {Dendritic computation +\\fast state / relational writing};
+\node[nd] (out) at (-5,-.25) {Output states /\\validation / emission};
+\node[mem] (cache) at (0,-2.1) {Active memory / cache /\\preparation};
+\node[alt] (commit) at (5,-2.1) {Consolidation\\summary / residual / index version};
+\draw[->,thick] (input) -- (route);
+\draw[->,thick] (route) -- (root);
+\draw[->,thick] (route) -- (decide);
+\draw[->,thick] (root) -- (detail);
+\draw[->,thick] (decide) -- (detail);
+\draw[->,thick] (detail) -- (expand);
+\draw[->,thick] (expand) -- (compute);
+\draw[->,thick] (compute) -- (out);
+\draw[->,thick] (compute) -- (cache);
+\draw[->,thick] (expand) -- (commit);
+\draw[->,thick,dashed,teal] (cache) -- (decide);
+\draw[->,thick,dashed,teal] (commit.east) to[out=0,in=0,looseness=1.5] (root.east);
+\draw[->,thick,dashed,gold] (out.north) to[out=90,in=190,looseness=.9] (decide.west);
+\end{tikzpicture}
+\end{center}
+\tagH\ Flow: inexpensive global representation first; then a need/confidence assessment; addressed access to relevant chunks; \emph{reconstruction} of selected details; correction of active computation state; writing new associations; and consistent updating of upper levels and the index. Dashed feedback paths occur across temporal/chunk barriers. \emph{Not every stage must run for every token.}
+
+\section{Progressive Relational Expansion (PRE): complete definition}
+\subh{Root summary, recoverable subordinate chunks, and the index}
+\tagH\ Let the memory tree be $\tree=(V,E)$. The root $v_0$ contains a global summary $c_{v_0}$ and index $\idx$ pointing to its descendants. Each lower-level node can hold a task-dependent summary and a residual code that can be expanded when necessary. This does not mean all model parameters are stored in a ZIP archive; the proposal concerns the \emph{layering of relational and episodic states used during active processing}.
+
+For a parent $p$ and child $v$, an illustrative multiresolution code in a common vector space is:
+\eqlab{eq:residual}{\boxed{r_v=z_v-U_{p\to v}c_p,\qquad \widehat z_v=U_{p\to v}c_p+\widehat r_v}}
+Here $c_p=\Pi_p(\{z_u:u\in \operatorname{child}(p)\})$, $U_{p\to v}$ projects a parent summary into child space, and $\widehat r_v$ is the decoded form of the stored residual. Exact recovery requires lossless storage of $r_v$ and necessary metadata. \textbf{Residual codes are not guaranteed to occupy fewer bits than the original data.}
+
+\tagM\ Along a single path, if $\widehat r_v=r_v$ and transport operators are stored correctly, the child state $z_v$ can be reconstructed exactly. For lossy expansion the local error is $\delta_v=r_v-\widehat r_v$. Errors along an upper-level path can accumulate according to the norms of the transport operators. Section \ref{sec:proof} derives a conditional upper bound.
+
+\subh{Two functions of the upper-scale summary}
+\begin{enumerate}
+\item \textbf{Providing a coarse answer:} Quickly contributing the overall meaning needed for a question.
+\item \textbf{Addressing finer details:} Selecting which subtree to traverse using the query, confidence, and subordinate keys.
+\end{enumerate}
+A high-level state that retains only a rough answer does not capture the original design objective. Addresses and the ability to recover the required chunks are mandatory. The connection to hippocampal indexing theory remains an \emph{analogy}.\src{R2,R3}
+
+\subh{Chunk selection and content-dependent expansion}
+For query $q$, the coarse upper-level answer is:
+\eqlab{eq:coarse}{\widehat y^{(0)}(q)=D_{\theta}(q,c_{v_0})}
+Relevant nodes $\activeset_r$ are selected via bounded tree search:
+\eqlab{eq:route}{\activeset_r(q)=\operatorname{TreeRoute}(q,\idx,\omega,\mathcal B),\qquad |\activeset_r|\le k_r}
+The \emph{decoded} detail of each expanded node enters the local operator along with the query and upper-level representation:
+\eqlab{eq:correction}{\boxed{\widehat y^{(r+1)}(q)=\widehat y^{(r)}(q)+\sum_{v\in\activeset_r(q)}\Delta_{\theta}\big(q,\widehat r_v,M_v,E_v,\widehat y^{(r)}\big)}}
+\tagH\ $\Delta_{\theta}$ is not arbitrary full-network attention: it operates over a bounded number of selected chunks. The previous-round state $\widehat y^{(r)}$ may be used, but dependent updates are not performed within the same round. \emph{When corrections are mutually dependent, simple addition may be approximate}; resolving overlaps/cross-relations may require a second round.
+
+\subh{Fixed-budget PRE selection for the initial model}
+\tagH\ The counterfactual predictor ``how much would the loss decrease if this chunk were opened? is 	extbf{not used} in the initial model. Instead, the system uses an inexpensive learned query/key score and a declared chunk limit. First, up to $w$ candidate regions are retrieved at the root; then each token selects up to $K$ detail chunks from those regions according to its own query:
+\eqlab{eq:fixedroute}{\boxed{\mathcal A_t=\operatorname{TopK}_{v\in\mathcal V_w(q_c)}\big(s_\theta(q_t,k_v)-\lambda_{\rm byte}\,\widehat b_v\big),\quad |\mathcal A_t|\le K}}
+$\mathcal V_w(q_c)$ denotes the at-most-$w$ regions returned by the coarse context query. $s_\theta$ is a low-dimensional key-similarity score, $\widehat b_v$ an observed/predicted chunk size in bytes; $\lambda_{\rm byte}=0$ is acceptable for the simplest initial implementation. Different tokens in the \emph{same} chunk may access different detail records. To mitigate a wrong coarse selection, the first trial permits at most one \emph{direct episodic-index fallback}; its cost is reported separately.
+\eqlab{eq:fixedkia}{\boxed{c_t=\operatorname{Coarse}(q_t,c_{\rm root})+\sum_{v\in\mathcal A_t}G_\theta(q_t,\operatorname{Decode}(E_v,r_v))}}
+$G_\theta$ is a local information transform running only on retrieved chunks; it must not conceal a full-attention operation scanning the entire context for every token. Summation does not imply conditional independence of the selected chunks; $G_\theta$ and subsequent processing stages must reconcile overlapping evidence. The initial model performs \textbf{one selection and one partial expansion} per stage, with no unbounded $\texttt{while}$ loop when quality is insufficient.
+\begin{riskbox}
+\textbf{Discrete routing and learning.} Because Top-$K$ selection is discrete, unselected chunks are not guaranteed to receive continuous gradients from the primary task loss. Differentiable scoring within candidates, controlled exploration, and optional auxiliary teacher selection are separate experimental variables. Routing quality and inactive/dead nodes must be measured directly.\end{riskbox}
+
+\section{Memory integrity: lossless/lossy distinction and advanced storage options}
+\subh{Why exact details must sometimes be retained}
+Information absent from a lossy summary cannot reliably be recreated for exact text, source code, identifiers, dates, symbolic equalities, or precise numbers. Therefore, when \emph{exact source content is required}, an addressable $E_v$ must be preserved. General semantic information may be represented by $c_v$ and bounded-size $\widehat r_v$.
+\begin{factbox}
+\textbf{Preservation principle.} ``Compress everything and recover it perfectly on demand is impossible in general. A lossless codec preserves all information using enough bits; a lossy summary permits reconstruction only up to a chosen distortion metric. This distinction is consistent with rate-distortion theory.\src{R9}
+\end{factbox}
+\subh{Distortion and storage objective}
+\eqlab{eq:rd}{\min_{\Pi,U,\mathrm{Codec}}\ \mathbb E_{(q,z)}\big[D_q(z,\widehat z_{\activeset(q)})\big]+\lambda_R\operatorname{Bits}(c,r,E)+\lambda_C\mathbb E_q[C(q)]}
+This is a \textbf{proposed} budget objective, not an information-theoretic theorem. Task-conditioned distortion $D_q$ is crucial: an approximate summary may appear correct while corrupting a proper name, numerical answer, or program behavior.
+
+\subh{Advanced option: copy-on-write and versioning (outside the first experiment)}
+Updating a memory chunk may leave its ancestor summaries or index keys stale. A proposed \emph{versioned procedure} is: (1) write the new child chunk to a staging version, (2) update the associated residual and ancestor summaries, (3) refresh the index key $k_v$, (4) publish through an atomic root version, and (5) invalidate stale cache entries. This is a software consistency rule, not a biological mechanism.
+\eqlab{eq:version}{\operatorname{Visible}(v)=\mathbf1[\nu_v=\nu_{\mathrm{root}}\text{ or in a consistent version map}]}
+\tagA\ Enforcing one version across all descendants may be expensive; an actual implementation may require a version tree or MVCC-like techniques. Updating a differentiable index during training is another open problem.
+
+\section{Advanced options: prefetching, caching, and incremental loading (outside initial trials)}
+\subh{Three storage tiers}
+\begin{tabularx}{\linewidth}{@{}p{.21\linewidth}X p{.23\linewidth}@{}}
+\toprule Tier & Contents & Purpose\\\midrule
+Context store $\mem_{store}$ & Exact session records, residual codes, summaries, and index & Task-length capacity\\
+Active cache $\mathcal C_t$ & Recently/relevantly decoded chunks, prepared details & Low latency\\
+Processing state $z_t$ & Small numerical states for immediate computation & Fast arithmetic\\
+\bottomrule
+\end{tabularx}
+\subh{Advanced option: prefetch policy}
+The system may estimate upcoming information needs and pre-expand a small number of chunks:
+\eqlab{eq:prefetch}{\activeset_{\mathrm{pre}}=\operatorname*{arg\,max}_{A:\,\operatorname{Bytes}(A)\le B_{\mathrm{pre}}}\ \sum_{v\in A}P(v\mid q_{\le t})\,\operatorname{SavedLatency}(v)-\lambda_{w}\operatorname{Waste}(A)}
+Probabilities are produced by a learnable predictor. Costs of incorrect guesses cannot be ignored. Prefetching may overlap independent retrieval work with arithmetic, but bandwidth or latency improvements are not automatic.
+
+\subh{Advanced option: cache policy}
+\eqlab{eq:cache}{\sum_{v\in\mathcal C_t}\operatorname{Bytes}(v)\le B_{\mathrm{cache}}}
+The simplest policy combines access frequency, recency, and retrieval cost. Evicting a cache entry does not delete the original information; only its decoded active copy is discarded. Compact upper-scale summaries may remain resident while lower-level details are loaded around the current task. This is the core of the streaming analogy.
+
+\section{Local computation: dendritic subunits and fast state}\label{sec:local}
+\subh{Dendrite-like feature generation}
+For a selected unit $i$, define a bounded number $R_i$ of branches, token input $x_t\in\R^{d_x}$, memory readout $r_{i,t}\in\R^{d_r}$, and delayed upper-scale context $\bar c_{i,c}\in\R^{d_c}$.
+\eqlab{eq:dendrite}{\boxed{p_{i,t}=\sum_{j=1}^{R_i}V_{ij}\,\phi_j(W_{ij}x_t+U_{ij}r_{i,t}+Q_{ij}\bar c_{i,c}+b_{ij})}}
+\tagH\ This is a local nonlinear input transformation inspired by the two-stage abstraction of Poirazi et al., not an exact biophysical equation. A substantial portion of parametric knowledge resides in $W,U,Q,V$ and the routing/update parameters.
+
+\subh{Fast states with time constants}
+\tagM\ Solving $\tau\dot d=-d+p$ over an interval of constant $p$ yields $\lambda=e^{-\Delta/\tau}$:
+\eqlab{eq:leaky}{d_{i,t+1}=\Lambda_i d_{i,t}+(I-\Lambda_i)p_{i,t}}
+Integrated state:
+\eqlab{eq:soma}{h_{i,t+1}=A_{i,t}h_{i,t}+B_i d_{i,t+1}}
+When $A_{i,t}$ and $p_{i,t}$ do \emph{not depend on a still-uncomputed} $h_{i,t-1}$ from the same chunk, the resulting state transitions can be composed.
+
+\subh{Combined state}
+\eqlab{eq:state}{\boxed{z_{i,t+1}=T_{i,t}z_{i,t}+\xi_{i,t},\ \ T_{i,t}=\begin{bmatrix}\Lambda_i&0\\ B_i\Lambda_i&A_{i,t}\end{bmatrix},\ \xi_{i,t}=\begin{bmatrix}(I-\Lambda_i)p_{i,t}\\ B_i(I-\Lambda_i)p_{i,t}\end{bmatrix}}}
+\tagM\ This identity follows by substitution. This core is a structured affine recurrence; by itself it is not demonstrably distinct from existing SSM/RNN families. The \emph{central research question for NPSA} is how this state transport interacts with \emph{cross-scale expansion/recall and local relational writing}.
+
+\subh{Frozen matrix structure and closure under composition}
+\tagM\ In the first reference model set $d_d=d_h=d_s$ and choose $\Lambda_i$, $A_{i,t}$, and $B_i$ to be \emph{diagonal}. Each feature coordinate $j$ therefore has:
+\eqlab{eq:2x2}{\boxed{T_{j,t}=\begin{bmatrix}\lambda_j&0\\b_j\lambda_j&a_{j,t}\end{bmatrix},\qquad z_{j,t+1}=T_{j,t}z_{j,t}+\xi_{j,t}}}
+a lower-triangular $2\times2$ transition. The product of two lower-triangular $2\times2$ matrices remains in the same \emph{lower-triangular class}, but the bottom-left entry becomes an arbitrary scalar over time and need not be representable as the original fixed $b_j\lambda_j$. The implementation therefore stores the composed prefix as a \emph{general lower-triangular $2\times2$ matrix} with three coefficients, rather than forcing the one-step parameterization. Cost per coordinate is constant; work across the state is $O(d_s)$.
+\eqlab{eq:scan}{(T_2,\xi_2)\circ(T_1,\xi_1)=(T_2T_1,T_2\xi_1+\xi_2)}
+This associative composition supports time-parallel prefix scans when coefficients are predetermined. With fixed $d_s$, total work can scale as $O(Td_s)$ with ideal parallel depth $O(\log T)$. Memory retrieval, other processing stages, and GPU kernel overhead are excluded. \textbf{Dense general $A,B$ and unrestricted instantaneous feedback among units are prohibited in the first trial}: closure and cost guarantees do not extend to those more general cases.
+
+\section{Within-chunk associative recall: delta correction and causality}
+\subh{Fixing the frozen-memory weakness}
+\tagH\ In v1.2, writing memory only at chunk boundaries could prevent immediate recall of a key-value pair learned earlier in the same chunk. v1.3 makes the active unit's fast-memory state causally writable between individual tokens:
+\eqlab{eq:read}{\widehat v_{i,t}=M_{i,t-1}k_{i,t}}
+\eqlab{eq:delta}{\boxed{M_{i,t}=M_{i,t-1}+\beta_{i,t}\big(v_{i,t}-M_{i,t-1}k_{i,t}\big)k_{i,t}^{\top}}}
+$M\in\R^{d_v\times d_k}$, $k\in\R^{d_k}$, $v\in\R^{d_v}$, and $0\le\beta\le1$. If $\norm{k}_2=1$ and $\beta=1$, reading the updated memory using the same key gives $M_tk=v$; however, other stored key values may be affected. This is the established delta-rule write operation of the \emph{DeltaNet} family.\src{R12,R13}
+
+\subh{Immediate causal recall within a chunk}
+Example: store key $k_A$ and value $v_A$ at time $t_1$. At $t_2>t_1$, query $q_{t_2}=k_A$ can retrieve $M_{t_2-1}q_{t_2}$. This allows recall before the chunk ends. Sequential read/write dependencies do not disappear; the goal is to compute them in chunks using suitable algebra.
+
+\subh{Composition of matrix-state updates and actual cost}
+\tagM\ The delta update has an affine form:
+\eqlab{eq:deltaaff}{M_t=M_{t-1}A_t+B_t,\quad A_t=I-\beta_t k_tk_t^\top,\quad B_t=\beta_t v_tk_t^\top}
+Composition of two steps (step 1, then step 2):
+\eqlab{eq:deltaassoc}{(A_1,B_1)\star(A_2,B_2)=(A_1A_2,\ B_1A_2+B_2)}
+The composition is associative, but $A_1A_2$ can become dense. Hence naively multiplying all $d_k\times d_k$ matrices in each prefix may defeat the intended near-linear practical cost. Specialized methods such as chunkwise triangular solvers and WY representations are a separate engineering problem. Gated DeltaNet and Gated DeltaNet-2 are the appropriate research baselines.\src{R12,R13}
+
+\subh{Two-stage parallel-training contract}
+\tagH\ Two separate state-processing steps may occur within each chunk:
+\begin{enumerate}
+\item Memory keys, target values, and gates are derived from $x_t$ and \emph{a fixed snapshot of the context at the beginning of the chunk}. Chunkwise causal matrix-memory updates yield $r_{i,t}=M_{i,t-1}q_{i,t}$.
+\item Dendritic features $p_{i,t}$ are produced from memory reads and $x_t$; then a prefix scan over $(T_t,v_t)$ computes the fast-state evolution.
+\end{enumerate}
+\textbf{Limitation:} If $k_t$ or the write target $v_t$ depends on $h_{t-1}$ that has not yet been computed inside the same chunk, the first stage may also become sequential. This is not a literal digital model of simultaneous biological feedback; it introduces \emph{controlled temporal separation through barriers}.
+
+\section{Cross-scale consistency, partial expansion, and error control}\label{sec:proof}
+\subh{Common computational grammar across nested states}
+\tagH\ Each scale applies the same \emph{family of operations}: compute locally, summarize, attach an address, retain detail, expand when relevant, correct, and learn. Neuron types, parameters, time constants, and communication density may differ between scales. No claim is made that all cortical regions are geometrically self-similar.
+
+\subh{Dynamic commutation objective}
+\eqlab{eq:commute}{\boxed{\Pi_{\ell}\,\mathcal F_{\ell}^{B}(S,X)\ \approx\ \mathcal F_{\ell-1}^{B}(\Pi_{\ell}S,\Pi_{\ell}X)}}
+This asks whether evolving a lower-scale state and then summarizing it yields a task-relevant result close to evolving the corresponding coarse representation directly. The ``approximately relation can be quantified by:
+\eqlab{eq:scaleloss}{\epsilon_{\ell}=\mathbb E_{S,X}\norm{\Pi_\ell\mathcal F_\ell^B(S,X)-\mathcal F_{\ell-1}^B(\Pi_\ell S,\Pi_\ell X)}^2}
+An indexed partial expansion enables retrieval of lower-scale details when a coarse answer is insufficient. This resembles \emph{coarse-graining/lumpability}; it is not independently novel.
+
+\subh{Accumulated error in residual expansion}
+For this derivation, assume the parent summary lives in the same state space, $c_p=z_p$. The predicted child is $\widehat z_j=U_j\widehat z_p+\widehat r_j$ and the actual state is $z_j=U_jz_p+r_j$. Let $e_j=z_j-\widehat z_j$:
+\eqlab{eq:errorrec}{e_j=U_j e_p+(r_j-\widehat r_j),\quad \norm{e_j}\le\norm{U_j}\norm{e_p}+\delta_j}
+Along a root-to-leaf path $v_1,\ldots,v_L$ assume $\norm{U_{v_j}}\le K_j$. \tagM\ Then:
+\eqlab{eq:errorbound}{\boxed{\norm{e_{v_L}}\le \Big(\prod_{j=1}^{L}K_j\Big)\norm{e_{root}}+\sum_{j=1}^{L}\Big(\prod_{a=j+1}^{L}K_a\Big)\delta_{v_j}}}
+If $K_j\le1$ and $\delta_j\le\delta$, a coarse bound is $\norm{e_{leaf}}\le\norm{e_{root}}+L\delta$. This conditional mathematical bound concerns \emph{representation error}; it is not a guarantee of semantic accuracy or correct retrieval routing.
+
+\subh{Contract for retaining distant associations}
+A parent summary may lose important relationships. Therefore (a) retain the address of the lower-level record, (b) retrieve exact detail when necessary, (c) allow beam search or an alternative index query to avoid irrevocable single-branch errors, and (d) abandon exact-recovery claims if the original is deleted. \emph{Lossless recovery is possible only when sufficient detail has been retained.}
+
+\section{Routing, indexing, wrong selections, and updates}
+\subh{Two-level selection}
+Given a chunk summary $q_c$, a bounded-width $w$ coarse search selects regions. Each token then produces its own query $q_t$ within those regions, so two tokens in the same chunk can access entirely different information.
+\eqlab{eq:twolevel}{\activeset_c=\operatorname{TreeRoute}_w(q_c,\idx),\qquad \activeset_t=\operatorname{FineSelect}(q_t,\activeset_c,\omega)}
+\tagH\ If $\activeset_t$ can only inspect candidates in $\activeset_c$, a wrong coarse decision becomes irreversible. The router should therefore support a bounded \emph{fallback branch}, exploration samples, or direct episodic-index queries.
+
+\subh{Inactive nodes and stale keys}
+When a node is never selected, neither its weights nor its index entries can be updated reliably. We do not claim to have solved this problem. Preliminary proposals are (i) low-rate exploration during training, (ii) usage-balance regularization, (iii) periodic reindexing of long-unused keys, and (iv) version invalidation after moving records. Each adds a cost that must be measured.
+
+\subh{Queries requiring exact answers}
+Instead of stopping at an unreliable summary, an exact-query mode can invoke $\operatorname{ExactRead}(q,E)$. This requires preserving an index or exact records and may incur $O(N)$ search cost in the worst case. NPSA does not promise unconditional exactness and consistently low latency at the same time.
+
+\section{Joint evolution of learning, consolidation, and indexing}
+\subh{Three different timescales}
+\begin{enumerate}
+\item \textbf{Fast:} $z_{i,t}$, $M_{i,t}$ -- working states and associative memory updated across tokens.
+\item \textbf{Intermediate:} summaries $c_v$, residuals $r_v$, episodic records $E_v$, and index versions $\nu_v$ -- chunk- or event-based consolidation.
+\item \textbf{Slow:} $\theta$ -- learned parameters updated through training; re-learning all weights for every token is not mandatory.
+\end{enumerate}
+\subh{Local eligibility traces}
+\tagB\ Synaptic eligibility traces and modulatory factors offer biologically motivated models of local learning.\src{R7} NPSA abstracts them as:
+\eqlab{eq:elig}{e_{ij,t+1}=\lambda_e e_{ij,t}+f_{\theta}(\mathrm{pre}_{j,t},\mathrm{post}_{i,t})}
+\eqlab{eq:plastic}{\Delta W_{ij}=\eta\,\mu_{i,c}\,e_{ij,c}}
+$\mu_{i,c}$ is a learning signal or reward-like modulator whose derivation in language modeling is not yet specified. These equations alone are not a validated method for training large language models.
+
+\subh{Advanced option: gradual consolidation (outside first trials)}
+Frequently reused working relationships may eventually be consolidated into accessible summaries:
+\eqlab{eq:consol}{c_{p}^{\mathrm{new}}=\Pi_{\theta}\!\big(\{z_v,M_v,E_v:v\in\operatorname{child}(p)\}\big)}
+However, any detail lost when replacing an earlier summary must remain retrievable through $r_v$ and/or $E_v$. The distinction between rapid learning and slow consolidation relates to complementary learning systems research.\src{R14}
+
+\subh{Main training objectives}
+The compulsory starting objectives are:
+\eqlab{eq:lossmain}{\boxed{\loss_{\mathrm{base}}=\loss_{\mathrm{out}}+\lambda_{\mathrm{balance}}\loss_{\mathrm{balance}}}}
+An additional separately monitored objective for teaching progressive expansion is:
+\eqlab{eq:lossaux}{\loss_{\mathrm{PRE}}=\lambda_D\mathbb E D_q+\lambda_B\mathbb E\operatorname{Bytes}(\activeset)+\lambda_C\mathbb E C(q)+\lambda_I\loss_{\mathrm{index}}+\lambda_S\loss_{\mathrm{scale}}}
+\tagA\ Training all terms with many $\lambda$ weights simultaneously may be unstable. They need not all be enabled at once: their purposes are defined in the mathematical contract and they can be activated gradually in training schedules. Getting the main output loss to train the routing policy is also a separate technical challenge.
+
+\section{Output contract of the initial model: autoregressive generation}
+\subh{Probability of the next token}
+\tagH\ The frozen reference model generates its output from $H_t^{(D)}$ as defined in Section \ref{sec:stack}. It selects the next token $y_t$ and repeats the procedure causally. The factorization $p(y_{1:T}\mid X)=\prod_t p(y_t\mid y_{<t},X)$ applies to the initial reference model. This does not prevent internal state computations from performing many arithmetic operations in parallel over a known input sequence. Memory is \emph{read before updating}, and future $y_{>t}$ values never enter a read.
+\subh{Sequential output versus parallel internal operations}
+Dendritic feature computation, batched processing of selected chunks, chunkwise delta-memory calculations under suitable conditions, and associative scans of fast state may be parallelized. However, \textbf{autoregressive sampling steps} remain dependent. The cost of evaluating the full vocabulary distribution at the output head must also count toward inference cost.
+\subh{Future hypothesis: jointly preparing multiple token positions}
+The multi-position refinement rounds $Z^{(r)}$ from v1.3 remain archived as a research idea but are \textbf{excluded from the first experiment}. No NAR-versus-AR comparison will be included in a success claim before a mechanism preserving language-model quality has been demonstrated.
+
+\section{Cost analysis: time, FLOPs, bytes, and energy}
+\subh{Variables}
+$T$: number of tokens; $N$: number of stored nodes; $b$: tree branching factor; $L\approx\log_b N$: depth; $w$: routing beam width; $k$: number of active units; $d_k$: index-key dimension; $d_z$: fast-state dimension; $K$: number of expanded detail chunks; $C_\Delta$: cost of opening and processing one detail; $R$: number of output refinement rounds; $B$: chunk length.
+
+\subh{Conditional total work}
+\eqlab{eq:cost}{\boxed{C_{\mathrm{toplam}}=C_{\mathrm{encode}}+C_{\mathrm{route}}+C_{\mathrm{open}}+C_{\mathrm{local}}+C_{\mathrm{mem}}+C_{\mathrm{output}}+C_{\mathrm{index/cache}}}}
+For a balanced tree and bounded width $w$, a coarse routing estimate is $C_{\mathrm{route}}=O(wbLd_k)$ per query. Expansion costs $C_{\mathrm{open}}\approx\sum_{v\in\activeset} C_{\Delta,v}$. Local work per active unit depends on branch and matrix dimensions. \emph{Matrix-memory update cost must not be hidden inside this expression.}
+
+\tagM\ If $k,K,w,R,d_k,d_z$ remain bounded across the relevant model/query scaling regime and index maintenance has bounded amortized cost per token, approximately linear scaling of total input work with $T$ becomes a plausible target. But if memory size $N$ grows without bound, retrieval may cost $\log N$ or more. The $O(\log B)$ depth of a scan is not the same as \emph{total work} or measured latency.
+
+\subh{Conditions for caching and prefetch benefits}
+If the cost of preloading a chunk is $C_{pre}$, the latency saved on its later use is $S$, and the probability of use is $p$, the expected benefit is positive only when $pS>C_{pre}$ (in consistent cost units). Even this simple inequality shows that prefetching is not universally advantageous.
+
+\subh{Actual hardware behavior}
+Irregular memory access and numerous very small matrix operations can have low arithmetic intensity on GPUs. Real performance must separately report FLOPs, tokens/s, latency percentiles, HBM/DRAM byte traffic, cache hit rate, kernel launches, watt-hours, and quality/speed trade-offs. PRE loading less data is \emph{not an energy-savings guarantee}.
+
+\section{Worked numerical and conceptual examples}
+\subh{Example 1: Exact reconstruction from summary and residual}
+Let a child feature be $z_v=5$, parent summary $c_p=3$, and transport $U=1$. The residual is $r_v=z_v-Uc_p=2$, so exact reconstruction yields $\widehat z_v=3+2=5$. If the stored residual is approximated by $\widehat r_v=1.7$, then $\widehat z_v=4.7$, with error $0.3$. \textbf{This is only an algebraic example; it does not demonstrate a compression advantage for real neural representations.}
+
+\subh{Example 2: Writing and reading using the delta rule within one chunk}
+Let $M_0=\begin{bmatrix}0&2\end{bmatrix}$, $k=(1,0)^\top$, $v=7$, and $\beta=1$. The old read is $M_0k=0$. The new memory is $M_1=M_0+(7-0)[1\ 0]=[7\ 2]$. A later token with $q=k$ reads $M_1q=7$. Thus relational writing and recall can take place within the same chunk. Interference and capacity limitations involving other keys are unresolved.
+
+\subh{Example 3: Composition of local-state transitions}
+Let $\lambda=0.8$, $A=0.5$, $B=0.25$, $p_1=2$, $p_2=1$, and $z_0=(0,0)^\top$. Then $T=\bigl[\begin{smallmatrix}.8&0\\.2&.5\end{smallmatrix}\bigr]$, $v_1=(.4,.1)^\top$, and $v_2=(.2,.05)^\top$. The first state is $z_1=(.4,.1)^\top$ and the second is $z_2=(.52,.18)^\top$. The composition formula yields the same result. This numerical example is retained from v1.2.
+
+\subh{Example 4: Expanding one of two candidate details}
+Suppose a coarse summary $\widehat y^{(0)}$ provides an approximate response about a vehicle-engine relationship. Candidate branch A has an expected error reduction of $0.5$ and cost $0.1$; branch B has reduction $0.2$ and cost $0.3$. At $\lambda=1$, the rough utilities are $0.4$ for A and $-0.1$ for B, so only A is expanded. \emph{These are illustrative numbers, not statistics the model is assumed to know.} A wrong prediction requires a fallback path.
+
+\section{Frozen execution order and auditable pseudocode}
+\begin{factbox}
+\textbf{Algorithm scope.} This defines the whole initial reference model: two processing stages, a two-level context-specific episodic store, $K$-budgeted PRE, delta-rule fast-weight memory updates, a structured affine scan, and autoregressive output. Prefetching, persistent global memory, multi-round NAR, and online tree consolidation are excluded.\end{factbox}
+\begin{verbatim}
+STATE: theta, context_store(root, index, exact_chunks),
+       per_layer_fast_memory[M], per_layer_scan_state[z]
+INPUT: known causal token block X_c, fixed K, beam width w
+
+H = embed(X_c) + position(X_c)
+for layer in range(D):                 # D=2 in reference model
+    q,k,value,beta = proj_layer[layer](H)
+    coarse = route_regions(block_query(H), index, width=w)
+    slots  = topK_tokenwise(q, coarse, K=K)
+    ctx    = coarse_summary + decode_selected(slots, exact_chunks)
+    reads, M_new = causal_chunk_delta(M[layer], k,value,beta,q)
+    p      = dendritic_mlp_layer[layer](H, reads, ctx)
+    maps   = diagonal_2x2_affine_parameters(p, H, snapshot)
+    z      = associative_prefix_scan(maps, z[layer])
+    H      = normalize(H + output_project_layer[layer](z))
+    M[layer], scan_state[layer] = M_new, z[-1]
+    # all state reads at t precede state writes at t
+logits = vocab_projection(H)
+loss   = autoregressive_next_token_cross_entropy(logits)
+# after each known-block step, append causally visible context record
+# actual generation samples only the next token, then repeats
+\end{verbatim}
+\tagA\ This is not executable PyTorch; it specifies a schematic, functional interfaces, and a causality contract. No speedup should be inferred from associativity until the correctness of $\operatorname{causal\_chunk\_delta}$ has been tested. Episodic content becomes \emph{visible} before the next token can retrieve it. Moving training chunk boundaries should not change causal results; this is one of the G0 tests.
+
+\section{Novelty assessment and nearest prior work}
+\small
+\begin{longtable}{@{}p{.25\linewidth}p{.31\linewidth}p{.36\linewidth}@{}}
+\toprule Related work & Established contribution & Limitation / relation to NPSA\\\midrule\endfirsthead
+\toprule Related work & Established contribution & Implication for NPSA\\\midrule\endhead
+Poirazi et al.\src{R1} & Local nonlinear dendritic computation & Biological inspiration, not a novel MLP architecture in itself.\\
+Hippocampal indexing\src{R2,R3} & Reactivation of distributed patterns from partial cues & A biological theoretical analogy; digital indexing is separate.\\
+Mallat multiresolution\src{R8} & Coarse summaries plus finer-level detail differences & Residual-based reconstruction is established mathematics.\\
+Rate-distortion\src{R9} & Trade-off between compression and distortion & Requires task-aware distortion objectives.\\
+Game asset streaming\src{R10,R11} & On-demand chunk loading, caching, and prefetching & Execution analogy, not a neural learning rule.\\
+Gated DeltaNet / 2\src{R12,R13} & Corrective associative writes and chunkwise parallelization & Risk of equivalence in the memory core.\\
+Complementary Learning Systems\src{R14} & Fast episodic memory and slower generalization & Multiple timescales alone are not novel.\\
+Titans\src{R15} & Long-term memory learned at test time & Related to learnable extended memory.\\
+Fast Feedforward Networks\src{R16} & Tree-structured conditional computation & TreeRoute is not independently novel.\\
+Modern Hopfield Networks\src{R17} & Associative memory and its attention connection & Energy-based retrieval does not establish independence.\\
+Growing NCA\src{R18} & Organization from repeated local rules & Repetition of local rules does not guarantee success.\\
+Nested Learning / Hope\src{R19} & Nested learning at multiple timescales & Multiscale learning alone does not establish novelty.\\
+NSA [R21] & Trainable sparse attention combining compressed, selected, and local branches & Closest direct competitor to PRE's coarse-plus-detail concept.\\
+Memorizing Transformers [R22] & Key/value access from context with nearest-neighbor memory & Competes with session memory and indexing claims.\\
+RETRO [R23] & Retrieving text chunks from an external database & Retrieval baseline, not an independent parameter-store claim.\\
+RAPTOR [R24] & Tree-structured clustering/summarization and retrieval & Known example of a multiscale index.\\
+Landmark Attention [R25] & Addressable long-context blocks via landmark tokens & Comparator for bounded block retrieval.\\
+HMT [R26] & Segment-level hierarchical memory for long contexts & Close to the multiscale memory claim.\\
+MoBA [R27] & Query-dependent block-sparse attention & Competes on the token-versus-block granularity trade-off.\\
+\bottomrule
+\end{longtable}
+\normalsize
+\begin{hypbox}
+\textbf{Testable distinguishing hypothesis for NPSA:} A query-driven \emph{summary + address + residual + partial expansion} mechanism coupled to dendrite-inspired local processing and relational memory updated within the same chunk may preserve quality without activating the entire large memory capacity for every token. It has not been established that this combination is absent from prior literature or more efficient.
+\end{hypbox}
+
+\section{Preregistered gates: G-1, G0, G1, G2, and G3}
+\subh{G-1 --- mathematical consistency before experiments}
+\begin{enumerate}
+\item Symbols and tensor shapes are dimensionally compatible; $M_{\rm store}^{\rm ctx}$ is not global memory.
+\item The read at token $t$ uses $M_{t-1}$ and the write produces $M_t$; no future-token leakage.
+\item Memory levels $L=2$ and processing stages $D=2$ are separate parameters.
+\item Per-coordinate lower-triangular $2\times2$ composition remains closed; no dense-matrix representation is used.
+\item PRE has a fixed budget; NAR, dynamic stopping, prefetching, and persistent global memory are disabled.
+\item Exact retrieval retains source records; a summary does not guarantee exact reconstruction.
+\end{enumerate}
+\subh{G0 --- numerical correctness and causality}
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}X@{}}
+\toprule Check & Preregistered acceptance / stop criterion\\\midrule
+Affine scan & FP32 sequential reference versus prefix scan: $|\Delta|\le10^{-5}+10^{-4}|y_{\rm ref}|$; compare multiple lengths, chunk sizes $B$, and seeds.\\
+Memory update & Delta read/write sequence and chunkwise implementation match within the same tolerance; test write-then-read-later in the same chunk.\\
+Causality & Changing future tokens must not change earlier logits or readouts; otherwise G0 fails.\\
+Index access & Lossless source-record addresses must return the correct span; no silent guesses for missing entries.\\
+Gradient & Finite-difference versus automatic differentiation consistency on differentiable shared paths; report discrete routing separately.\\
+\bottomrule\end{tabularx}
+\textbf{Stop rule:} If any compulsory G0 condition fails, do not proceed to architecture performance trials. These are preregistered FP32 engineering tolerances; changes for other hardware or precisions require documented justification.
+
+\subh{G1 --- benefit of PRE (primary hypothesis)}
+\tagH\ Test one question: \emph{Given the same local core and active compute budget, does PRE make contextual recall cheaper?} Compare \texttt{PRE=off}, \texttt{PRE=on}, and \texttt{oracle-route} first. Then compare relevant baselines including Gated DeltaNet, Mamba-2, and MoE+DeltaNet at similar active FLOPs.
+
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}X@{}}
+\toprule Test & Measurements and decision\\\midrule
+Copy, MQAR & Exact-match rates across multiple delays and interference levels; index false negatives, number of selected chunks, bytes, and FLOPs.\\
+Induction, parity & Rich state-tracking and processing depth; compare $D=1$ with $D=2$.\\
+Ablation & $L=1/2$, $K=0/2/4$, coarse-only/exact-read, delta-memory off/on; control seed, parameter count, tokens, and active-FLOP budget.\\
+Preregistered thresholds & \emph{Exploratory criterion:} With PRE enabled, recall accuracy on matched task difficulties should degrade by no more than 2 percentage points, and target at least 10\% fewer accessed bytes or lower real latency at comparable quality.\\
+Reject / kill & If even an oracle router gives no benefit at G1, withdraw the added-value claim of PRE for that task. If the trained router degrades accuracy without reducing access cost, do not freeze that PRE variant.\\
+\bottomrule\end{tabularx}
+The 2-point and 10\% criteria are \emph{proposed preregistration thresholds}, not universal scientific constants. Report variance and confidence intervals over at least three random seeds. Failure of PRE alone does not refute the entire brain-inspired computing ambition; it affects the \emph{incremental benefit claim of PRE}.
+
+\subh{G2 --- language modeling and fair model comparisons}
+Compare models with approximately 10--100 million parameters using identical training tokens, similar \emph{active} parameter/FLOP budgets, the same hardware, consistent data cleaning, and an autoregressive objective. Report validation negative log-likelihood/perplexity, MQAR, exact recall, prefill/decode times, and memory footprint. \emph{Matching only total parameters} is not a fair comparison. Costs of large external stores and index preprocessing must not be hidden when PRE appears advantageous. Entry into G2 depends on G0 correctness and a meaningful G1 benefit.
+
+\subh{G3 --- hardware and operational cost}
+On a real GPU, measure tokens/s (prefill and decode separately), p50/p95 latency, HBM/DRAM read/write bytes, cache hit rate, peak memory, routing and kernel-launch times, and the quality/cost curve. $O(T)$ complexity by itself cannot pass G3. If the implementation is slower or more expensive, the hardware-efficiency claim must be rejected even if the mathematics is correct.
+
+\subh{Experimental integrity and change control}
+\textbf{Preregistration:} Record data-generation rules, seed list, hardware, dtype, parameter count, active-FLOP measurement method, chunk size, $K$, and results schema on an experiment card \emph{before} the first G0 run. Fixing G0 implementation bugs is not a contract change; altering PRE rules, processing depth, external-memory scope, or the loss function constitutes a \emph{new experimental hypothesis}.
+
+\subh{Open problems and potential rejection evidence}
+\begin{enumerate}
+\item The selective router may create dead nodes or retrieval false negatives during training.
+\item Delta-matrix capacity may be insufficient for content-based recall; answers may be corrupted even with a correct index.
+\item Irregular GPU accesses may raise latency despite a small active-chunk count.
+\item A lossy summary cannot restore details that were discarded during compression.
+\item The incremental PRE benefit may disappear against strong NSA/MoBA or MoE+DeltaNet baselines.
+\item Even with faster context retrieval, large-model parametric computation may remain costly.
+\end{enumerate}
+
+\section{NPSA v1.4: frozen scope and technical definition}
+\begin{hypbox}
+\textbf{Architecture definition.} NPSA is an \emph{independent architecture candidate} that combines nonlinear, dendrite-inspired local computation with structured, associative state transport in a learned $D$-stage residual stream; supports inexpensive $K$-budgeted PRE over a two-level context-specific episodic index at each stage; reads and rewrites associations with the delta rule within the same chunk; and generates external output autoregressively in its first version. This definition does not claim that its components are mathematically novel or outperform competitors.
+\end{hypbox}
+\subh{Minimum components of the experimental model (binding)}
+\begin{enumerate}
+\item Input encoding and at least $D=2$ learned processing stages with a residual representation stream.
+\item Small nonlinear dendritic features and a per-coordinate composable $2\times2$ state transition.
+\item Causal delta fast-weight reading and writing in each stage.
+\item For PRE, $L=2$: root summary, independently addressable exact episodic record/chunk, and learned key index.
+\item Budgeted access with fixed $w$ coarse candidates and fixed $K$ retrieved chunks per query.
+\item Explicit accounting for access and compute; no persistent knowledge tree outside the current context.
+\item AR objective: initially avoid multi-term loss beyond $\mathcal L_{\rm out}$ and optional $\lambda_{\rm balance}\mathcal L_{\rm balance}$.
+\end{enumerate}
+\subh{Deferred topics excluded from v1.4}
+Global world-knowledge storage through $M_{\rm persistent}$, online child-node consolidation, extensive MVCC, dynamic inference rounds, learned counterfactual cost predictors, prefetching, conditional parameter experts for reducing total large-model FLOPs, and NAR/multi-token generation. These are separate hypotheses and will not be added to the core before G0--G1 results.
+\subh{Retrieval and scientific-identity caveat}
+\begin{riskbox}\textbf{Freezing is not evidence of success.} The combination of PRE with an independent architecture is an interesting hypothesis. Overlaps with Gated DeltaNet, structured SSMs, FFF, RAPTOR, and NSA are documented in the methods summary and comparison table. Success requires more than biological resemblance: at matched costs, the model must rival strong alternatives in language modeling and recall or deliver meaningful speed/memory gains.\end{riskbox}
+
+\section{Appendix A: Tensor shapes and operation checks}
+\small
+\begin{longtable}{@{}p{.24\linewidth}p{.27\linewidth}p{.40\linewidth}@{}}
+\toprule Symbol & Shape & Description\\\midrule\endfirsthead\toprule Symbol&Shape&Description\\\midrule\endhead
+$x_t$ & $d_x\times1$ & Input representation\\
+$q_t,k_t$ & $d_k\times1$ & Query and memory key (may have different dimensions)\\
+$v_t$ (memory) & $d_v\times1$ & Target value for learning; distinct from the fast-state affine offset\\
+$M_t$ & $d_v\times d_k$ & Local associative fast-weight matrix\\
+$z_t$ & $(d_d+d_h)\times1$ & Dendritic plus fast state\\
+$\Lambda$ & $d_d\times d_d$ & Dendritic decay coefficients\\
+$A_t$ & $d_h\times d_h$ & Fast-state transition\\
+$B_i$ & $d_h\times d_d$ & Dendrite--soma interaction\\
+$T_t$ & $(2d_s)\times(2d_s)$ & Composition of coordinate-wise $2\times2$ blocks\\
+$c_p$ & $d_c\times1$ & Parent summary\\
+$U_{p\to v}$ & $d_z\times d_c$ & Transport from parent to child state space\\
+$r_v$ & $d_z\times1$ or codec payload & Residual / decoded detail\\
+$\Delta_v$ & $d_y\times1$ & Detail correction in the output representation space\\
+\bottomrule
+\end{longtable}
+\normalsize
+\textbf{Notation contract:} $v_{i,t}$ denotes only the value vector for associative-memory writes; the fast-state affine offset is $\xi_{i,t}$. In code, \texttt{value} and \texttt{affine\_bias} are separate fields.
+
+\section{Appendix B: Initial-experiment measurement and data contract}
+\begin{tabularx}{\linewidth}{@{}p{.27\linewidth}X@{}}
+\toprule Measurement domain & Recorded fields\\\midrule
+Model & D, L, $d_{\rm model}$, K, w, B; total and active parameters; random seed.\\
+Data & Data generator, train/validation split, token count, context length, task difficulty.\\
+Accuracy & Loss, perplexity, MQAR/copy/induction/parity accuracy, retrieval false negatives.\\
+Compute & Dendritic FLOPs, delta read/write FLOPs, scan FLOPs, PRE routing/decode FLOPs.\\
+Memory & $M_{\rm fast}$, episodic chunks, index bytes, active cache, peak VRAM.\\
+Hardware & GPU/CPU, precision, batch size, prefill/decode tokens/s, p50/p95 latency, HBM bytes.\\
+Ablations & PRE on/off, oracle, K, L, D, fast-weight on/off; routing overhead.\\
+\bottomrule\end{tabularx}
+\textbf{Statement of results:} No model has been trained for this document, G0--G3 have not been run, and no speed/quality results are reported. This table defines measurements to collect, not experimental observations.
+
+\section{Appendix C: Glossary}
+\begin{description}[style=nextline,leftmargin=0pt,topsep=2pt,itemsep=2pt]
+\item[PRE] Progressive Relational Expansion: query-dependent selection and expansion of a bounded number of details starting from a context-specific upper-level summary.
+\item[PFU] Prediction--Difference--Adaptation: historical working name for error-based correction rules; the former gated linear form is no longer considered independently novel.
+\item[Residual] A separately preserved difference that a coarse parent summary does not explain about a lower-level state.
+\item[Codec] Encoding/decoding stored detail, potentially lossless or lossy.
+\item[Episodic record] Addressable content associated with a specific event, preserved for later retrieval.
+\item[Active cache] A temporarily retained decoded chunk for faster subsequent access.
+\item[Prefetching] Loading data in advance of predicted future needs; disabled in the first v1.4 trial.
+\item[Associative composition] An operation whose result does not depend on parenthesization; fundamental for parallel scans but not sufficient for high performance.
+\item[Chunk] A block of tokens processed together; memory reads/writes must be causal, and scan parallelism assumes predetermined coefficients.
+\item[Lumpability / coarse-graining] Representing detailed dynamics in a lower-dimensional state while approximately preserving behavior at the coarse scale.
+\end{description}
+
+\section{References and verification links}
+\small
+\begin{enumerate}[label={[R\arabic*]},leftmargin=12mm,itemsep=3pt]
+\item Poirazi, P., Brannon, T. and Mel, B. W. (2003). \emph{Pyramidal Neuron as Two-Layer Neural Network}. Neuron 37:989--999. \href{https://pubmed.ncbi.nlm.nih.gov/12670427/}{Source link}.
+\item Teyler, T. J. and DiScenna, P. (1986). \emph{The hippocampal memory indexing theory}. Behavioral Neuroscience 100:147--154. \href{https://pubmed.ncbi.nlm.nih.gov/3008780/}{Source link}.
+\item Teyler, T. J. and Rudy, J. W. (2007). \emph{The hippocampal indexing theory and episodic memory: updating the index}. Hippocampus 17:1158--1169. \href{https://pubmed.ncbi.nlm.nih.gov/17696170/}{Source link}.
+\item Rolls, E. T. (2018). \emph{The storage and recall of memories in the hippocampo-cortical system}. Cell Tissue Research. \href{https://pubmed.ncbi.nlm.nih.gov/29218403/}{Source link}.
+\item Murray, J. D. et al. (2014). \emph{A hierarchy of intrinsic timescales across primate cortex}. Nature Neuroscience 17:1661--1663. \href{https://pubmed.ncbi.nlm.nih.gov/25383900/}{Source link}.
+\item Fusi, S., Drew, P. J. and Abbott, L. F. (2005). \emph{Cascade models of synaptically stored memories}. Neuron 45:599--611. \href{https://pubmed.ncbi.nlm.nih.gov/15721245/}{Source link}.
+\item Gerstner, W. et al. (2018). \emph{Eligibility Traces and Plasticity on Behavioral Time Scales}. Frontiers in Neural Circuits 12:53. \href{https://www.frontiersin.org/journals/neural-circuits/articles/10.3389/fncir.2018.00053/full}{Source link}.
+\item Mallat, S. (1989). \emph{A Theory for Multiresolution Signal Decomposition: The Wavelet Representation}. IEEE TPAMI 11(7). \href{https://www.di.ens.fr/~mallat/papiers/MallatTheory89.pdf}{Source link}.
+\item Cover, T. M. and Thomas, J. A. (2006). \emph{Elements of Information Theory}, 2nd ed., Chapter 10: Rate-Distortion Theory. \href{https://doi.org/10.1002/047174882X.ch10}{Source link}.
+\item Epic Games. \emph{World Partition in Unreal Engine}, official documentation. \href{https://dev.epicgames.com/documentation/unreal-engine/world-partition-in-unreal-engine}{Source link}.
+\item Unity. \emph{Loading Addressable assets}, official documentation. \href{https://docs.unity.cn/Packages/com.unity.addressables%401.19/manual/LoadingAddressableAssets.html}{Source link}.
+\item Yang, S., Kautz, J. and Hatamizadeh, A. (2024). \emph{Gated Delta Networks: Improving Mamba2 with Delta Rule}. \href{https://arxiv.org/abs/2412.06464}{Source link}.
+\item Hatamizadeh, A. et al. (2026). \emph{Gated DeltaNet-2: Decoupling Erase and Write in Linear Attention}. \href{https://research.nvidia.com/index.php/publication/2026-05_gated-deltanet-2-decoupling-erase-and-write-linear-attention}{Source link}.
+\item McClelland, J. L., McNaughton, B. L. and O'Reilly, R. C. (1995). \emph{Why there are complementary learning systems in the hippocampus and neocortex}. Psychological Review 102:419--457. \href{https://pubmed.ncbi.nlm.nih.gov/7624455/}{Source link}.
+\item Behrouz, A., Zhong, P. and Mirrokni, V. (2025). \emph{Titans: Learning to Memorize at Test Time}. NeurIPS 2025. \href{https://papers.neurips.cc/paper_files/paper/2025/hash/a4ca07aa108036f80cbb5b82285fd4b1-Abstract-Conference.html}{Source link}.
+\item Belcak, P. and Wattenhofer, R. (2023). \emph{Fast Feedforward Networks}. \href{https://arxiv.org/abs/2308.14711}{Source link}.
+\item Ramsauer, H. et al. (2020). \emph{Hopfield Networks is All You Need}. \href{https://arxiv.org/abs/2008.02217}{Source link}.
+\item Mordvintsev, A. et al. (2020). \emph{Growing Neural Cellular Automata}. Distill. \href{https://distill.pub/2020/growing-ca/}{Source link}.
+\item Google Research (2025). \emph{Nested Learning: The Illusion of Deep Learning Architectures / Hope}. \href{https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/}{Source link}.
+\item Gerstner, W., Kistler, W. M., Naud, R., Paninski, L. (2014). \emph{Neuronal Dynamics: From Single Neurons to Networks and Models of Cognition}. \href{https://neuronaldynamics.epfl.ch/online/}{Source link}.
+\item Yuan, J. et al. (2025). \emph{Native Sparse Attention: Hardware-Aligned and Natively Trainable Sparse Attention}. ACL 2025. \href{https://aclanthology.org/2025.acl-long.1126/}{Source link}.
+\item Wu, Y., Rabe, M., Hutchins, D., Szegedy, C. (2022). \emph{Memorizing Transformers}. ICLR 2022. \href{https://research.google/pubs/memorizing-transformers/}{Source link}.
+\item Borgeaud, S. et al. (2022). \emph{Improving Language Models by Retrieving from Trillions of Tokens (RETRO)}. ICML 2022. \href{https://proceedings.mlr.press/v162/borgeaud22a.html}{Source link}.
+\item Sarthi, P. et al. (2024). \emph{RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval}. \href{https://arxiv.org/abs/2401.18059}{Source link}.
+\item Mohtashami, A., Jaggi, M. (2023). \emph{Landmark Attention: Random-Access Infinite Context Length for Transformers}. \href{https://arxiv.org/abs/2305.16300}{Source link}.
+\item He, Z. et al. (2025). \emph{HMT: Hierarchical Memory Transformer for Efficient Long Context Language Processing}. NAACL 2025. \href{https://aclanthology.org/2025.naacl-long.410/}{Source link}.
+\item Lu, E. et al. (2025). \emph{MoBA: Mixture of Block Attention for Long-Context LLMs}. \href{https://arxiv.org/abs/2502.13189}{Source link}.
+\end{enumerate}
+\normalsize
+\begin{factbox}
+\textbf{How references are used.} The references support the specific neuroscience, mathematical, or implementation principle to which they are attached. None establishes that NPSA as a whole is correct, novel, or efficient. Citing a book or paper does not imply that its entire content was reviewed line by line; this document relies on verified publication details and topic-specific summaries.
+\end{factbox}
+\end{document}
