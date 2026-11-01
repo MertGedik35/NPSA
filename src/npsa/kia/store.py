@@ -41,11 +41,17 @@ class StoreSnapshot:
     root: RootRecord
     records: tuple[ChunkRecord, ...]
 
-    def validate(self) -> None:
+    def validate_coherence(self) -> None:
+        """Validate all routing-visible metadata without opening exact payloads."""
+
         root = self.root
         n = len(self.records)
         if root.chunk_count != n:
             raise StoreVersionError("root chunk_count does not match payload count")
+        if root.store_version != n:
+            raise StoreVersionError(
+                "root store_version does not match the append-only publication count"
+            )
         expected_shapes = {
             "chunk_ids": (n,),
             "token_span": (n, 2),
@@ -65,27 +71,40 @@ class StoreSnapshot:
             raise StoreVersionError("root record_store_version must use int64")
         if root.record_nbytes.dtype != torch.int64:
             raise StoreVersionError("root record_nbytes must use int64")
+        expected_ids = torch.arange(n, dtype=torch.int64, device=root.chunk_ids.device)
+        if not torch.equal(root.chunk_ids, expected_ids):
+            raise StoreVersionError("root chunk IDs violate the append-only sequence")
 
         ids = [record.chunk_id for record in self.records]
         if ids != sorted(ids) or len(ids) != len(set(ids)):
             raise StoreVersionError("chunk records must be strictly ordered by chunk_id")
         for row, record in enumerate(self.records):
-            record.validate()
             if record.session_id != root.session_id:
                 raise StoreVersionError("root and payload session IDs differ")
             if record.encoder_version != root.encoder_version:
                 raise StoreVersionError("mixed encoder versions are not readable")
             if record.store_version > root.store_version:
                 raise StoreVersionError("record version is newer than its root")
-            scalar_checks = (
-                int(root.chunk_ids[row]) == record.chunk_id,
-                int(root.token_span[row, 0]) == record.token_start,
-                int(root.token_span[row, 1]) == record.token_end,
-                int(root.record_store_version[row]) == record.store_version,
-                int(root.record_nbytes[row]) == record.record_nbytes,
-            )
-            if not all(scalar_checks):
+            if record.chunk_id != row or record.store_version != row + 1:
+                raise StoreVersionError(
+                    "payload records violate the append-only publication sequence"
+                )
+            if (
+                int(root.chunk_ids[row]) != record.chunk_id
+                or int(root.token_span[row, 0]) != record.token_start
+                or int(root.token_span[row, 1]) != record.token_end
+            ):
                 raise StoreVersionError("root metadata and exact record disagree")
+            if int(root.record_store_version[row]) != record.store_version:
+                raise StoreVersionError(
+                    "root metadata and exact record disagree: "
+                    "payload version differs from root index"
+                )
+            if int(root.record_nbytes[row]) != record.record_nbytes:
+                raise RecordIntegrityError(
+                    "root metadata and exact record disagree: "
+                    "payload byte size differs from root index"
+                )
             if not torch.equal(root.store_key[row], record.key):
                 raise StoreVersionError("root key and exact record key disagree")
             if not torch.equal(root.chunk_summary[row], record.summary):
@@ -95,6 +114,13 @@ class StoreSnapshot:
             if not torch.equal(root.root_summary, expected_root):
                 raise StoreVersionError("root summary is not the deterministic running mean")
 
+    def validate(self) -> None:
+        """Validate snapshot coherence and every exact payload hash."""
+
+        self.validate_coherence()
+        for record in self.records:
+            record.validate()
+
     def get_record(
         self,
         chunk_id: int,
@@ -102,6 +128,7 @@ class StoreSnapshot:
         expected_store_version: int | None = None,
         expected_encoder_version: str | None = None,
     ) -> ChunkRecord:
+        self.validate_coherence()
         if expected_store_version is not None and self.root.store_version != expected_store_version:
             raise StoreVersionError(
                 f"stale store snapshot: expected {expected_store_version}, "

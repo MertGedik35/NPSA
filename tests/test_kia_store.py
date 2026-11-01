@@ -6,6 +6,7 @@ import pytest
 import torch
 
 from npsa.kia import (
+    ChunkRecord,
     RecordIntegrityError,
     RecordNotFoundError,
     StoreSnapshot,
@@ -17,12 +18,34 @@ from npsa.kia import (
 from kia_helpers import (
     BLOCK_SIZE,
     ENCODER_VERSION,
+    MODEL_DIM,
     ROUTE_DIM,
     SUMMARY_DIM,
     append_record,
     make_module,
     make_store,
 )
+
+
+def _recreate_record(record: ChunkRecord, **overrides: object) -> ChunkRecord:
+    fields: dict[str, object] = {
+        "chunk_id": record.chunk_id,
+        "session_id": record.session_id,
+        "token_start": record.token_start,
+        "token_end": record.token_end,
+        "token_ids": record.token_ids,
+        "tokenizer_version": record.tokenizer_version,
+        "source_id": record.source_id,
+        "source_byte_start": record.source_byte_start,
+        "source_byte_end": record.source_byte_end,
+        "source_bytes": record.source_bytes,
+        "store_version": record.store_version,
+        "encoder_version": record.encoder_version,
+        "key": record.key,
+        "summary": record.summary,
+    }
+    fields.update(overrides)
+    return create_chunk_record(**fields)  # type: ignore[arg-type]
 
 
 def test_exact_record_preserves_registered_span_hash_and_token_payload() -> None:
@@ -120,6 +143,108 @@ def test_atomic_publish_rejects_stale_stage_and_mixed_root_payload_versions() ->
         mixed.validate()
     with pytest.raises(StoreVersionError, match="payload version"):
         mixed.get_record(0)
+
+
+def test_actual_record_read_rejects_older_root_and_different_session() -> None:
+    module = make_module()
+    store = make_store(module)
+    append_record(module, store)
+    snapshot = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+
+    older_root = StoreSnapshot(
+        replace(snapshot.root, store_version=0), snapshot.records
+    )
+    with pytest.raises(StoreVersionError, match="publication count"):
+        older_root.get_record(0, expected_store_version=0)
+
+    wrong_session = StoreSnapshot(
+        replace(snapshot.root, session_id="different-session"), snapshot.records
+    )
+    with pytest.raises(StoreVersionError, match="session IDs differ"):
+        wrong_session.get_record(0)
+
+
+@pytest.mark.parametrize(
+    "replacement",
+    [
+        {"chunk_id": 1},
+        {"token_start": 2, "token_end": BLOCK_SIZE + 1},
+    ],
+)
+def test_actual_record_read_rejects_chunk_id_and_token_span_mismatch(
+    replacement: dict[str, object],
+) -> None:
+    module = make_module()
+    store = make_store(module)
+    append_record(module, store)
+    snapshot = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    inconsistent = StoreSnapshot(
+        snapshot.root,
+        (_recreate_record(snapshot.records[0], **replacement),),
+    )
+    with pytest.raises(StoreVersionError, match="append-only|metadata"):
+        inconsistent.get_record(0)
+
+
+def test_snapshot_rejects_inconsistent_record_publication_sequence() -> None:
+    module = make_module()
+    store = make_store(module)
+    append_record(module, store)
+    append_record(module, store)
+    snapshot = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    second = _recreate_record(snapshot.records[1], store_version=1)
+    index_versions = snapshot.root.record_store_version.clone()
+    index_versions[1] = 1
+    inconsistent = StoreSnapshot(
+        replace(snapshot.root, record_store_version=index_versions),
+        (snapshot.records[0], second),
+    )
+    with pytest.raises(StoreVersionError, match="append-only publication sequence"):
+        inconsistent.validate()
+
+
+@pytest.mark.parametrize("k", [1, 0])
+def test_read_block_rejects_invalid_snapshot_before_routing_or_root_only_context(
+    k: int,
+) -> None:
+    module = make_module()
+    store = make_store(module)
+    append_record(module, store)
+    snapshot = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    invalid = StoreSnapshot(
+        replace(snapshot.root, store_version=0), snapshot.records
+    )
+    hidden = torch.randn(2, MODEL_DIM, dtype=torch.float64)
+    with pytest.raises(StoreVersionError, match="publication count"):
+        module.read_block(
+            invalid,
+            hidden,
+            expected_encoder_version=ENCODER_VERSION,
+            width=1,
+            k=k,
+            execution_chunk_size=2,
+        )
+
+
+def test_historical_snapshot_remains_readable_after_later_publication() -> None:
+    module = make_module()
+    store = make_store(module)
+    append_record(module, store)
+    historical = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    append_record(module, store)
+
+    record = historical.get_record(0, expected_store_version=1)
+    assert record.store_version == 1
+    result = module.read_block(
+        historical,
+        torch.randn(2, MODEL_DIM, dtype=torch.float64),
+        expected_encoder_version=ENCODER_VERSION,
+        width=1,
+        k=1,
+        execution_chunk_size=1,
+    )
+    assert result.snapshot_version == 1
+    assert result.shortlist_ids.tolist() == [0]
 
 
 def test_empty_root_shapes_running_mean_and_encoder_version_are_coherent() -> None:

@@ -205,6 +205,7 @@ class KIAReference(nn.Module):
         self._validate_hidden(token_hidden)
         if token_hidden.ndim != 2 or token_hidden.shape[0] < 1:
             raise ValueError("token_hidden must have shape [block_tokens, model_dim]")
+        snapshot.validate_coherence()
         root = snapshot.root
         if root.encoder_version != expected_encoder_version:
             raise StoreVersionError("stale encoder metadata")
