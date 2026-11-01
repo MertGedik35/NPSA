@@ -6,13 +6,13 @@ implementation. References are to the English v1.4 specification in `docs/spec/`
 
 ## Scope boundary
 
-G0-Core implements only the local numerical mechanisms required before PRE/KIA:
+The `npsa.core` package implements only the local numerical mechanisms required before PRE/KIA:
 dendritic feature generation, structured affine state transport, associative
 prefix scan, and causal delta-rule memory. PRE/KIA selection and exact episodic
-index access remain absent in the **existing code**. The v1.4.1 access contract
-**has since been frozen** in `spec/NPSA_v1.4.1_ADDENDUM.md`; its implementation and
-mandatory G0-KIA tests are still pending. Consequently this repository has
-historical evidence for **G0-Core**, not the full architecture G0 gate.
+index access remain absent from `npsa.core` and are implemented separately in
+`npsa.kia` under the frozen `spec/NPSA_v1.4.1_ADDENDUM.md` contract. Consequently
+the original evidence in this document remains evidence for **G0-Core**; the
+separate G0-KIA report covers the access mechanism, not the full integrated G0 gate.
 
 ## Equation-to-code map
 
@@ -102,7 +102,7 @@ Not fixed by v1.4, therefore exposed rather than silently treated as theory:
 This section is a **new status annotation**, not a revision of the original 75-test numerical evidence. The original ambiguities and implementation choices above are retained for auditability.
 
 - Issues **1, 2, 3** above were clarified for initial integrated implementation in `spec/NPSA_v1.4.1_ADDENDUM.md` (distinct route/fast dimensions, tanh branches, predetermined bounded state coefficient generation). These later decisions do not retroactively change what G0-Core's previous tests established.
-- Issues **5 and 6** are no longer blocked by the *absence of a mathematical access contract*. They remain **unimplemented/unverified** in code; KIA G0 will be undertaken under the frozen v1.4.1 contract.
+- Issues **5 and 6** are no longer blocked by the *absence of a mathematical access contract*. They are implemented and tested separately in `npsa.kia`; this does not retroactively alter the original G0-Core evidence.
 - The first MREH-to-NPSA bridge is proposed in `spec/NPSA_G0_INTEGRATION_CONTRACT.md`; the existing `scan.py`, `memory.py`, `dendrite.py` are not silently modified by this proposal.
 - G0-Integrated and a learning smoke test are **not yet implemented, run or passed**.
 - The originally identified dense delta-prefix cost and optional efficient implementations remain future engineering work, not blockers to CPU reference correctness.

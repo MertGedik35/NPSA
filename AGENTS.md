@@ -6,12 +6,12 @@
 - For G0-KIA, follow the already frozen `docs/spec/NPSA_v1.4.1_ADDENDUM.md`, including its 12 mandatory G0 checks; do not silently change the root/chunk structure or causal clock.
 - For the next **proposed** integrated reference, read `docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md`. It is a scoped freeze candidate; review/approve it before implementing the combined model. The research reference is `docs/research/NPSA_MREH_v0_3_1.pdf`.
 - NPSA is independent: do not silently embed a Transformer or substitute attention/Transformer conventions for the frozen contracts.
-- The currently implemented software contains **G0-Core operators only**. Do not describe KIA, MREH or end-to-end training as already implemented.
+- The currently implemented software contains **G0-Core operators and the G0-KIA reference**. Do not describe MREH, late-fusion integration or end-to-end training as already implemented.
 
 ## Development order
 
 1. Preserve and rerun existing **75 G0-Core tests**; keep the original historical report unchanged.
-2. Implement **G0-KIA** per v1.4.1 with absolute routing-block boundaries, exact records, atomic publication, selected-score weighting and all mandatory tests.
+2. Preserve and independently review **G0-KIA** per v1.4.1, including absolute routing-block boundaries, exact records, atomic publication, selected-score weighting and all mandatory tests.
 3. Implement the **dense, finite-round MREH mathematical reference**, initially without prototypes/screening, and test shapes, gradients and causality.
 4. After approving the integration contract, implement its **late-fusion first reference** and G0-Integrated tests; do not interpret late fusion as NPSA's final architecture.
 5. Run the **first tiny trainability/recall smoke tests only after the relevant G0 correctness gates pass**. Do not begin G1 or performance benchmarking without a recorded authorization/GO.
