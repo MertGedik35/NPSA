@@ -77,11 +77,25 @@ mapping in each round. Consequently both incoming and outgoing relation-error
 terms are included, and no node update can affect another update within that
 round.
 
+The state/energy/derivative portion of every round runs inside a local
+`torch.enable_grad()` context. This is mathematically necessary even during
+ordinary inference: an enclosing `torch.no_grad()` suppresses parameter graph
+retention but must not suppress the internal derivative that defines the MREH
+state transformation. Normal and `torch.no_grad()` execution therefore have the
+same forward values.
+
 The default `create_graph=True` is required for training derivatives through
 the unrolled gradient operations. `create_graph=False` is documented as an
-inference-only memory tradeoff because it changes parameter-training paths.
+inference-only memory tradeoff because it changes parameter-training paths,
+while preserving the same forward numerical state updates.
 PyTorch's ordinary derivative convention applies at the group-threshold kink;
 finite-difference checks deliberately stay away from that boundary.
+
+`torch.inference_mode()` is intentionally unsupported by this reference.
+Unlike `torch.no_grad()`, inference mode disables additional autograd machinery
+needed to form the energy derivative. Calls made in inference mode raise an
+explicit `RuntimeError` directing callers to `torch.no_grad()`; they never
+silently replace the mathematical gradient with zero.
 
 ## Isolated causal harness
 

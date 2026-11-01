@@ -81,6 +81,13 @@ class DenseMREHReference(nn.Module):
         node is updated, so the implementation is synchronous (Jacobi-style).
         """
 
+        if torch.is_inference_mode_enabled():
+            raise RuntimeError(
+                "DenseMREHReference does not support torch.inference_mode(); "
+                "use torch.no_grad() for inference because each round requires "
+                "an internal energy derivative"
+            )
+
         self.graph.validate_states(initial_states)
         reference = initial_states[self.graph.node_order[0]]
         self.graph.validate_cues(cues, tuple(reference.shape[:-1]), reference)
@@ -89,24 +96,25 @@ class DenseMREHReference(nn.Module):
         trajectory: list[dict[str, Tensor]] = [dict(baseline)]
 
         for _ in range(self.rounds):
-            states: dict[str, Tensor] = {}
-            for name in self.graph.node_order:
-                state = baseline[name] + delta[name]
-                if not state.requires_grad:
-                    state.requires_grad_(True)
-                states[name] = state
+            with torch.enable_grad():
+                states: dict[str, Tensor] = {}
+                for name in self.graph.node_order:
+                    state = baseline[name] + delta[name]
+                    if not state.requires_grad:
+                        state.requires_grad_(True)
+                    states[name] = state
 
-            smooth_energy = self.graph.smooth_energy(states, cues)
-            state_tuple = tuple(states[name] for name in self.graph.node_order)
-            if smooth_energy.requires_grad:
-                raw_gradients = torch.autograd.grad(
-                    smooth_energy,
-                    state_tuple,
-                    create_graph=self.create_graph,
-                    allow_unused=True,
-                )
-            else:
-                raw_gradients = (None,) * len(state_tuple)
+                smooth_energy = self.graph.smooth_energy(states, cues)
+                state_tuple = tuple(states[name] for name in self.graph.node_order)
+                if smooth_energy.requires_grad:
+                    raw_gradients = torch.autograd.grad(
+                        smooth_energy,
+                        state_tuple,
+                        create_graph=self.create_graph,
+                        allow_unused=True,
+                    )
+                else:
+                    raw_gradients = (None,) * len(state_tuple)
 
             next_delta: dict[str, Tensor] = {}
             for node, state, gradient in zip(

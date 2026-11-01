@@ -53,3 +53,20 @@ def test_short_single_token_sequence_is_defined() -> None:
     logits = model(torch.tensor([[2]], dtype=torch.long))
     assert logits.shape == (1, 1, 5)
     assert bool(torch.isfinite(logits).all())
+
+
+def test_standalone_logits_match_under_no_grad_inference() -> None:
+    graph = make_heterogeneous_graph()
+    model = StandaloneMREHModel(
+        vocab_size=7,
+        hidden_dim=6,
+        reference=DenseMREHReference(
+            graph, rounds=2, step_size=0.1, sparsity=0.1
+        ),
+        dtype=DTYPE,
+    )
+    tokens = torch.tensor([[0, 1, 2, 3]], dtype=torch.long)
+    expected = model(tokens)
+    with torch.no_grad():
+        actual = model(tokens)
+    torch.testing.assert_close(actual, expected, rtol=0.0, atol=0.0)
