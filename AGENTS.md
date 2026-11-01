@@ -6,7 +6,7 @@
 - For G0-KIA, follow the already frozen `docs/spec/NPSA_v1.4.1_ADDENDUM.md`, including its 12 mandatory G0 checks; do not silently change the root/chunk structure or causal clock.
 - For the next **proposed** integrated reference, read `docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md`. It is a scoped freeze candidate; review/approve it before implementing the combined model. The research reference is `docs/research/NPSA_MREH_v0_3_1.pdf`.
 - NPSA is independent: do not silently embed a Transformer or substitute attention/Transformer conventions for the frozen contracts.
-- The currently implemented software contains **G0-Core operators and the G0-KIA reference**. Do not describe MREH, late-fusion integration or end-to-end training as already implemented.
+- The currently implemented software contains **G0-Core operators, G0-KIA, and the dense standalone G0-MREH mathematical reference**. Do not describe late-fusion integration or end-to-end NPSA training as already implemented.
 
 ## Development order
 

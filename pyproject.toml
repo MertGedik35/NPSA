@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "npsa"
 version = "0.1.0"
-description = "Research implementation of the NPSA G0-Core and G0-KIA references"
+description = "Research implementation of the NPSA G0-Core, G0-KIA, and dense G0-MREH references"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
