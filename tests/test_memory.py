@@ -63,6 +63,29 @@ def test_write_then_read_later_inside_same_chunk() -> None:
     torch.testing.assert_close(final_memory, torch.tensor([[7.0, 2.0]], dtype=torch.float64))
 
 
+def test_query_read_and_key_based_write_residual_are_distinct() -> None:
+    """Guard frozen Eq. 30 when the read query differs from the write key."""
+
+    initial = torch.tensor([[2.0, 3.0]], dtype=torch.float64)
+    keys = torch.tensor([[1.0, 0.0]], dtype=torch.float64)
+    queries = torch.tensor([[0.0, 1.0]], dtype=torch.float64)
+    values = torch.tensor([[7.0]], dtype=torch.float64)
+    beta = torch.tensor([1.0], dtype=torch.float64)
+
+    sequential = delta_memory_sequential(initial, keys, values, beta, queries)
+    chunkwise = delta_memory_chunkwise(
+        initial, keys, values, beta, queries, chunk_size=1
+    )
+
+    expected_read = torch.tensor([[3.0]], dtype=torch.float64)  # M @ query
+    expected_memory = torch.tensor([[7.0, 3.0]], dtype=torch.float64)  # residual uses M @ key
+    wrong_query_residual_memory = torch.tensor([[6.0, 3.0]], dtype=torch.float64)
+    for reads, final_memory in (sequential, chunkwise):
+        torch.testing.assert_close(reads, expected_read, rtol=0, atol=0)
+        torch.testing.assert_close(final_memory, expected_memory, rtol=0, atol=0)
+        assert not torch.equal(final_memory, wrong_query_residual_memory)
+
+
 def test_delta_prefix_represents_the_full_memory_update() -> None:
     initial, keys, values, beta, _ = _memory_case(1, 9, dtype=torch.float64)
     a_maps, b_maps = delta_affine_maps(keys, values, beta)

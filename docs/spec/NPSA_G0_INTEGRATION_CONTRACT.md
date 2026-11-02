@@ -83,7 +83,7 @@ beta_t   = sigmoid(W_beta^(ell) u_t + b_beta^(ell))
 
 p_t = M_fast,t-1^(ell) q_fast_t                         # read before write
 M_fast,t^(ell) = M_fast,t-1^(ell)
-    + beta_t (value_t - M_fast,t-1^(ell) q_fast_t) k_fast_t^T
+    + beta_t (value_t - M_fast,t-1^(ell) k_fast_t) k_fast_t^T
 
 c_t^(ell) = KIAStageRead(H_t^(ell), shared_block_access)
 p_t^(dend,ell) = Dendrite^(ell)(H_t^(ell), p_t, c_t^(ell))
