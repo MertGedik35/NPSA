@@ -1,0 +1,446 @@
+# NPSA G0-MREH Mechanism-Isolation Research Contract
+
+> **DRAFT — Pending independent scientific review. No experiment execution authorized.**
+
+Contract version: `0.1-draft`<br>
+Contract date: 2026-11-02<br>
+Repository baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
+Scope: preregistration of a future G0 experiment; no implementation or execution is authorized by this document.
+
+## 1. Purpose and claim boundary
+
+This contract specifies a controlled experiment for one question:
+
+> Under the implemented D=2 late-fusion G0-Integrated reference, does the dense finite-round MREH relation mechanism improve causal episodic relational generalization relative to prespecified graph ablations?
+
+The experiment is not a test of G1, language modelling quality, computational efficiency, biological equivalence, arbitrary graph-topology generalization, or the final NPSA architecture. It must not be used to claim any of those outcomes.
+
+The following claim classes must remain separate in every report:
+
+1. **Frozen mathematical property:** a statement following from the cited equations or contract.
+2. **Verified software property:** a statement supported by an executed deterministic test on an identified commit.
+3. **Biological motivation:** an analogy or motivation from neuroscience, not evidence that the implemented computation occurs in a brain.
+4. **Experimental hypothesis:** a falsifiable prediction made before the new run.
+5. **Untested claim:** anything not established by items 1–4; it must be labelled as such.
+
+The merged tiny recall run is historical trainability evidence only. All three historical conditions learned the registered mapping, and that run preceded the final fast-projection bias correction. It is not evidence for MREH-specific benefit and is not a pilot result for estimating the effect in this contract.
+
+## 2. Normative references and authority
+
+The experiment shall use the following sources without changing them:
+
+- `docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex` and its rendered PDF: frozen NPSA v1.4 mathematics, including read-before-write delta memory and the full structured scan.
+- `docs/spec/NPSA_v1.4.1_ADDENDUM.md`: frozen G0-KIA root/chunk store, causal clock, exact records, version checks and selected-score reads.
+- `docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md`, scoped-frozen v0.2: implemented D=2 calculation order, late fusion and ordinary next-token objective.
+- `docs/research/NPSA_MREH_v0_3_1.tex` and its rendered PDF: dense finite-round MREH energy and synchronous proximal-gradient reference.
+- `docs/G0_CORE_MATH.md`, `docs/G0_MREH_MATH.md` and `docs/G0_INTEGRATED_MATH.md`: equation-to-code mappings.
+- `src/npsa/core/`, `src/npsa/kia/`, `src/npsa/mreh/` and `src/npsa/model/`: verified reference implementations at the implementation commit.
+- `reports/G0_INTEGRATION_EXPERIMENT_CARD.md`: historical experiment definition and evidence; it shall remain unchanged.
+- `reports/G0_INTEGRATED_POST_MERGE_VERIFICATION_2026-11-02.md`: post-merge verification and the limitation that MREH-specific relational benefit is not yet demonstrated.
+
+If this draft conflicts with a frozen mathematical source, the frozen source wins and execution must stop. If this draft is ambiguous in a way that changes data, loss, a model arm, or an acceptance decision, it must be amended and independently reviewed before implementation.
+
+## 3. Scientific hypotheses
+
+### 3.1 Primary hypotheses
+
+Let `Acc(a, s, d)` be exact next-token answer accuracy for arm `a`, paired seed `s`, and evaluation domain `d`. Define paired effects
+
+```text
+Delta_B(s, d) = Acc(A, s, d) - Acc(B, s, d)
+Delta_C(s, d) = Acc(A, s, d) - Acc(C, s, d).
+```
+
+The two primary domains are:
+
+- `unseen_binding`: unseen episode-local key/value bindings under composition templates observed in training;
+- `heldout_composition`: unseen episode-local bindings and an ordered pair of relation labels never used together in a training composition query, although every individual relation label is trained.
+
+Primary hypotheses are conjunctive:
+
+- **H1:** Arm A has a practically and statistically supported advantage over Arm B in both primary domains.
+- **H2:** Arm A has a practically and statistically supported advantage over Arm C in both primary domains.
+
+The minimum practically relevant mean paired difference is provisionally fixed at `0.10` absolute accuracy (10 percentage points). This threshold is not derived from NPSA mathematics. It is chosen before data generation because the task is a small, balanced, exact-answer synthetic benchmark, the null chance level is low, and a smaller difference would not justify the added graph computation at G0. Its sensitivity shall be reported at 5 and 15 percentage points without changing the registered decision threshold.
+
+### 3.2 Secondary questions
+
+- Does A reduce answer-position cross-entropy relative to B and C in the primary domains?
+- Do the arms differ on exact training episodes (`memorization`) or new episodes using trained relation pairs (`seen_composition`)?
+- Is any apparent primary advantage accompanied by comparable convergence and training-set fit, rather than a failed control optimization?
+- Are route selections, logical KIA access bytes, or non-finite events materially different across arms?
+
+Secondary outcomes are descriptive. They cannot rescue a failed primary hypothesis.
+
+### 3.3 Explicit non-hypotheses
+
+This contract does not hypothesize or test:
+
+- unseen graph topology;
+- biological implementation of the common energy or proximal steps;
+- semantic language understanding;
+- efficiency, scaling, energy use or GPU performance;
+- superiority to Transformers, Gated DeltaNet or another architecture;
+- a unique mathematical law.
+
+## 4. Experimental conditions
+
+All arms use the final bias-free D=2 G0-Integrated implementation, identical token data, initialization bundle, batches, optimizer schedule, causal KIA store construction and evaluation code except for the registered ablation.
+
+### 4.1 Arm A — full relations and late fusion
+
+- Dense MREH graph and all registered relation edges enabled.
+- Finite synchronous MREH inference rounds enabled.
+- Learned `P_rel` projection enabled in `H_fused = H^(2) + P_rel(u)`.
+- This is the implemented late-fusion reference, not a claim about final NPSA integration.
+
+### 4.2 Arm B — graph output disabled
+
+- The same graph construction and MREH call remain present for diagnostic parity.
+- `P_rel` is set exactly to zero and fixed for the entire run.
+- Therefore `H_fused = H^(2)` and no MREH state influences logits.
+- No graph state may feed routing, KIA metadata, fast-memory reads/writes, dendritic computation or structured scans.
+
+This arm isolates the consequence of allowing graph output into the late-fusion residual. It does not capacity-match the active gradient paths of A.
+
+### 4.3 Arm C — relation edges disabled
+
+- The same fixed graph nodes, cue terms, proximal updates, rounds and late-fusion projection remain.
+- Every relation-edge weight is set exactly to zero before the run and remains zero.
+- Relation predictor modules remain instantiated so total parameter storage and initialization records are auditable, but zero-weight relation paths legitimately receive no relation-energy gradient.
+- Cue-driven graph state may still pass through `P_rel`; thus C is not equivalent to B.
+
+This arm isolates the registered relation-energy contribution within the existing graph. It does not prove that any difference is uniquely caused by a biological relational mechanism.
+
+### 4.4 Diagnostic D — memorization, not a fourth model arm
+
+`memorization` is an evaluation category applied to A, B and C on exact training episode signatures. There is no separate D model, optimizer or architecture. Reporting it as a fourth model is prohibited.
+
+### 4.5 Capacity and fairness accounting
+
+The following shall be reported for each arm:
+
+- total parameters;
+- parameters with `requires_grad=True`;
+- parameters included in optimizer groups;
+- parameters with a non-zero gradient at least once;
+- MREH relation-predictor parameters with structurally zero gradients in C;
+- learned `P_rel` parameters disabled in B;
+- forward calls, optimizer steps, tokens, wall-clock time and logical KIA access bytes.
+
+Identical parameter count is not identical active capacity. A capacity-matched replacement for disabled graph computation would introduce a new mechanism and is outside this contract. The A/B/C conclusions must therefore be phrased as ablations of the implemented reference, not a universal capacity-controlled proof.
+
+This asymmetry is accepted for the scoped question because A, B and C are intervention arms on one implemented reference, not capacity-matched competing architectures. A positive result may support only the statement that enabling the complete registered MREH path improved the registered outcomes relative to its two ablations under paired initialization, data and update budgets. It may not be described as a per-parameter advantage, an efficiency advantage, or proof that relation computation rather than additional active capacity is uniquely causal.
+
+## 5. Synthetic causal relational task
+
+### 5.1 Task principle
+
+Every episode creates fresh symbolic bindings. The answer is recoverable from facts placed in completed earlier routing blocks. A query appears in a later block. The target is the token immediately after `ANSWER`; it must not be available to the model as a current or future read when its logit is produced.
+
+Two query families are used:
+
+- **Direct binding:** from a prior fact `s --r1--> m`, predict `m`.
+- **Two-hop composition:** from prior facts `s --r1--> m` and `m --r2--> t`, predict `t`.
+
+The relation labels describe episode-local edges. Entity assignments are resampled and overlap checks prevent an exact episode mapping from crossing forbidden splits. This prevents a fixed global key/value table from solving the primary domains, while leaving parametric sequence heuristics possible and measurable through the controls.
+
+### 5.2 Vocabulary and tokenization
+
+The planned generator uses integer tokens only and no external tokenizer:
+
+| IDs | Class | Members |
+|---:|---|---|
+| `0..9` | structural | `BOS`, `FACT`, `QUERY1`, `QUERY2`, `ANSWER`, `SEP`, `EOS`, `FILL0`, `FILL1`, `FILL2` |
+| `10..17` | relation labels | `R0..R7` |
+| `18..65` | entity labels | `E0..E47` |
+
+`vocab_size = 66`. Token meanings and IDs are immutable after dataset manifests are hashed. No natural-language preprocessing, subword model or hidden prompt text is permitted.
+
+`BOS` and `SEP` are reserved structural IDs but are not emitted by contract version `0.1`; retaining their IDs avoids an unnecessary vocabulary renumbering before implementation. `FILL0` and `FILL1` identify the two balanced source-layout templates only after the scored target, and `FILL2` is reserved.
+
+### 5.3 Absolute sequence layout and causal clock
+
+`B_route = 8` and every episode is exactly 24 tokens, forming three absolute routing blocks:
+
+A fact record has exactly four tokens:
+
+```text
+[FACT, subject_entity, relation, object_entity]
+```
+
+There is no partial-fact form. The earlier draft sequence ending in `[FACT, d2, rd2]` was malformed because it omitted the object; it is superseded by the complete layouts below.
+
+Two and only two source-layout templates are allowed. Let
+
+```text
+C1 = [FACT, s,  r1,  m]
+C2 = [FACT, m,  r2,  t]
+D0 = [FACT, d0, rd0, d1]
+D1 = [FACT, d2, rd2, d3].
+```
+
+Template `T0` uses `[C1, D0]` in source block 0 and `[C2, D1]` in source block 1. Template `T1` reverses both block and within-block roles: `[D1, C2]` in source block 0 and `[D0, C1]` in source block 1. Thus every emitted fact is complete, each episode has exactly two chain facts and two distractor facts, and each chain fact appears equally often in each source block and fact slot.
+
+```text
+T0, positions  0.. 7, source block 0:
+  [FACT, s,  r1,  m,  FACT, d0, rd0, d1]
+
+T0, positions  8..15, source block 1:
+  [FACT, m,  r2,  t,  FACT, d2, rd2, d3]
+
+positions 16..23, two-hop query block:
+  [QUERY2, s, r1, r2, ANSWER, t, EOS, FILL(template_id)]
+```
+
+`T1` changes only the two source blocks as defined above; its query block is identical for the same query family.
+
+For a direct query, positions `16..23` are:
+
+```text
+[QUERY1, s, r1, FILL0, ANSWER, m, EOS, FILL(template_id)]
+```
+
+For both query families and every split, `ANSWER` is at absolute position 20 and the scored target is at absolute position 21. The scored answer logit is therefore always the output at position 20 and predicts position 21. The direct-query `FILL0` at position 19 is a fixed structural placeholder and carries no episode information. The teacher-forced target token itself may enter computation only at its own position and later. It must not influence its preceding answer logit, route query, KIA snapshot, graph cue, delta read/write, scan state or loss input.
+
+At the start of each routing block, the KIA snapshot contains only atomically published exact records from completed earlier blocks. Source block 0 is published after position 7; source block 1 after position 15. The current query block is not published until after position 23 and is invisible to every read inside that block. Publication uses the final causal D=2 representation, as frozen by the integration contract.
+
+The ordinary next-token cross-entropy remains the training objective over all 23 next-token transitions. The preregistered primary metric uses only the answer transition. No auxiliary relation loss, graph supervision, contrastive objective or answer-only training loss may be added.
+
+### 5.4 Templates and shortcut controls
+
+The generator shall provide balanced, manifest-listed templates that vary:
+
+- which completed source block contains the first versus second chain fact;
+- distractor entity/relation identities;
+- distractor fact position;
+- direct versus composition query family where allowed by the split;
+- the final filler token used to encode a template ID that is statistically independent of the answer.
+
+Controls are mandatory:
+
+- target entity frequency is uniform within each evaluation domain up to one count;
+- relation labels and allowed ordered relation pairs are frequency-balanced;
+- answer position 20, target position 21, sequence length and block boundaries are identical across query families, domains and arms;
+- source fact order is balanced and shared across paired arms;
+- every episode has exactly two complete distractor facts and the same structural-token counts for its query family; marginal token counts are matched across splits where feasible and deviations are reported;
+- a template-only and position/frequency baseline must be evaluated from dataset fields without training a new neural architecture;
+- mutual-information audits must check target association with template ID, source order, absolute position, distractor relation and episode index;
+- exact target/entity mappings and canonical episode signatures must be disjoint where the split requires it.
+
+The balance requirements above apply to `train`, `seen_composition`, `unseen_binding` and `heldout_composition`. The `memorization` diagnostic is an intentional exact subset of `train` and is exempt from target-, relation-pair- and template-balance gates. It is selected deterministically by partitioning `train` into direct and two-hop families, sorting each family by its canonical episode SHA-256 bytes ascending, and taking the first 256 from each. Its realized target, relation and template counts must be reported, but they are not scientific endpoints and cannot invalidate an otherwise valid balanced training manifest.
+
+For each primary domain, a deterministic five-fold out-of-fold categorical conditional-mode audit shall be run on the following seven registered feature sets: `template_id`; `query_family`; chain-fact block order; within-block chain-fact slot pattern; ordered distractor-relation pair `(rd0, rd2)`; `floor(episode_id / 64)`; and the joint tuple of the preceding six. Integer episode IDs are assigned before any entities, relations or targets are sampled. Fold assignment is `uint64_be(first_8_bytes(SHA256(UTF8("audit-fold/" + split + "/" + decimal_episode_id)))) mod 5`; it therefore excludes the answer and every semantic field. For each held-out fold, every seen feature value predicts its most frequent training-fold target, ties use the lowest entity ID, and unseen values use the training-fold global mode with the same tie rule.
+
+Each primary domain has 512 answers over 48 nearly balanced entity classes. The binding threshold is chance `1/48` plus two percentage points: at most 20 correct predictions out of 512 (`3.90625%`); 21 correct (`4.1015625%`) fails. The maximum observed out-of-fold correct count across the seven feature sets must be at most 20.
+
+Using NumPy `Generator(PCG64(20261102 + domain_index))`, where `unseen_binding=0` and `heldout_composition=1`, the audit shall also apply 10,000 target-label permutations to each fixed feature set and repeat the complete five-fold predictor. The 95th percentile of permuted correct counts uses `method="higher"` and must be at most 20. For each feature set, plug-in empirical mutual information with natural logarithms is tested with the same permutations using the plus-one p-value `(1 + count(MI_perm >= MI_observed)) / 10001`. Holm adjustment covers all 14 tests (seven feature sets times two domains), with deterministic order by domain then the order above; every adjusted p-value must be at least `0.05`.
+
+Absolute answer/target positions and structural-token counts are asserted separately because they are constant rather than predictive features. Any failure invalidates the manifest and stops outcome-bearing execution. The two-percentage-point margin is an operational anti-shortcut tolerance, not an NPSA mathematical constant or evidence of model quality.
+
+## 6. Split and provenance contract
+
+### 6.1 Split semantics
+
+- `train`: direct queries and two-hop queries using only registered training ordered relation pairs.
+- `memorization`: exact canonical training episodes; diagnostic only.
+- `seen_composition`: new entity bindings and new canonical episodes using ordered relation pairs allowed in training.
+- `unseen_binding`: exactly 256 new canonical direct episodes and 256 new canonical two-hop episodes, with no source triple or answer binding duplicated from training; composition pairs are training-allowed. Its primary accuracy is the number correct across all 512 episodes divided by 512, so the two query families have equal aggregate weight. Family-specific accuracies are secondary diagnostics.
+- `heldout_composition`: new bindings using ordered relation pairs excluded from all training composition queries. Each constituent relation label must occur in training, including in other compositions and direct facts.
+
+The ordered-pair partition shall be generated once from the manifest seed, checked for balanced appearances of each individual relation, and then frozen. Reversing a pair produces a different pair.
+
+### 6.2 Fixed topology limitation
+
+The implemented MREH graph has constructor-fixed nodes and edges. Changing node/edge topology at evaluation would be an architecture/configuration change and would confound this experiment. Therefore `heldout_composition` tests a held-out symbolic relation composition on the same fixed computational graph; it does **not** test unseen graph topology. Any report using “held-out structure” must expand it to “held-out relational composition under fixed graph topology.”
+
+Whether a later architecture can represent and test truly unseen graph topology is an open research question outside G0 and requires a separate contract.
+
+### 6.3 Semantic overlap keys
+
+Semantic overlap checks shall use the following normalized integer tuples, independently of provenance hashes:
+
+- `fact_triple_key = (subject_entity_id, relation_id, object_entity_id)`; direction is significant;
+- `direct_answer_binding_key = ("direct", s, r1, m)`;
+- `composition_answer_binding_key = ("composition", s, r1, r2, t)`;
+- `canonical_episode_signature = (query_family, s, ordered_query_relations, answer_entity, sorted(source_fact_triple_keys))`, where the fact-triple keys include chain and distractor facts and are lexicographically sorted so source-block or within-block ordering cannot disguise a semantic duplicate.
+
+The keys exclude split name, dataset/run seed, episode ID, block ID, template ID, source position and every hash/provenance field. They are serialized as compact UTF-8 JSON arrays of decimal integers plus the literal query-family string.
+
+The required overlap matrix is:
+
+- `memorization` is an intentional exact subset of `train` and must match its selected training signatures and labels;
+- `seen_composition`, `unseen_binding` and `heldout_composition` are each disjoint from `train` and from one another on canonical episode signatures, answer-binding keys and fact-triple keys;
+- provenance hashes are used to verify immutable bytes and origin, never as a substitute for semantic disjointness.
+
+### 6.4 Identifiers and hashes
+
+Every generated item shall include:
+
+- `generator_version` and source commit;
+- `split`, `dataset_seed`, paired run seed and `episode_id`;
+- `template_id`, query family and ordered relation pair;
+- canonical source triples and canonical episode signature;
+- absolute token IDs and answer position;
+- source block IDs compatible with KIA session/chunk records;
+- SHA-256 of the canonical token serialization and metadata;
+- split-manifest SHA-256 and full-dataset manifest SHA-256.
+
+Canonical hashing shall specify UTF-8, sorted JSON keys, no insignificant whitespace and decimal integer arrays. The implementation must test that regenerating with the same version and seed reproduces every hash, and that no prohibited signature or binding crosses splits.
+
+Planned sizes are fixed in the experiment card. No item may be regenerated selectively after outcomes are observed.
+
+## 7. Model and optimization invariants
+
+- D=2 stage order, dendritic operator, read-before-write delta memory, full 2x2 scan and KIA causal clock remain frozen.
+- Each optimizer step starts from a fresh session-local KIA store, zero fast memories and zero scan states; no state crosses episodes or optimizer steps.
+- One optimizer step processes a complete 24-token episode batch. Parameters and encoder version are fixed during every episode.
+- Publication occurs only after a complete absolute routing block; exact records and encoder versions must validate.
+- MREH initializes from the final causal D=2 hidden state and uses the existing fixed finite-round synchronous reference.
+- MREH has no hidden feedback into routing, keys, delta writes, scans or KIA metadata.
+- Top-K selection remains discrete. Gradients through selected scores are allowed only as already defined by v1.4.1; no global differentiability claim is permitted.
+- Initialization, batch order, data, optimizer budget and evaluation calls are paired by seed across arms.
+- Arm construction must start from one stored initialization state per seed. Only the registered `P_rel=0` or edge-weight-zero transformation may differ.
+- No hyperparameter may be tuned from primary evaluation results. Any change requires a new versioned preregistration and new untouched evaluation manifests.
+
+### 7.1 Fixed-graph representational decision
+
+The fixed `root, part_a, part_b` MREH graph is accepted for this scoped ablation because the experiment does not assign symbolic entities to graph nodes or relation-token identities to particular MREH edges. The token facts define a causal behavioral task; the fixed graph remains the implemented latent relation-computation module. A/B/C therefore test whether enabling its complete relation-energy and late-fusion path improves that task relative to registered interventions.
+
+This alignment supports only a mechanism-contribution claim within the existing fixed graph. It does not test whether the graph explicitly represents the symbolic triples, whether its nodes recover human-interpretable entities, or whether NPSA generalizes to unseen graph topology. Those claims remain outside scope and require architecture changes and a separate contract.
+
+### 7.2 CPU float64 execution preflight
+
+CPU float64 feasibility is an operational execution gate, not a scientific hypothesis and not a reason to change an observed result. After separately authorized experiment-support implementation, but before any outcome-bearing manifest is generated, the exact final runner shall be timed with non-outcome-bearing shape-only dummy token tensors at batch 8 and length 24, one CPU thread, float64 and the registered A/B/C configurations.
+
+For each arm, run five untimed warm-up update steps and 20 timed forward/backward/update steps. Also time two complete dummy evaluation passes for each of the four 512-episode evaluation shapes and use their median. Let `u_a` be the median timed update seconds and `e_a,d` the median full-domain evaluation seconds. The conservative serial projection is
+
+```text
+projected_seconds = 1.25 * 10 * sum_over_arms(
+    600 * u_a + 7 * sum_over_four_domains(e_a,d)
+).
+```
+
+The factor `10` is the registered seed count, `7` is initialization plus six evaluation checkpoints, and `1.25` is fixed overhead. Preflight passes only if projected time is at most 259,200 seconds (72 hours), peak process RSS is at most 16 GiB, and projected result artifacts are at most 20 GiB. The thresholds are project-operational ceilings, not scientific acceptance criteria. Failure keeps outcome-bearing execution at NO-GO; it requires a revised, independently reviewed card and cannot be repaired by inspecting labels, shortening a live run, GPU optimization or changing mathematics.
+
+## 8. Statistical analysis contract
+
+### 8.1 Experimental unit and seed staging
+
+The paired model/data seed bundle is the inferential unit. Episode-level predictions within a seed are not independent replicates for the mechanism claim.
+
+Ten seed bundles are preregistered:
+
+```text
+101, 211, 307, 401, 503, 601, 701, 809, 907, 1009
+```
+
+The first five form an implementation and variance stage. Five seeds alone are not considered adequate for a positive mechanism claim: small-sample confidence bounds are unstable and one run can dominate the mean. If no correctness stop condition is triggered, the remaining five must be run without changing the contract, giving ten paired seeds for confirmatory classification. The first-stage outcomes must remain visible and cannot be discarded.
+
+### 8.2 Primary estimands and inference
+
+For each of the four registered contrasts (A–B and A–C in each primary domain), report:
+
+- every paired seed accuracy and paired difference;
+- mean, median and standard deviation of paired differences;
+- a two-sided 95% paired percentile-bootstrap confidence interval with 10,000 resamples using the registered analysis seed;
+- an exact two-sided paired sign-flip randomization p-value over seed differences;
+- Holm correction across the four primary p-values at family-wise `alpha = 0.05`.
+
+The procedures are fixed as follows:
+
+1. Convert each seed/domain/arm accuracy to its integer number correct out of 512. A paired difference is the A count minus the control count.
+2. For the bootstrap, initialize NumPy `Generator(PCG64(314159))` once and generate a `(10000, 10)` matrix of seed indices uniformly with replacement from `0..9`, in the fixed contrast order A–B/unseen, A–C/unseen, A–B/held-out, A–C/held-out. Compute the mean proportional paired difference for each row. The interval is the 2.5th and 97.5th percentiles using NumPy's `method="linear"`. This is a percentile interval; no basic, studentized or BCa transformation is used.
+3. For the exact sign-flip test, use the integer paired count differences and the absolute sum as the statistic (equivalent to the absolute mean because all domains contain 512 episodes). Enumerate all `2^10` sign assignments. The two-sided p-value is the number of assignments whose absolute signed sum is greater than or equal to the observed absolute sum, divided by `2^10`. Equality is included; zero differences retain both sign assignments. No randomization or floating tolerance is used.
+4. For Holm adjustment, sort the four raw p-values ascending, breaking exact ties by the fixed contrast order above. Set each ordered adjusted p-value to the running maximum of `(4-rank+1) * p`, capped at one, and map it back to its contrast. The registered test uses strict `adjusted p < 0.05`.
+
+The bootstrap interval describes uncertainty but the exact sign-flip test supplies the registered small-sample p-value. Episode-level bootstrap intervals may be reported only as secondary measurement precision and must not replace seed-level inference.
+
+### 8.3 Positive evidence rule
+
+Evidence supporting the registered MREH benefit requires **all four** contrasts to satisfy:
+
+1. mean paired accuracy difference `>= 0.10`;
+2. two-sided 95% paired seed-bootstrap interval lower bound `> 0`;
+3. Holm-adjusted exact sign-flip `p < 0.05`;
+4. the correctness and interpretability gates in Section 9 pass.
+
+This is deliberately stringent and conjunctive. A benefit on memorization or only one control does not satisfy it.
+
+### 8.4 Outcome classifications
+
+- **Correctness pass:** all implementation, causality, provenance and budget checks pass. This says the experiment is validly executed, not that the mechanism helps.
+- **Evidence supporting the preregistered benefit:** the positive evidence rule passes.
+- **Inconclusive:** correctness passes but the conjunctive positive-evidence rule does not pass, including a large positive point estimate or interval accompanied by a non-significant adjusted test, or the interpretability/convergence gate fails. Per-contrast evidence-against or harm labels below are reported in addition to this overall mechanism classification; they do not leave the overall result unclassified.
+- **Evidence against a 10-point benefit for a contrast:** that contrast's two-sided 95% interval upper bound is below `0.10`.
+- **Evidence of harm for a contrast:** its mean paired accuracy difference is below zero, its two-sided 95% paired percentile-bootstrap interval upper bound is below zero, and its Holm-adjusted exact two-sided sign-flip p-value is strictly below `0.05`.
+
+Failure to support H1/H2 is not automatically evidence that MREH can never help. Conclusions are limited to this implementation, task family, budget and registered graph.
+
+## 9. Correctness and interpretability gates
+
+Before scientific classification, all of the following must pass:
+
+- the complete repository test suite on the experiment commit;
+- new dataset determinism, split-disjointness, hash and template-balance tests;
+- new end-to-end prefix-invariance tests at the answer logit;
+- KIA current-block invisibility and exact-record validation for generated episodes;
+- arm tests proving A, B and C differ only by the registered transformations;
+- B tests proving graph output cannot influence logits;
+- C tests proving relation energy and relation gradients are zero while legitimate cue paths remain;
+- ordinary and chunkwise integrated references agree within registered tolerances;
+- no non-finite model state, loss, gradient or parameter;
+- all arms complete the same fixed steps, batches and evaluations;
+- every manifest and result artifact hash matches its preregistered identity;
+- no item or label from `seen_composition`, `unseen_binding` or `heldout_composition` is used for training, early stopping, model selection or tuning. The explicitly registered `memorization` diagnostic is exempt because it is an exact training subset; it may be evaluated only for the prespecified fit diagnostic and may not select a checkpoint or alter the run.
+
+Interpretation additionally requires, separately for every one of the ten paired seeds, every arm to reach at least `0.90` memorization accuracy and the within-seed maximum pairwise arm difference to be no greater than `0.05`. These thresholds are not correctness conditions and do not stop Stage 2. If this interpretability gate fails while correctness passes, the mechanism outcome is `inconclusive due to unequal/insufficient fit`; training may not be extended post hoc.
+
+## 10. Stop conditions
+
+Execution must stop, preserve artifacts and report a failed correctness gate if any of the following occurs:
+
+- future-token leakage or prefix-invariance failure;
+- query-block publication before the block is complete;
+- corrupt/missing exact records, mixed store versions or stale encoder metadata;
+- split overlap, duplicate forbidden signatures or a manifest/hash mismatch;
+- a structural shortcut exceeds the registered dataset audit tolerance;
+- any frozen equation or model order differs from the reviewed implementation;
+- an arm mutation changes anything beyond its registered ablation;
+- a parameter update occurs inside an episode/session;
+- a non-finite value occurs;
+- a required test fails;
+- a seed/arm is omitted, rerun selectively or replaced after outcomes are visible;
+- the fixed compute budget is exceeded or early stopping is used.
+
+A stopped run is not silently repaired. The cause and partial results must be reported, and any correction requires a new contract version, new untouched manifests and renewed authorization.
+
+## 11. Required future implementation artifacts
+
+Future implementation is not authorized by this draft. If separately authorized after independent review, it must add only experiment-support code and shall provide:
+
+1. a versioned deterministic generator with canonical serialization;
+2. committed manifest summaries and externally reproducible hash files, without committing large transient tensors;
+3. A/B/C arm constructors and invariant tests;
+4. a runner that records commit, dirty state, Python/PyTorch versions, device, dtype, seeds, parameter accounting, budgets and failures;
+5. a causal trace audit for at least one episode per template and split;
+6. a paired analysis script implementing exactly Section 8;
+7. machine-readable per-episode predictions and per-seed summaries;
+8. a timestamped result report that keeps planned fields separate from actual values;
+9. an explicit statement that G1 and performance optimization remain unauthorized.
+
+No new energy, loss, selector, graph topology, persistent store tier, training algorithm, GPU optimization or architectural feedback path may be added under this contract.
+
+## 12. Reviewed decisions and residual limitations
+
+1. **Fixed-graph alignment — accepted with a narrow claim boundary:** Section 7.1 defines the experiment as an ablation of the implemented latent relation path, not a symbolic-node or topology-generalization test.
+2. **Metadata shortcut threshold — resolved:** Section 5.4 freezes the predictor, folds, integer threshold, permutation procedure, mutual-information test and multiplicity correction. A failing manifest cannot be used.
+3. **CPU float64 feasibility — resolved as a pre-execution operational gate:** Section 7.2 freezes a label-free preflight and resource ceilings. Feasibility is not claimed before that preflight actually passes.
+4. **Active-capacity asymmetry — accepted and claim-limiting:** the experiment remains an intervention study on the implemented reference. It cannot support capacity-normalized, efficiency or unique-causation claims.
+5. **Ten-seed precision — accepted:** ten paired seeds may still yield broad intervals. The contract reports interval width and permits an `inconclusive` result; it does not add seeds after inspecting effect direction.
+
+## 13. Authorization state
+
+This is a documentation-only draft. It does not authorize dataset generation, experiment code, model training, evaluation, G1 work or performance optimization.
+
+**Current recommendation: GO for a future, separately authorized implementation of only the generator, invariant tests, arm constructors, runner, label-free feasibility preflight and locked analysis described here. This document does not itself authorize that work. Outcome-bearing manifest generation, training and evaluation remain NO-GO until the implementation is independently reviewed, the Section 7.2 preflight passes, every Section 5.4 manifest audit passes and a separate execution GO is recorded.**
