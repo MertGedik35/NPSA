@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 import torch
 from torch import nn
@@ -12,6 +14,21 @@ from npsa.model import IntegratedConfig, IntegratedNPSA
 from npsa.mreh import DenseMREHGraph, DenseMREHReference, EdgeSpec, NodeSpec
 
 from mreh_isolation_helpers import sealed_episode
+
+
+class _QueryLeakingModel(nn.Module):
+    """Test double that leaks token 16 into the second source-block logits."""
+
+    def __init__(self, reference: IntegratedNPSA) -> None:
+        super().__init__()
+        self.reference = reference
+        self.config = reference.config
+
+    def forward(self, token_ids, **kwargs):
+        output = self.reference(token_ids, **kwargs)
+        logits = output.logits.clone()
+        logits[:, 8, 0] += token_ids[:, 16].to(logits.dtype)
+        return replace(output, logits=logits)
 
 
 def _model(*, block_size: int = 8) -> IntegratedNPSA:
@@ -77,3 +94,9 @@ def test_causal_audit_rejects_wrong_shape_and_block_contract() -> None:
         audit_integrated_causality(_model(), tokens[:, :-1])
     with pytest.raises(DatasetValidationError, match="block size 8"):
         audit_integrated_causality(_model(block_size=4), tokens)
+
+
+def test_query_block_leak_into_second_source_block_is_rejected() -> None:
+    tokens = torch.tensor([sealed_episode().token_ids], dtype=torch.int64)
+    with pytest.raises(DatasetValidationError, match="future mutation changed fused logits"):
+        audit_integrated_causality(_QueryLeakingModel(_model()), tokens)

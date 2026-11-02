@@ -98,6 +98,13 @@ def audit_integrated_causality(
             encoder_version=encoder_version,
             session_ids=("wp2-future-block-mutation",),
         )
+        query_block_mutation = model(
+            _mutate_suffix(
+                token_ids, 2 * ROUTING_BLOCK_SIZE, model.config.vocab_size
+            ),
+            encoder_version=encoder_version,
+            session_ids=("wp2-query-block-mutation",),
+        )
 
     _assert_output_prefix_equal(
         baseline, target_mutation, stop=ANSWER_POSITION + 1
@@ -105,18 +112,26 @@ def audit_integrated_causality(
     _assert_output_prefix_equal(
         baseline, future_block_mutation, stop=ROUTING_BLOCK_SIZE
     )
+    _assert_output_prefix_equal(
+        baseline, query_block_mutation, stop=2 * ROUTING_BLOCK_SIZE
+    )
 
     baseline_blocks = baseline.session_traces[0].blocks
     target_blocks = target_mutation.session_traces[0].blocks
-    if len(baseline_blocks) != 3 or len(target_blocks) != 3:
+    query_mutation_blocks = query_block_mutation.session_traces[0].blocks
+    if (
+        len(baseline_blocks) != 3
+        or len(target_blocks) != 3
+        or len(query_mutation_blocks) != 3
+    ):
         raise DatasetValidationError("registered episode must execute as three blocks")
     expected_spans = ((1, 8), (9, 16), (17, 24))
     actual_spans = tuple((block.token_start, block.token_end) for block in baseline_blocks)
     if actual_spans != expected_spans:
         raise DatasetValidationError("absolute routing-block spans are incorrect")
 
-    for chunk_id, (baseline_block, mutated_block) in enumerate(
-        zip(baseline_blocks, target_blocks, strict=True)
+    for chunk_id, (baseline_block, target_block, query_block) in enumerate(
+        zip(baseline_blocks, target_blocks, query_mutation_blocks, strict=True)
     ):
         if baseline_block.chunk_id != chunk_id:
             raise DatasetValidationError("chunk IDs are not append-only")
@@ -140,14 +155,24 @@ def audit_integrated_causality(
                 raise DatasetValidationError("KIA read contains current/future chunks")
         _assert_equal(
             baseline_block.prepared.block_query,
-            mutated_block.prepared.block_query,
+            target_block.prepared.block_query,
             f"block {chunk_id} routing query",
         )
         if not torch.equal(
             baseline_block.prepared.shortlist_ids,
-            mutated_block.prepared.shortlist_ids,
+            target_block.prepared.shortlist_ids,
         ):
             raise DatasetValidationError("future target changed the routing shortlist")
+        _assert_equal(
+            baseline_block.prepared.block_query,
+            query_block.prepared.block_query,
+            f"block {chunk_id} routing query under query-block mutation",
+        )
+        if not torch.equal(
+            baseline_block.prepared.shortlist_ids,
+            query_block.prepared.shortlist_ids,
+        ):
+            raise DatasetValidationError("future query changed the routing shortlist")
 
     answer_block_offset = ANSWER_POSITION - 2 * ROUTING_BLOCK_SIZE
     for stage_index, (left_read, right_read) in enumerate(
