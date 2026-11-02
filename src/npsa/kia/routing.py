@@ -56,6 +56,18 @@ class AccessByteCount:
     def access_bytes(self) -> int:
         return self.index_bytes + self.summary_bytes + self.payload_bytes
 
+    def __add__(self, other: AccessByteCount) -> AccessByteCount:
+        if not isinstance(other, AccessByteCount):
+            return NotImplemented
+        return AccessByteCount(
+            block_index_bytes=self.block_index_bytes + other.block_index_bytes,
+            token_index_bytes=self.token_index_bytes + other.token_index_bytes,
+            record_index_bytes=self.record_index_bytes + other.record_index_bytes,
+            root_summary_bytes=self.root_summary_bytes + other.root_summary_bytes,
+            chunk_summary_bytes=self.chunk_summary_bytes + other.chunk_summary_bytes,
+            payload_bytes=self.payload_bytes + other.payload_bytes,
+        )
+
 
 @dataclass(frozen=True)
 class KIAReadResult:
@@ -71,6 +83,28 @@ class KIAReadResult:
     selected_scores: Tensor
     selected_weights: Tensor
     context_read: Tensor
+    access_bytes: AccessByteCount
+
+
+@dataclass(frozen=True)
+class PreparedKIAAccess:
+    """One validated block-start snapshot, query and StableTopW result.
+
+    The object is immutable and can be consumed by both D=2 stages. Its
+    ``access_bytes`` contains only the logical work shared by the block; each
+    stage read reports its own token/detail work separately.
+    """
+
+    snapshot: StoreSnapshot
+    expected_encoder_version: str
+    policy: RoutingPolicy
+    root_only: bool
+    block_query: Tensor
+    block_scores: Tensor
+    shortlist_ids: Tensor
+    candidate_keys: Tensor
+    candidate_block_scores: Tensor
+    selected_limit: int
     access_bytes: AccessByteCount
 
 
@@ -194,17 +228,51 @@ class KIAReference(nn.Module):
         previous_hidden: Tensor | None = None,
         policy: RoutingPolicy = "kia",
     ) -> KIAReadResult:
-        """Read one routing block without mutating its captured snapshot."""
+        """Read one block through the reusable shared-block interface."""
+
+        prepared = self.prepare_block(
+            snapshot,
+            expected_encoder_version=expected_encoder_version,
+            width=width,
+            k=k,
+            previous_hidden=previous_hidden,
+            policy=policy,
+        )
+        stage_read = self.read_prepared(
+            prepared,
+            token_hidden,
+            execution_chunk_size=execution_chunk_size,
+        )
+        return KIAReadResult(
+            snapshot_version=stage_read.snapshot_version,
+            block_query=stage_read.block_query,
+            block_scores=stage_read.block_scores,
+            shortlist_ids=stage_read.shortlist_ids,
+            route_query=stage_read.route_query,
+            candidate_scores=stage_read.candidate_scores,
+            selected_chunk_ids=stage_read.selected_chunk_ids,
+            selected_scores=stage_read.selected_scores,
+            selected_weights=stage_read.selected_weights,
+            context_read=stage_read.context_read,
+            access_bytes=prepared.access_bytes + stage_read.access_bytes,
+        )
+
+    def prepare_block(
+        self,
+        snapshot: StoreSnapshot,
+        *,
+        expected_encoder_version: str,
+        width: int,
+        k: int,
+        previous_hidden: Tensor | None = None,
+        policy: RoutingPolicy = "kia",
+    ) -> PreparedKIAAccess:
+        """Validate and prepare the single block query/StableTopW operation."""
 
         if width < 0 or k < 0:
             raise ValueError("width and k must be nonnegative")
-        if execution_chunk_size <= 0:
-            raise ValueError("execution_chunk_size must be positive")
         if policy not in ("kia", "flat", "full"):
             raise ValueError(f"unknown routing policy {policy!r}")
-        self._validate_hidden(token_hidden)
-        if token_hidden.ndim != 2 or token_hidden.shape[0] < 1:
-            raise ValueError("token_hidden must have shape [block_tokens, model_dim]")
         snapshot.validate_coherence()
         root = snapshot.root
         if root.encoder_version != expected_encoder_version:
@@ -215,22 +283,85 @@ class KIAReference(nn.Module):
             raise ValueError("store summary dimension does not match the KIA module")
 
         block_query = self.make_block_query(previous_hidden, root.root_summary)
-        token_count = token_hidden.shape[0]
-        n = root.chunk_count
         root_meta = 16 + _text_nbytes(root.session_id) + _text_nbytes(root.encoder_version)
-        root_summary_bytes = (token_count + 1) * tensor_nbytes(root.root_summary)
+        root_only = k == 0 and policy != "full"
+        if root_only:
+            block_scores = root.store_key.new_empty(0)
+            candidate_ids = torch.empty(
+                0, dtype=torch.int64, device=root.chunk_ids.device
+            )
+            candidate_keys = root.store_key.new_empty(0, self.route_dim)
+            candidate_block_scores = root.store_key.new_empty(0)
+            selected_limit = 0
+            block_index_bytes = root_meta
+        else:
+            scale = math.sqrt(self.route_dim)
+            block_scores = (root.store_key @ block_query) / scale
+            inspected = width if policy == "kia" else root.chunk_count
+            candidate_rows = stable_topk(block_scores, root.chunk_ids, inspected)
+            candidate_ids = root.chunk_ids[candidate_rows]
+            candidate_keys = root.store_key[candidate_rows]
+            candidate_block_scores = block_scores[candidate_rows]
+            selected_limit = (
+                root.chunk_count
+                if policy == "full"
+                else min(k, candidate_ids.numel())
+            )
+            block_index_bytes = (
+                root_meta + tensor_nbytes(root.store_key) + tensor_nbytes(root.chunk_ids)
+            )
+        return PreparedKIAAccess(
+            snapshot=snapshot,
+            expected_encoder_version=expected_encoder_version,
+            policy=policy,
+            root_only=root_only,
+            block_query=block_query,
+            block_scores=block_scores,
+            shortlist_ids=candidate_ids,
+            candidate_keys=candidate_keys,
+            candidate_block_scores=candidate_block_scores,
+            selected_limit=selected_limit,
+            access_bytes=AccessByteCount(
+                block_index_bytes=block_index_bytes,
+                root_summary_bytes=tensor_nbytes(root.root_summary),
+            ),
+        )
 
-        # K=0 is the frozen root-only ablation: no detail key or payload is opened.
-        if k == 0 and policy != "full":
-            route_query = self.make_route_query(token_hidden)
-            context = self.root_context(route_query, root.root_summary.expand(token_count, -1))
-            empty_ids = torch.empty(token_count, 0, dtype=torch.int64, device=token_hidden.device)
+    def read_prepared(
+        self,
+        prepared: PreparedKIAAccess,
+        token_hidden: Tensor,
+        *,
+        execution_chunk_size: int,
+    ) -> KIAReadResult:
+        """Perform one stage's token Top-K/read from shared prepared access."""
+
+        if execution_chunk_size <= 0:
+            raise ValueError("execution_chunk_size must be positive")
+        self._validate_hidden(token_hidden)
+        if token_hidden.ndim != 2 or token_hidden.shape[0] < 1:
+            raise ValueError("token_hidden must have shape [block_tokens, model_dim]")
+        snapshot = prepared.snapshot
+        snapshot.validate_coherence()
+        root = snapshot.root
+        if root.encoder_version != prepared.expected_encoder_version:
+            raise StoreVersionError("stale encoder metadata")
+
+        token_count = token_hidden.shape[0]
+        route_query = self.make_route_query(token_hidden)
+        if prepared.root_only:
+            context = self.root_context(
+                route_query, root.root_summary.expand(token_count, -1)
+            )
+            empty_ids = torch.empty(
+                token_count, 0, dtype=torch.int64, device=token_hidden.device
+            )
             empty_scores = token_hidden.new_empty(token_count, 0)
             return KIAReadResult(
                 snapshot_version=root.store_version,
-                block_query=block_query,
-                block_scores=token_hidden.new_empty(0),
-                shortlist_ids=torch.empty(0, dtype=torch.int64, device=token_hidden.device),
+                block_query=prepared.block_query,
+                block_scores=prepared.block_scores,
+                shortlist_ids=prepared.shortlist_ids,
                 route_query=route_query,
                 candidate_scores=empty_scores,
                 selected_chunk_ids=empty_ids,
@@ -238,24 +369,11 @@ class KIAReference(nn.Module):
                 selected_weights=empty_scores,
                 context_read=context,
                 access_bytes=AccessByteCount(
-                    block_index_bytes=root_meta,
-                    root_summary_bytes=root_summary_bytes,
+                    root_summary_bytes=token_count * tensor_nbytes(root.root_summary)
                 ),
             )
-        scale = math.sqrt(self.route_dim)
-        block_scores = (root.store_key @ block_query) / scale
-        if policy == "kia":
-            candidate_rows = stable_topk(block_scores, root.chunk_ids, width)
-        else:
-            # Flat/full policies inspect every record, but retain the same
-            # deterministic score/id ordering as StableTopW with W=N. This
-            # makes the degenerate reference comparison tensor-for-tensor.
-            candidate_rows = stable_topk(block_scores, root.chunk_ids, n)
-        candidate_ids = root.chunk_ids[candidate_rows]
-        candidate_keys = root.store_key[candidate_rows]
-        candidate_block_scores = block_scores[candidate_rows]
 
-        route_parts: list[Tensor] = []
+        scale = math.sqrt(self.route_dim)
         score_parts: list[Tensor] = []
         selected_ids: list[Tensor] = []
         selected_scores: list[Tensor] = []
@@ -265,16 +383,17 @@ class KIAReference(nn.Module):
         chunk_summary_bytes = 0
         payload_bytes = 0
 
-        selected_limit = n if policy == "full" else min(k, candidate_ids.numel())
         for start in range(0, token_count, execution_chunk_size):
             stop = min(start + execution_chunk_size, token_count)
-            route_chunk = self.make_route_query(token_hidden[start:stop])
-            route_parts.append(route_chunk)
-            for query in route_chunk:
-                final_scores = (candidate_keys @ query) / scale + candidate_block_scores
+            for query in route_query[start:stop]:
+                final_scores = (
+                    prepared.candidate_keys @ query
+                ) / scale + prepared.candidate_block_scores
                 score_parts.append(final_scores)
-                chosen_local = stable_topk(final_scores, candidate_ids, selected_limit)
-                ids = candidate_ids[chosen_local]
+                chosen_local = stable_topk(
+                    final_scores, prepared.shortlist_ids, prepared.selected_limit
+                )
+                ids = prepared.shortlist_ids[chosen_local]
                 scores = final_scores[chosen_local]
                 weights = torch.softmax(scores, dim=-1) if scores.numel() else scores
                 root_value = self.root_context(query, root.root_summary)
@@ -284,7 +403,7 @@ class KIAReference(nn.Module):
                         record = snapshot.get_record(
                             chunk_id,
                             expected_store_version=root.store_version,
-                            expected_encoder_version=expected_encoder_version,
+                            expected_encoder_version=prepared.expected_encoder_version,
                         )
                         sizes: RecordByteBreakdown = record.byte_breakdown()
                         record_index_bytes += sizes.index_bytes
@@ -303,7 +422,6 @@ class KIAReference(nn.Module):
                 selected_weights.append(weights)
                 contexts.append(context)
 
-        route_query = torch.cat(route_parts, dim=0)
         candidate_scores = (
             torch.stack(score_parts)
             if score_parts
@@ -324,18 +442,15 @@ class KIAReference(nn.Module):
             if selected_weights
             else token_hidden.new_empty(token_count, 0)
         )
-
-        block_index_bytes = (
-            root_meta + tensor_nbytes(root.store_key) + tensor_nbytes(root.chunk_ids)
-        )
         token_index_bytes = token_count * (
-            tensor_nbytes(candidate_keys) + tensor_nbytes(candidate_ids)
+            tensor_nbytes(prepared.candidate_keys)
+            + tensor_nbytes(prepared.shortlist_ids)
         )
         return KIAReadResult(
             snapshot_version=root.store_version,
-            block_query=block_query,
-            block_scores=block_scores,
-            shortlist_ids=candidate_ids,
+            block_query=prepared.block_query,
+            block_scores=prepared.block_scores,
+            shortlist_ids=prepared.shortlist_ids,
             route_query=route_query,
             candidate_scores=candidate_scores,
             selected_chunk_ids=selected_id_tensor,
@@ -343,10 +458,9 @@ class KIAReference(nn.Module):
             selected_weights=selected_weight_tensor,
             context_read=torch.stack(contexts),
             access_bytes=AccessByteCount(
-                block_index_bytes=block_index_bytes,
                 token_index_bytes=token_index_bytes,
                 record_index_bytes=record_index_bytes,
-                root_summary_bytes=root_summary_bytes,
+                root_summary_bytes=token_count * tensor_nbytes(root.root_summary),
                 chunk_summary_bytes=chunk_summary_bytes,
                 payload_bytes=payload_bytes,
             ),

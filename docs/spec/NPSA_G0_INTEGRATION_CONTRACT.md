@@ -1,10 +1,10 @@
 # NPSA G0 Integration Contract — v1.4.1 / MREH v0.3.1
 
 **Document ID:** `NPSA-G0-INT-001`<br>
-**Version:** `0.1 — proposed freeze candidate`<br>
+**Version:** `0.2 — scoped frozen reference contract`<br>
 **Date:** 2026-11-01<br>
 **Target milestone:** G0-KIA → G0-MREH → G0-Integrated → first small trainability experiment<br>
-**Status:** Proposed implementation contract; **not** a record of implemented code or passing tests.
+**Status:** Scoped frozen contract for the first G0-Integrated reference; **not** a claim that this is the final NPSA architecture and **not** a record of implemented code or passing tests.
 
 ## 0. Purpose and precedence
 
@@ -14,7 +14,7 @@ This document closes the **minimum mathematical interfaces** needed to build and
 
 1. `NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex` (and the identical PDF rendering): frozen v1.4 core equations, D-stage stream, state transition, causal delta memory, original G0 obligations.
 2. `NPSA_v1.4.1_ADDENDUM.md`: frozen, more specific **G0-KIA** access, timing, record, routing and version contracts. Its scope is not silently broadened by this file.
-3. **This contract**: proposed, explicitly scoped **integration decisions** that are not already frozen in 1–2. Once reviewed and frozen, it governs only the additional G0-MREH/Integrated reference.
+3. **This contract**: frozen, explicitly scoped **integration decisions** that are not already frozen in 1–2. It governs only the first G0-MREH/Integrated reference.
 4. `../research/NPSA_MREH_v0_3_1.pdf` (and `.tex`): foundational NPSA research mathematics, especially Sections 4, 8–10, 12, 17; the deferred efficiency sections are not first-model requirements.
 
 On conflict with a frozen v1.4/v1.4.1 requirement, **stop** and document the conflict. Do not silently change the frozen scientific specifications or reinterpret previously passing G0-Core tests. The original 75-test result is historical evidence, not evidence that the composite model has passed.
@@ -62,6 +62,60 @@ This file uses the following separate objects. They MUST remain distinct in code
 `d_route`, `d_fast`, `d_value`, `d_model`, `d_context`, `d_state`, node dimensions `d_v`, and cue dimensions `m_v` MAY differ provided every explicit map is shape-correct. In a single dot product, key and query last dimensions MUST match. The fixed node order for `concat` MUST be declared in configuration and in tests.
 
 `L_graph=2` (one coarse and at least one fine node with explicit cross-scale edges) is the **initial integration test configuration**, not an additional stored KIA level. `D`, `L_store`, and `L_graph` are independent dimensions of the model description.
+
+### 2.1 Executable D=2 stage binding
+
+For this reference, token positions are one-based within each session and the input stream is
+
+```text
+H_t^(0) = token_embedding[x_t] + absolute_position_embedding[t].
+```
+
+The absolute position embedding is learned, has a configured finite maximum session length `T_max`, and a request with `t<1` or `t>T_max` MUST fail before computation. Position indices do not restart at routing-block boundaries.
+
+For each stage `ell in {0,1}`, use independent learned parameters unless a map is explicitly identified as shared below. Let `u_t^(ell)=LN_in^(ell)(H_t^(ell))`. The stage MUST execute in this order:
+
+```text
+q_fast_t = normalize(W_q_fast^(ell) u_t, eps_norm)
+k_fast_t = normalize(W_k_fast^(ell) u_t, eps_norm)
+value_t  = W_value^(ell) u_t
+beta_t   = sigmoid(W_beta^(ell) u_t + b_beta^(ell))
+
+p_t = M_fast,t-1^(ell) q_fast_t                         # read before write
+M_fast,t^(ell) = M_fast,t-1^(ell)
+    + beta_t (value_t - M_fast,t-1^(ell) k_fast_t) k_fast_t^T
+
+c_t^(ell) = KIAStageRead(H_t^(ell), shared_block_access)
+p_t^(dend,ell) = Dendrite^(ell)(H_t^(ell), p_t, c_t^(ell))
+
+a_t^(ell) = (1-epsilon_a) * sigmoid(W_a^(ell)
+    LN_transition^(ell)(concat(H_t^(ell), p_t^(dend,ell), root_summary_c))
+    + b_a^(ell))
+lambda^(ell) = exp(-Delta^(ell) / (softplus(tau_raw^(ell)) + tau_min^(ell)))
+b^(ell) = tanh(b_raw^(ell))
+s_t^(ell) = StructuredAffineStep^(ell)(
+    s_t-1^(ell), lambda^(ell), b^(ell), a_t^(ell), p_t^(dend,ell))
+
+H_t^(ell+1) = LN_out^(ell)(H_t^(ell)
+    + W_out^(ell) flatten(s_t^(ell)) + b_out^(ell)).
+```
+
+Here `normalize(v,eps_norm)=v/max(||v||_2,eps_norm)` with `eps_norm=1e-12`; this fixes both fast-memory keys and queries to the same `d_fast` comparison space. The dendritic activation is the frozen v1.4.1 `tanh` choice. The transition margin is `epsilon_a=1e-4`, exactly as in A12. A13 is bound without alteration: positive decay time constants are `tau=softplus(tau_raw)+tau_min`, with configured `tau_min>0` and `Delta>0`; `lambda=exp(-Delta/tau)`; and the interaction coefficient is bounded by `tanh`. `structured_affine_maps(lambda,b,a,p_dend)` supplies the affine bias fixed by v1.4 Eqs. 24–27; no separate learned affine offset is introduced. The full lower-triangular 2x2 composition is retained: a composed bottom-left coefficient MUST NOT be forced back into a one-step `b*lambda` form.
+
+The mandatory map shapes, using row-vector batch notation in code, are:
+
+| Map | Shape |
+|---|---|
+| `W_q_fast^(ell), W_k_fast^(ell)` | `[d_fast, d_model]` |
+| `W_value^(ell)` | `[d_value, d_model]` |
+| `W_beta^(ell)` | `[1, d_model]` |
+| `M_fast^(ell)` | `[d_value, d_fast]` per batch item |
+| `W_a^(ell)` | `[d_state, d_model+d_state+d_summary]` |
+| `W_out^(ell)` | `[d_model, 2*d_state]` |
+
+The KIA query/key space remains the addendum's `d_route`, separate from `d_fast`; its shared projections and normalization are those already frozen in v1.4.1. The stage KIA output is `[d_context]`. Dendritic branch input/output maps MUST therefore be declared with inputs `[d_model]`, `[d_value]`, `[d_context]` and output `[d_state]`; these widths MUST NOT be inferred by accidental equality.
+
+Each stage owns a zero-initialized `M_fast^(ell)` and zero-initialized `s_0^(ell)` at session start. Both states persist across absolute routing-block boundaries and are independent for every batch item. `affine_bias` in the structured scan and `value` in the delta-memory update remain distinct objects. The implementation MAY evaluate a whole block with the already verified sequential/associative operators, but it MUST preserve the displayed causal order and the full 2x2 map.
 
 ## 3. Causal source of the graph and bridge into output
 
@@ -128,6 +182,14 @@ The same causal processing order applies to train and inference:
 4. **After the final token output** for the block, generate its exact `ChunkRecord`, key/summary from the original `H^D` (not fused hidden), content hash and version; atomically publish new root/index/record version. It first becomes routable at the **next** routing block.
 5. `B_exec` changes MUST NOT redefine absolute storage/routing boundaries; full-model causality and route invariance MUST be tested under such changes.
 
+### 5.1 One shared block access, two stage reads
+
+For an absolute routing block `c`, both NPSA stages MUST share exactly one block-start snapshot `S_c`, one past-only block query `q_c^block`, and one deterministic `StableTopW` shortlist `C_c`. The KIA block-query/key/context modules are shared model parameters across the two stages; the implementation MUST NOT recompute a different block query or run a second block-key scan for stage 1.
+
+After that common preparation, each stage performs exactly one token-level `StableTopK` selection and selected-score-weighted context read from the same `C_c`, using its own causal `H_t^(ell)` as query input. Thus `c_t^(0)` and `c_t^(1)` may select different chunks and have different continuous selected-score weights without changing the shared shortlist. The hard selection limits remain those of v1.4.1: excluded Top-W/Top-K candidates receive no primary selection gradient.
+
+Logical access accounting MUST count the shared root/block-key scan once per routing block. Token index, chunk summary, record index and exact payload accesses MUST be charged for each stage read that actually performs them. If both stages read the same exact payload, its logical payload bytes are counted twice because two logical reads occurred. `K=0` remains the addendum's validated root-only behavior; it does not perform detail selection or payload reads and it does not waive snapshot integrity checks. `W=N`, full-scan equivalence, empty-store behavior and short final blocks remain unchanged.
+
 For detailed record fields, raw-token/source fidelity, encoder versions, `G_root`/`G_chunk`, `W=N` and `K=0` semantics, score weighting and exact byte accounting, the v1.4.1 addendum remains binding **without duplication or simplification**. A graph prediction MUST NOT masquerade as an exact retrieved token or source record.
 
 ### Training-time encoder versions
@@ -182,7 +244,7 @@ All checks are CPU-first, float64 reference, deterministic seeds, then the froze
 - `I1`: stage delta read-before-write, routing snapshot timing and published exact source integrity unchanged.
 - `I2`: changing future tokens or re-partitioning execution leaves earlier outputs/routes invariant within the applicable tolerance.
 - `I3`: `P_rel=0` reproduces the unfused NPSA logits on the same underlying `H^D`.
-- `I4`: with a nonzero integration projection, gradients reach `P_rel` and designated trainable MREH graph parameters through finite `R`, as verified by explicit tests.
+- `I4`: with a nonzero integration projection, explicit tests verify gradients into token and absolute-position embeddings; selected KIA continuous score and context maps; fast query/key/value/gate projections; dendritic input/read/context parameters; transition and state-output projections; MREH initialization maps `A_v`, observed-node cue maps `Q_v`, relation-predictor parameters, `P_rel`; and the vocabulary head. In the same nondegenerate test use `K>=2`, nonidentical selected exact-record values and scores away from all Top-W/Top-K ties and proximal thresholds; verify gradients into the shared KIA block-query projection, token-query projection and selected key/summary encoder paths. Excluded hard-selected candidates MUST have zero primary selection derivative, as required by v1.4.1; this is a disclosed route-gradient boundary, not evidence of global differentiability.
 - `I5`: training-batch encoder changes cannot silently reuse stale task-local store metadata.
 - `I6`: end-to-end toy next-token training improves against a fixed untrained initialization; masked key-value recall is reported with graph-on/graph-off and relation-disabled controls.
 
@@ -190,7 +252,7 @@ All checks are CPU-first, float64 reference, deterministic seeds, then the froze
 
 ## 8. Exact milestone order and deliverables
 
-1. **Approve/freeze this integration contract as a new scoped experimental contract.** Existing v1.4/v1.4.1 files are not edited.
+1. **Use this v0.2 document as the scoped frozen experimental integration contract.** Existing v1.4/v1.4.1 files are not edited.
 2. Implement **G0-KIA** exactly per already frozen v1.4.1 contract, with tests and a separate results report. Original G0-Core tests stay green.
 3. Implement **G0-MREH dense standalone** using MREH Sections 4, 8–10, 12 and this file's graph shape and gradient clauses. Keep a non-optimized mathematical reference.
 4. Implement **late-fusion integration** and all G0-Integrated tests, documenting any interface choice not fixed here rather than adding hidden behavior.
