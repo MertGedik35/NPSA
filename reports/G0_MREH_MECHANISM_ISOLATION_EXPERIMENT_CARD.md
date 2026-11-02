@@ -129,10 +129,12 @@ The answer metric reads the logit at `ANSWER` and compares its argmax with the i
 | `train` | 2,048 | balanced direct and trained-pair composition episodes | gradient updates only |
 | `memorization` | 512 fixed members of `train` | exact-training diagnostic | evaluation only |
 | `seen_composition` | 512 | new bindings, trained ordered relation pairs | secondary evaluation |
-| `unseen_binding` | 512 | new source triples/answers; trained pair family | primary evaluation |
+| `unseen_binding` | 512: 256 direct + 256 two-hop | new source triples/answers; trained pair family | primary evaluation |
 | `heldout_composition` | 512 | new bindings and held-out ordered relation pairs | primary evaluation |
 
 All evaluation episodes are fixed before any model run. The `memorization` subset is selected by canonical hash order, not model performance.
+
+`train` contains exactly 1,024 direct and 1,024 two-hop episodes. `seen_composition` and `heldout_composition` contain only two-hop queries. Primary `unseen_binding` accuracy is the micro-accuracy across its 512 episodes; because its family counts are fixed equal, direct and two-hop queries each receive 50% aggregate weight. Their separate accuracies are secondary diagnostics.
 
 ### 5.4 Relation-pair split
 
@@ -172,6 +174,19 @@ g0-mreh-iso/<generator_version>/<split>/<episode_id>/<block_id>
 ```
 
 Each record includes generator commit, split, dataset seed, episode ID, template ID, query family, relation pair, source triples, token IDs, answer position, KIA source IDs, canonical episode signature and hashes. Regeneration tests must reproduce all bytes and hashes.
+
+Semantic overlap identities are separate from record hashes:
+
+```text
+fact_triple_key = (subject_entity_id, relation_id, object_entity_id)
+direct_answer_binding_key = ("direct", s, r1, m)
+composition_answer_binding_key = ("composition", s, r1, r2, t)
+canonical_episode_signature =
+  (query_family, s, ordered_query_relations, answer_entity,
+   lexicographically_sorted_source_fact_triple_keys)
+```
+
+These identities exclude split, seeds, episode/block IDs, templates, positions and provenance hashes. `memorization` intentionally duplicates its selected `train` identities. Every other evaluation domain is disjoint from `train` and from every other non-memorization evaluation domain on signatures, answer bindings and fact triples.
 
 ## 6. Planned causal execution
 
@@ -276,7 +291,14 @@ No semantic score, energy efficiency claim or performance benchmark is registere
 
 ## 11. Statistical plan and acceptance criteria
 
-The paired run seed is the unit of inference. For every primary contrast, report all ten values, mean, median, standard deviation, two-sided 95% paired seed-bootstrap interval (10,000 resamples), and exact paired sign-flip p-value. Apply Holm correction to the four primary p-values at family-wise `alpha=0.05`.
+The paired run seed is the unit of inference. Accuracy is stored first as integer correct counts out of 512. For every primary contrast, report all ten values, mean, median, standard deviation, the registered two-sided 95% paired percentile-bootstrap interval (10,000 resamples), and the registered exact two-sided paired sign-flip p-value. Apply Holm correction to the four primary p-values at family-wise `alpha=0.05`.
+
+The complete algorithm is binding:
+
+1. Use NumPy `Generator(PCG64(314159))` once to draw a `(10000, 10)` seed-index matrix with replacement for each contrast in this fixed order: A–B/unseen, A–C/unseen, A–B/held-out, A–C/held-out.
+2. Compute bootstrap means in proportional accuracy units and take percentiles 2.5 and 97.5 with `method="linear"`; do not use basic, studentized or BCa intervals.
+3. For the sign-flip test, enumerate all `2^10` signs on integer paired correct-count differences. The statistic is the absolute signed sum. Count ties in the tail (`>=` observed absolute sum), retain both signs for zero differences, and divide by `2^10`.
+4. Holm-adjust the four two-sided p-values in the fixed contrast order for tie breaking. Use the monotone running maximum of `(4-rank+1) * p`, cap at one, and require strict adjusted `p < 0.05`.
 
 ### 11.1 Correct execution
 
@@ -286,24 +308,31 @@ Classify **CORRECTNESS PASS** only if:
 - all 30 planned runs complete exactly 600 updates without non-finite values;
 - all manifests and result hashes validate;
 - all arms see identical paired data and budgets;
-- every arm reaches memorization accuracy `>= 0.90` at step 600;
-- maximum pairwise arm difference in memorization accuracy is `<= 0.05`.
 
-The last two items are interpretability gates, not mechanism-success metrics.
+This correctness classification is independent of model accuracy. If Stage 1 satisfies these correctness conditions and no stop event occurs, Stage 2 proceeds even if the fit diagnostic below is poor.
 
-### 11.2 Evidence supporting benefit
+### 11.2 Interpretability gate
 
-Classify **EVIDENCE SUPPORTING THE PREREGISTERED MREH BENEFIT** only if correctness passes and, for all four primary contrasts:
+For each of the ten paired seeds separately:
+
+- every arm must reach memorization accuracy `>= 0.90` at step 600;
+- that seed's maximum pairwise arm difference in memorization accuracy must be `<= 0.05`.
+
+Failure of either condition for any seed does not revoke `CORRECTNESS PASS`, but the mechanism result is **INCONCLUSIVE DUE TO UNEQUAL/INSUFFICIENT FIT**. Stage 2 still runs after a correct Stage 1; the budget may not be extended.
+
+### 11.3 Evidence supporting benefit
+
+Classify **EVIDENCE SUPPORTING THE PREREGISTERED MREH BENEFIT** only if correctness and the interpretability gate pass and, for all four primary contrasts:
 
 - mean paired exact-accuracy effect is at least `+0.10`;
 - paired bootstrap 95% lower bound is above zero;
 - Holm-adjusted exact sign-flip `p < 0.05`.
 
-### 11.3 Inconclusive
+### 11.4 Inconclusive
 
 Classify **INCONCLUSIVE** if correctness passes but the positive rule fails and at least one relevant interval spans effects below and at/above `+0.10`, or if the memorization/convergence gate fails. Do not add seeds, steps or tuning after this classification.
 
-### 11.4 Evidence against or harm
+### 11.5 Evidence against or harm
 
 For an individual contrast, classify **EVIDENCE AGAINST A 10-POINT BENEFIT** if its 95% upper bound is below `+0.10`. Classify **EVIDENCE OF HARM** only if its Holm-adjusted difference is negative and its 95% upper bound is below zero. State precisely which contrast/domain is covered; do not generalize beyond this task and implementation.
 

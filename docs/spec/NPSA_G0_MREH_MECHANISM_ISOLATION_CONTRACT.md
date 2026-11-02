@@ -212,7 +212,7 @@ If a non-relational metadata field predicts primary answers above chance beyond 
 - `train`: direct queries and two-hop queries using only registered training ordered relation pairs.
 - `memorization`: exact canonical training episodes; diagnostic only.
 - `seen_composition`: new entity bindings and new canonical episodes using ordered relation pairs allowed in training.
-- `unseen_binding`: new canonical direct and composition episodes with no source triple or answer binding duplicated from training; composition pairs are training-allowed.
+- `unseen_binding`: exactly 256 new canonical direct episodes and 256 new canonical two-hop episodes, with no source triple or answer binding duplicated from training; composition pairs are training-allowed. Its primary accuracy is the number correct across all 512 episodes divided by 512, so the two query families have equal aggregate weight. Family-specific accuracies are secondary diagnostics.
 - `heldout_composition`: new bindings using ordered relation pairs excluded from all training composition queries. Each constituent relation label must occur in training, including in other compositions and direct facts.
 
 The ordered-pair partition shall be generated once from the manifest seed, checked for balanced appearances of each individual relation, and then frozen. Reversing a pair produces a different pair.
@@ -223,7 +223,24 @@ The implemented MREH graph has constructor-fixed nodes and edges. Changing node/
 
 Whether a later architecture can represent and test truly unseen graph topology is an open research question outside G0 and requires a separate contract.
 
-### 6.3 Identifiers and hashes
+### 6.3 Semantic overlap keys
+
+Semantic overlap checks shall use the following normalized integer tuples, independently of provenance hashes:
+
+- `fact_triple_key = (subject_entity_id, relation_id, object_entity_id)`; direction is significant;
+- `direct_answer_binding_key = ("direct", s, r1, m)`;
+- `composition_answer_binding_key = ("composition", s, r1, r2, t)`;
+- `canonical_episode_signature = (query_family, s, ordered_query_relations, answer_entity, sorted(source_fact_triple_keys))`, where the fact-triple keys include chain and distractor facts and are lexicographically sorted so source-block or within-block ordering cannot disguise a semantic duplicate.
+
+The keys exclude split name, dataset/run seed, episode ID, block ID, template ID, source position and every hash/provenance field. They are serialized as compact UTF-8 JSON arrays of decimal integers plus the literal query-family string.
+
+The required overlap matrix is:
+
+- `memorization` is an intentional exact subset of `train` and must match its selected training signatures and labels;
+- `seen_composition`, `unseen_binding` and `heldout_composition` are each disjoint from `train` and from one another on canonical episode signatures, answer-binding keys and fact-triple keys;
+- provenance hashes are used to verify immutable bytes and origin, never as a substitute for semantic disjointness.
+
+### 6.4 Identifiers and hashes
 
 Every generated item shall include:
 
@@ -273,9 +290,16 @@ For each of the four registered contrasts (A–B and A–C in each primary domai
 
 - every paired seed accuracy and paired difference;
 - mean, median and standard deviation of paired differences;
-- a two-sided 95% paired seed-bootstrap confidence interval with 10,000 resamples using the registered analysis seed;
-- an exact paired sign-flip randomization p-value over seed differences;
+- a two-sided 95% paired percentile-bootstrap confidence interval with 10,000 resamples using the registered analysis seed;
+- an exact two-sided paired sign-flip randomization p-value over seed differences;
 - Holm correction across the four primary p-values at family-wise `alpha = 0.05`.
+
+The procedures are fixed as follows:
+
+1. Convert each seed/domain/arm accuracy to its integer number correct out of 512. A paired difference is the A count minus the control count.
+2. For the bootstrap, initialize NumPy `Generator(PCG64(314159))` once and generate a `(10000, 10)` matrix of seed indices uniformly with replacement from `0..9`, in the fixed contrast order A–B/unseen, A–C/unseen, A–B/held-out, A–C/held-out. Compute the mean proportional paired difference for each row. The interval is the 2.5th and 97.5th percentiles using NumPy's `method="linear"`. This is a percentile interval; no basic, studentized or BCa transformation is used.
+3. For the exact sign-flip test, use the integer paired count differences and the absolute sum as the statistic (equivalent to the absolute mean because all domains contain 512 episodes). Enumerate all `2^10` sign assignments. The two-sided p-value is the number of assignments whose absolute signed sum is greater than or equal to the observed absolute sum, divided by `2^10`. Equality is included; zero differences retain both sign assignments. No randomization or floating tolerance is used.
+4. For Holm adjustment, sort the four raw p-values ascending, breaking exact ties by the fixed contrast order above. Set each ordered adjusted p-value to the running maximum of `(4-rank+1) * p`, capped at one, and map it back to its contrast. The registered test uses strict `adjusted p < 0.05`.
 
 The bootstrap interval describes uncertainty but the exact sign-flip test supplies the registered small-sample p-value. Episode-level bootstrap intervals may be reported only as secondary measurement precision and must not replace seed-level inference.
 
@@ -315,9 +339,9 @@ Before scientific classification, all of the following must pass:
 - no non-finite model state, loss, gradient or parameter;
 - all arms complete the same fixed steps, batches and evaluations;
 - every manifest and result artifact hash matches its preregistered identity;
-- no test/evaluation item or label is used for training, early stopping or tuning.
+- no item or label from `seen_composition`, `unseen_binding` or `heldout_composition` is used for training, early stopping, model selection or tuning. The explicitly registered `memorization` diagnostic is exempt because it is an exact training subset; it may be evaluated only for the prespecified fit diagnostic and may not select a checkpoint or alter the run.
 
-Interpretation additionally requires every arm to reach at least `0.90` memorization accuracy and for the maximum pairwise memorization difference to be no greater than `0.05`. If this convergence gate fails while correctness passes, the mechanism outcome is `inconclusive due to unequal/insufficient fit`; training may not be extended post hoc.
+Interpretation additionally requires, separately for every one of the ten paired seeds, every arm to reach at least `0.90` memorization accuracy and the within-seed maximum pairwise arm difference to be no greater than `0.05`. These thresholds are not correctness conditions and do not stop Stage 2. If this interpretability gate fails while correctness passes, the mechanism outcome is `inconclusive due to unequal/insufficient fit`; training may not be extended post hoc.
 
 ## 10. Stop conditions
 
