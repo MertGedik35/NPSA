@@ -5,6 +5,7 @@
 **Baseline main:** `30077eb53b145478481b5e60e970aa1bec5826da`<br>
 **Contract freeze:** v0.2, commit `39d1075dad89065ebb3d4f01a079a1be7cdcc45e`<br>
 **Clean tested implementation commit:** `0232e8610eb666431ac79090e20c27612088419d`<br>
+**P1 mathematical correction commit:** `167c4a25f941f59b2c5992d45d3b26102f73f30b`<br>
 **Device/dtype:** CPU / float64 reference; existing registered float32 tests unchanged
 
 ## Scope and implementation
@@ -69,6 +70,45 @@ Final full-suite result on that clean commit:
 The same clean commit reproduced the frozen training script with exactly the
 losses, predictions and update norms reported below; only wall-clock durations
 varied between repetitions.
+
+### PR #3 P1 review correction — delta write residual
+
+The review of PR #3 found one documentation inconsistency in the v0.2
+executable stage binding. The displayed delta-memory write subtracted
+`M_fast,t-1 @ q_fast_t`; frozen v1.4 Eq. 30 requires the write prediction
+`M_fast,t-1 @ k_fast_t`. The contract now reads:
+
+```text
+p_t = M_fast,t-1 q_fast_t
+M_fast,t = M_fast,t-1
+    + beta_t (value_t - M_fast,t-1 k_fast_t) k_fast_t^T.
+```
+
+No implementation mathematics changed. Before this correction,
+`delta_memory_sequential` already computed the externally visible read with
+`memory @ query` and the write prediction with `memory @ key`; the chunkwise
+affine map already used `I-beta*k*k^T` and `beta*v*k^T`.
+
+The new deterministic CPU/float64 regression sets `q_fast != k_fast` with
+`M@q=3` and `M@k=2`. It verifies the read is `3`, the correct final memory is
+`[7,3]`, and rejects the `[6,3]` result that the incorrect query-residual would
+produce. Both sequential and chunkwise paths are checked exactly (`rtol=0`,
+`atol=0`).
+
+Verification on correction commit
+`167c4a25f941f59b2c5992d45d3b26102f73f30b`:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest tests\test_memory.py -ra
+# 30 passed in 11.77s
+
+.\.venv\Scripts\python.exe -m pytest -ra
+# collected 171 items; 171 passed, 0 failed, 0 skipped in 10.40s
+```
+
+This resolves the mathematical inconsistency without changing frozen v1.4 or
+v1.4.1, adding architecture, rerunning the registered experiment, or entering
+G1.
 
 ## I0–I6 evidence
 
