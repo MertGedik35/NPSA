@@ -354,7 +354,7 @@ Classify **EVIDENCE SUPPORTING THE PREREGISTERED MREH BENEFIT** only if correctn
 
 ### 11.4 Inconclusive
 
-Classify **INCONCLUSIVE** if correctness passes but the positive rule fails and at least one relevant interval spans effects below and at/above `+0.10`, or if the memorization/convergence gate fails. Do not add seeds, steps or tuning after this classification.
+Classify the overall mechanism result **INCONCLUSIVE** whenever correctness passes but the conjunctive positive rule does not pass, including when a point estimate and interval are above `+0.10` but the Holm-adjusted test is non-significant, or when the memorization/convergence gate fails. Per-contrast evidence-against or harm labels in Section 11.5 are additional scoped findings and do not replace this overall classification. Do not add seeds, steps or tuning after an inconclusive classification.
 
 ### 11.5 Evidence against or harm
 

@@ -371,7 +371,7 @@ This is deliberately stringent and conjunctive. A benefit on memorization or onl
 
 - **Correctness pass:** all implementation, causality, provenance and budget checks pass. This says the experiment is validly executed, not that the mechanism helps.
 - **Evidence supporting the preregistered benefit:** the positive evidence rule passes.
-- **Inconclusive:** correctness passes but at least one positive-evidence condition fails, while its 95% interval still includes effects both below and at/above 10 percentage points, or control convergence makes the comparison uninterpretable.
+- **Inconclusive:** correctness passes but the conjunctive positive-evidence rule does not pass, including a large positive point estimate or interval accompanied by a non-significant adjusted test, or the interpretability/convergence gate fails. Per-contrast evidence-against or harm labels below are reported in addition to this overall mechanism classification; they do not leave the overall result unclassified.
 - **Evidence against a 10-point benefit for a contrast:** that contrast's two-sided 95% interval upper bound is below `0.10`.
 - **Evidence of harm for a contrast:** its mean paired accuracy difference is below zero, its two-sided 95% paired percentile-bootstrap interval upper bound is below zero, and its Holm-adjusted exact two-sided sign-flip p-value is strictly below `0.05`.
 
