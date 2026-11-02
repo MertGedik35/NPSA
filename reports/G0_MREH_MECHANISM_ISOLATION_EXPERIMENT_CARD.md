@@ -8,9 +8,10 @@ Design baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
 Normative design contract: `docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md`
 
 Version `0.1.1-draft` incorporates only the contract Section 6.4
-dataset/run-provenance separation erratum. It changes no registered scientific
-hypothesis, data distribution, task layout, model arm, training budget,
-statistical procedure, acceptance threshold or architecture.
+dataset/run-provenance separation and acyclic hash-hierarchy erratum. It
+changes no registered scientific hypothesis, data distribution, task layout,
+model arm, training budget, statistical procedure, acceptance threshold or
+architecture.
 
 ## 1. Registration state
 
@@ -210,6 +211,13 @@ byte-for-byte by all ten paired seeds and all A/B/C arms. Paired-run provenance
 is recorded only in separately hashed run/result metadata as specified by
 contract Section 6.4.
 
+Hashing follows the contract's acyclic hierarchy: episode digests cover only
+canonical token/metadata payloads; split manifests reference ordered episode
+digests; the full-dataset manifest references ordered split-manifest digests;
+and run manifests reference the immutable full-dataset digest. Children never
+contain parent digests. Every self-digest is stored outside the canonical
+payload it hashes.
+
 Semantic overlap identities are separate from record hashes:
 
 ```text
@@ -397,7 +405,8 @@ The future result bundle shall contain:
 - `runs/<seed>/<arm>/run_manifest.json`: dataset-manifest SHA-256 reference,
   paired run seed, model-initialization seed, arm identifier, execution
   environment, training configuration, run identifier, result identifier and
-  the run-manifest SHA-256;
+  an outer-envelope or detached `run_manifest_sha256` that does not participate
+  in its own digest payload;
 - `runs/<seed>/<arm>/metrics.jsonl`: step-level losses and diagnostics;
 - `runs/<seed>/<arm>/predictions/<split>.jsonl`: episode hash, target, prediction and answer loss;
 - `analysis/paired_effects.csv`: one row per seed/domain/control contrast;
@@ -405,7 +414,12 @@ The future result bundle shall contain:
 - `failures.jsonl`: empty only if no stop event occurred;
 - a timestamped Markdown report separating planned configuration, actual execution, deviations, failures, results and scoped decision.
 
-Every file receives SHA-256 in a top-level checksum manifest. The report must expose raw per-seed results, not only aggregate plots.
+Every result payload artifact receives SHA-256 in a top-level checksum-manifest
+payload. That payload may reference the run-manifest digest but shall not list
+or contain its own digest; its self-digest is stored in an outer envelope or
+detached sidecar that is not recursively listed. File digests cover the exact
+stored bytes, including line terminators. The report must expose raw per-seed
+results, not only aggregate plots.
 
 ## 14. Reviewed decisions, risks and execution gates
 
