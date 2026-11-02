@@ -1,0 +1,392 @@
+# G0-MREH Mechanism-Isolation Experiment Card
+
+> **DRAFT — Pending independent scientific review. No experiment execution authorized.**
+
+Card version: `0.1-draft`<br>
+Card date: 2026-11-02<br>
+Design baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
+Normative design contract: `docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md`
+
+## 1. Registration state
+
+This card freezes a proposed experiment configuration for review. It records **planned** values only. No dataset has been generated, no experiment-support code has been written, and no model has been trained or evaluated under this card.
+
+| Field | Planned | Actual |
+|---|---|---|
+| Independent scientific review | Required before implementation | Not performed |
+| Implementation authorization | Separate explicit GO required | Not authorized |
+| Execution authorization | Separate explicit GO required | Not authorized |
+| Experiment branch/commit | To be recorded after authorization | None |
+| Dataset manifests/hashes | To be created only after authorization | None |
+| Runs completed | 30 confirmatory runs after gates: 3 arms × 10 paired seeds | 0 |
+| G1/performance work | Prohibited | Not started |
+
+Blank or “None” actual fields are not failed measurements; they mean the experiment has not occurred. Future reports must append an immutable actual-results section and must not overwrite the planned design.
+
+## 2. Research question and preregistered hypotheses
+
+Question: under the final bias-free, D=2, late-fusion G0-Integrated reference, does the dense finite-round MREH relation mechanism improve causal episodic relational generalization relative to graph-output-disabled and relation-edge-disabled ablations?
+
+Primary hypotheses:
+
+- `H1`: full MREH (A) exceeds graph-output-disabled (B) on both `unseen_binding` and `heldout_composition`.
+- `H2`: full MREH (A) exceeds relation-edges-disabled (C) on both primary domains.
+
+For every contrast, the preregistered minimum practically relevant mean paired effect is 10 percentage points of exact answer accuracy. Evidence requires the additional interval, multiplicity and correctness conditions in the design contract; a point difference alone is insufficient.
+
+Historical tiny recall results are not input data, effect-size estimates or a success prior for this study. They established trainability only, all controls learned the mapping, and the full historical run preceded the final projection-bias correction.
+
+## 3. Conditions
+
+| ID | Model condition | Frozen intervention | Interpretation limit |
+|---|---|---|---|
+| A | Full MREH relations + late fusion | Existing graph, relation edges, finite rounds and learned `P_rel` active | Implemented G0 late-fusion reference only |
+| B | Graph output disabled | `P_rel` exactly zero and fixed; graph call retained for diagnostics | Tests graph-output contribution, not capacity-matched replacement |
+| C | Relation edges disabled | All relation-edge weights exactly zero; nodes, cue terms, rounds and `P_rel` retained | Tests registered relation-energy contribution; cue-driven graph output remains |
+| D | Memorization diagnostic | No model; evaluate A/B/C on exact training episode signatures | Must never be reported as a fourth arm |
+
+For each paired seed, construct one initialized A state, clone it for B and C, then apply only the registered intervention. Persist pre- and post-intervention state hashes and a structured parameter diff. B and C use the same batches, ordering, evaluation calls and nominal optimizer configuration as A.
+
+## 4. Planned model configuration
+
+The intent is to reuse the small merged reference scale, not to search model size.
+
+| Item | Planned value |
+|---|---:|
+| `vocab_size` | 66 |
+| `max_sequence_length` | 24 |
+| stages `D` | 2 |
+| `d_model` | 12 |
+| `d_fast_key` | 8 |
+| `d_fast_value` | 8 |
+| scan state width | 8 |
+| dendritic branches | 2 |
+| branch width | 6 |
+| KIA route-key width | 6 |
+| KIA summary width | 8 |
+| KIA context width | 8 |
+| absolute routing block `B_route` | 8 tokens |
+| root shortlist `W` | 2 |
+| token-level selected chunks `K` | 2 |
+| KIA store | session-local, exact immutable chunks, root + chunk only |
+| graph nodes | fixed implemented root/part graph |
+| root width | 4 |
+| part-A width | 3 |
+| part-B width | 5 |
+| observed cue prefix per node | 3 coordinates |
+| MREH rounds `R` | 2, fixed synchronous |
+| MREH step `eta` | 0.05 |
+| relation edge weight in A/B | 0.5 per registered edge |
+| relation edge weight in C | 0.0 exactly |
+| sparse-change coefficient | 0.0 |
+| prototypes/screening | disabled |
+| recurrent graph feedback | none |
+| dtype/device | PyTorch CPU float64 |
+
+The exact graph node/edge list and relation predictor shapes must be copied from the reviewed merged implementation into the implementation report. If the implementation differs from this table, review stops; values are not silently reconciled.
+
+## 5. Planned dataset
+
+### 5.1 Vocabulary
+
+The generator uses direct integer tokens:
+
+```text
+0..9   structural: BOS, FACT, QUERY1, QUERY2, ANSWER, SEP, EOS,
+                    FILL0, FILL1, FILL2
+10..17 relation labels: R0..R7
+18..65 entity labels: E0..E47
+```
+
+No tokenizer, corpus, natural-language text or external data source is used.
+
+### 5.2 Episode layout
+
+Each episode is exactly 24 tokens and three absolute blocks of eight:
+
+```text
+block 0, positions 0..7:
+  [BOS, FACT, s, r1, m, FACT, d2, rd2]
+
+block 1, positions 8..15:
+  [FACT, m, r2, t, FACT, d0, rd0, d1]
+
+block 2, positions 16..23, composition:
+  [QUERY2, s, r1, r2, ANSWER, t, EOS, FILL(template_id)]
+
+block 2, positions 16..23, direct:
+  [QUERY1, s, r1, ANSWER, m, EOS, FILL1, FILL(template_id)]
+```
+
+`s, m, t, d0, d1, d2` are distinct entity tokens within an episode. Distractor relations must not create an alternate path from `s` to the target. The generator rejects ambiguous episodes.
+
+The answer metric reads the logit at `ANSWER` and compares its argmax with the immediately following token. The target's teacher-forced embedding is not in the answer logit's prefix.
+
+### 5.3 Planned split sizes
+
+| Split/domain | Episodes | Purpose | Model use |
+|---|---:|---|---|
+| `train` | 2,048 | balanced direct and trained-pair composition episodes | gradient updates only |
+| `memorization` | 512 fixed members of `train` | exact-training diagnostic | evaluation only |
+| `seen_composition` | 512 | new bindings, trained ordered relation pairs | secondary evaluation |
+| `unseen_binding` | 512 | new source triples/answers; trained pair family | primary evaluation |
+| `heldout_composition` | 512 | new bindings and held-out ordered relation pairs | primary evaluation |
+
+All evaluation episodes are fixed before any model run. The `memorization` subset is selected by canonical hash order, not model performance.
+
+### 5.4 Relation-pair split
+
+There are 56 possible ordered pairs `Ri,Rj` with `i != j`. The manifest generator shall assign 40 to training/seen domains and 16 to `heldout_composition`, subject to:
+
+- each relation appears equally often as first and second relation within one pair where integer counts allow;
+- each relation appears in at least four training pairs and at least one held-out pair in each direction role;
+- a pair and its reverse are allocated independently but the final allocation is frozen;
+- held-out pairs never appear in a training composition query, though each relation appears in training direct facts and other composition pairs.
+
+The exact pair lists are manifest data. The allocation algorithm and its deterministic tie breaking must be reviewed and tested before generation.
+
+### 5.5 Template balance and anti-shortcut requirements
+
+Within each split/domain:
+
+- every entity is a target equally often up to one episode;
+- every permitted relation and ordered pair is used equally often up to one episode;
+- source-fact block order and distractor position templates are balanced;
+- target position and total length are fixed;
+- each template's target distribution is uniform up to one count;
+- episode index and hash order do not correlate with target ID;
+- exact canonical source triples, answer bindings and episode signatures obey the contract's split-disjointness rules.
+
+Before manifests are accepted, a metadata-only audit uses template ID, absolute positions, source order, distractor IDs, episode index bucket and marginal token counts. The exact tolerance remains an open review item: the proposed rule is that five-fold cross-validated metadata-only answer accuracy must not exceed chance (`1/48`) by more than 2 percentage points, with a label-permutation 95% upper bound also below that threshold. This proposed value is not frozen until independent review accepts it.
+
+### 5.6 Provenance
+
+Planned dataset seed: `20261102`.<br>
+Planned canonical format: UTF-8 JSON Lines, sorted keys, compact separators, decimal integers, LF line endings.<br>
+Planned digest: SHA-256 per episode, per split manifest and complete manifest.
+
+Required IDs:
+
+```text
+g0-mreh-iso/<generator_version>/<split>/<episode_id>/<block_id>
+```
+
+Each record includes generator commit, split, dataset seed, episode ID, template ID, query family, relation pair, source triples, token IDs, answer position, KIA source IDs, canonical episode signature and hashes. Regeneration tests must reproduce all bytes and hashes.
+
+## 6. Planned causal execution
+
+1. Reset model session state, both stage fast memories, both scan states and KIA store before an episode batch.
+2. Hold parameters and encoder version fixed for the complete 24-token episode.
+3. At block 0 start, query the empty causal snapshot; publish block 0 only after position 7.
+4. At block 1 start, snapshot may contain block 0 only; publish block 1 only after position 15.
+5. At query-block start, snapshot contains completed blocks 0 and 1 only. It cannot contain any token from positions 16–23.
+6. Execute D=2 with read-before-write fast memory and frozen structured scans.
+7. Initialize ephemeral MREH from the final causal D=2 representation, run exactly two synchronous rounds, and apply the arm's late-fusion rule.
+8. Compute ordinary next-token cross-entropy for the 23 transitions. Record answer-position metrics separately.
+9. Complete backward/update only after every episode in the batch has completed; no parameter or encoder-version change occurs inside a session.
+
+For batched training, each batch member must have logically independent session state and KIA store. Reusing a store or fast state across episodes is a stop failure.
+
+## 7. Planned optimization and compute budget
+
+| Item | Planned value |
+|---|---:|
+| optimizer | Adam, existing PyTorch implementation |
+| learning rate | 0.005, constant |
+| betas | `(0.9, 0.999)` |
+| epsilon | `1e-8` |
+| weight decay | 0 |
+| batch size | 8 complete episodes |
+| update steps | 600 exactly |
+| episode exposures | 4,800 per arm/seed |
+| tokens processed for training | 115,200 per arm/seed |
+| gradient clipping | none |
+| scheduler/warmup | none |
+| early stopping | prohibited |
+| checkpoint selection | final step 600 only |
+| evaluation checkpoints | initialization, steps 100, 200, 300, 400, 500, 600 |
+| primary endpoint | step 600 |
+
+The same deterministic batch-index stream is used for A/B/C within a paired seed. Evaluation does not alter parameters or persistent training state. No primary result may determine learning rate, steps, batch size, graph settings or seed count.
+
+A dummy-data timing check may estimate CPU feasibility after review but before experiment implementation authorization. It must not use source facts or labels from any outcome-bearing manifest. If the registered budget is infeasible, this draft must be revised and reviewed; it cannot be shortened after seeing model results.
+
+## 8. Seeds and pairing
+
+Dataset manifest seed: `20261102`.<br>
+Analysis bootstrap/permutation implementation seed: `314159` where an enumeration is not exact.<br>
+Paired run seeds, in order:
+
+```text
+Stage 1: 101, 211, 307, 401, 503
+Stage 2: 601, 701, 809, 907, 1009
+```
+
+Each run seed controls model initialization, batch-index stream and any deterministic operation ordering. It does not change evaluation manifests. A/B/C within a seed consume identical batches in identical order.
+
+Stage 1 is an implementation and variance audit, not a confirmatory stopping opportunity. If correctness passes, Stage 2 runs automatically under the same contract. No positive mechanism claim may be made from five seeds. If Stage 1 hits a stop condition, no Stage 2 run occurs until a revised contract and new authorization exist.
+
+## 9. Mandatory tests before execution
+
+The future implementation must add deterministic tests for all items below and run the complete repository suite:
+
+1. exact token IDs, 24-token length and absolute `B_route=8` boundaries;
+2. deterministic byte-for-byte regeneration and SHA-256 equality;
+3. forbidden split overlap and canonical-signature disjointness;
+4. relation-pair partition balance and held-out exclusion;
+5. target, template, relation, source-order and distractor balance;
+6. ambiguous-path rejection;
+7. block-start snapshot contents and current-block invisibility;
+8. answer-logit prefix invariance under arbitrary changes to the target and later tokens;
+9. exact KIA record/session/version/hash validation;
+10. fresh per-episode fast memory, scan state, graph state and KIA store;
+11. no optimizer or encoder-version change inside an episode;
+12. identical cloned initialization and batches across arms;
+13. B: `P_rel` is exactly zero/fixed and graph changes cannot change logits;
+14. C: every edge weight is zero, relation energy/gradients are zero, and valid cue gradients are not suppressed;
+15. A: relation paths and selected graph-output paths receive genuine gradients;
+16. ordinary versus registered chunkwise reference equality within repository tolerances;
+17. finite values for states, losses, gradients and parameters;
+18. output schema, parameter accounting, logical KIA bytes and failure logging;
+19. paired statistical analysis against hand-computed fixtures;
+20. full historical G0-Core, G0-KIA, G0-MREH and G0-Integrated regression suite.
+
+Passing tests permits only the separately authorized experiment run. It is not evidence for a relational benefit.
+
+## 10. Metrics
+
+### 10.1 Primary
+
+- exact answer-token accuracy on `unseen_binding` per seed and arm;
+- exact answer-token accuracy on `heldout_composition` per seed and arm;
+- paired A–B and A–C differences for both domains.
+
+### 10.2 Secondary
+
+- answer-position cross-entropy;
+- exact accuracy and cross-entropy on `memorization` and `seen_composition`;
+- ordinary full-sequence next-token cross-entropy;
+- train-to-primary generalization gaps;
+- per-relation-pair and per-template accuracy;
+- selected route/chunk frequencies and logical KIA access bytes;
+- total, trainable, optimizer-included and non-zero-gradient parameter counts;
+- non-finite count, wall-clock time and completed budget.
+
+No semantic score, energy efficiency claim or performance benchmark is registered.
+
+## 11. Statistical plan and acceptance criteria
+
+The paired run seed is the unit of inference. For every primary contrast, report all ten values, mean, median, standard deviation, two-sided 95% paired seed-bootstrap interval (10,000 resamples), and exact paired sign-flip p-value. Apply Holm correction to the four primary p-values at family-wise `alpha=0.05`.
+
+### 11.1 Correct execution
+
+Classify **CORRECTNESS PASS** only if:
+
+- every mandatory test and causal/provenance gate passes;
+- all 30 planned runs complete exactly 600 updates without non-finite values;
+- all manifests and result hashes validate;
+- all arms see identical paired data and budgets;
+- every arm reaches memorization accuracy `>= 0.90` at step 600;
+- maximum pairwise arm difference in memorization accuracy is `<= 0.05`.
+
+The last two items are interpretability gates, not mechanism-success metrics.
+
+### 11.2 Evidence supporting benefit
+
+Classify **EVIDENCE SUPPORTING THE PREREGISTERED MREH BENEFIT** only if correctness passes and, for all four primary contrasts:
+
+- mean paired exact-accuracy effect is at least `+0.10`;
+- paired bootstrap 95% lower bound is above zero;
+- Holm-adjusted exact sign-flip `p < 0.05`.
+
+### 11.3 Inconclusive
+
+Classify **INCONCLUSIVE** if correctness passes but the positive rule fails and at least one relevant interval spans effects below and at/above `+0.10`, or if the memorization/convergence gate fails. Do not add seeds, steps or tuning after this classification.
+
+### 11.4 Evidence against or harm
+
+For an individual contrast, classify **EVIDENCE AGAINST A 10-POINT BENEFIT** if its 95% upper bound is below `+0.10`. Classify **EVIDENCE OF HARM** only if its Holm-adjusted difference is negative and its 95% upper bound is below zero. State precisely which contrast/domain is covered; do not generalize beyond this task and implementation.
+
+Sensitivity tables at 5 and 15 percentage points are descriptive and cannot change the registered 10-point decision.
+
+## 12. Stop conditions and failure handling
+
+Stop the run set and retain all artifacts if any of the following occurs:
+
+- future-token leakage, prefix-invariance failure or current-block visibility;
+- record corruption, mixed versions, stale encoder metadata or split/hash mismatch;
+- unregistered arm differences or a frozen-equation change;
+- state crosses episode boundaries or parameters change within an episode;
+- any required test failure or non-finite value;
+- structural shortcut audit failure;
+- missing/replaced seed, selective rerun, early stop or budget mismatch.
+
+Record the exact seed, arm, step, exception, last valid hashes and partial metrics. Do not repair and continue under the same card. A corrected study requires a new card version, untouched manifests and renewed review/authorization.
+
+## 13. Result artifact schema
+
+The future result bundle shall contain:
+
+- `environment.json`: commit, dirty state, OS, Python, PyTorch, device, dtype and deterministic settings;
+- `dataset_manifest.json` plus split manifests and hashes;
+- `arm_manifest.json`: interventions, parameter hashes and accounting;
+- `runs/<seed>/<arm>/metrics.jsonl`: step-level losses and diagnostics;
+- `runs/<seed>/<arm>/predictions/<split>.jsonl`: episode hash, target, prediction and answer loss;
+- `analysis/paired_effects.csv`: one row per seed/domain/control contrast;
+- `analysis/primary_summary.json`: intervals, raw and Holm p-values and classification;
+- `failures.jsonl`: empty only if no stop event occurred;
+- a timestamped Markdown report separating planned configuration, actual execution, deviations, failures, results and scoped decision.
+
+Every file receives SHA-256 in a top-level checksum manifest. The report must expose raw per-seed results, not only aggregate plots.
+
+## 14. Known risks and open review questions
+
+1. The fixed root/part MREH graph is not a dynamic symbolic graph. Independent review must decide whether the synthetic two-hop task is aligned enough to test the implemented relation mechanism.
+2. Truly unseen graph topology cannot be tested without changing graph construction. This experiment uses held-out symbolic relation compositions on the same graph and must not claim topology generalization.
+3. B and C have less active gradient capacity than A despite matched stored parameter structure. This remains a confound to disclose, not silently solve with a new network.
+4. The proposed metadata-only shortcut tolerance (chance + 2 percentage points) requires review before it becomes binding.
+5. Ten paired seeds may still produce broad intervals. The registered response is an inconclusive classification, not post-hoc seed expansion.
+6. CPU float64 feasibility is unmeasured. Only a label-free dummy timing audit is allowed before a future GO.
+
+## 15. Planned commands — not authorized for execution
+
+Names are placeholders for future reviewed entry points; they do not exist at this draft stage.
+
+```powershell
+# correctness gate
+.\.venv\Scripts\python.exe -m pytest -ra
+
+# future manifest generation, only after separate authorization
+.\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.generate `
+  --contract-version 0.1 --dataset-seed 20261102
+
+# future paired runs, only after separate authorization
+.\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.run `
+  --manifest <reviewed-manifest-sha256> --all-registered-seeds --arms A B C
+
+# future locked analysis, only after all registered runs
+.\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.analyze `
+  --results <reviewed-results-directory> --analysis-seed 314159
+```
+
+These commands document the intended interface only. Their presence is not authorization and must not be represented as executed evidence.
+
+## 16. Current decision
+
+**NO-GO for implementation or execution.** Independent scientific review must first resolve the representational-alignment, shortcut-threshold and compute-feasibility questions and approve both this card and the normative design contract. G1, performance optimization and architecture changes remain unauthorized.
+
+## 17. Actual results — intentionally empty
+
+| Evidence | Actual value |
+|---|---|
+| Dataset manifest SHA-256 | Not generated |
+| Implementation commit | None |
+| Complete pytest result | Not run for an experiment implementation |
+| Stage 1 runs | 0/15 |
+| Stage 2 runs | 0/15 |
+| Primary effects | Not measured |
+| Correctness classification | Not evaluated |
+| Scientific classification | Not evaluated |
+| Deviations | None; no experiment occurred |
+
+Any future result must be appended in a new timestamped report. This draft must remain an immutable record of the planned design once independently reviewed and frozen.
