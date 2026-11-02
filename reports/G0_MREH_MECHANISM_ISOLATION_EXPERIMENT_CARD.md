@@ -152,7 +152,7 @@ For every query family and domain, `ANSWER` is at absolute position 20 and its t
 | `unseen_binding` | 512: 256 direct + 256 two-hop | new source triples/answers; trained pair family | primary evaluation |
 | `heldout_composition` | 512 | new bindings and held-out ordered relation pairs | primary evaluation |
 
-All evaluation episodes are fixed before any model run. The `memorization` subset is selected by canonical hash order, not model performance.
+All evaluation episodes are fixed before any model run. The `memorization` diagnostic is selected from `train` by partitioning episodes into direct and two-hop families, sorting each family by canonical episode SHA-256 bytes ascending, and taking the first 256 from each. It is therefore exactly 256 direct plus 256 two-hop episodes and is never selected by model performance.
 
 `train` contains exactly 1,024 direct and 1,024 two-hop episodes. `seen_composition` and `heldout_composition` contain only two-hop queries. Primary `unseen_binding` accuracy is the micro-accuracy across its 512 episodes; because its family counts are fixed equal, direct and two-hop queries each receive 50% aggregate weight. Their separate accuracies are secondary diagnostics.
 
@@ -178,6 +178,8 @@ Within each split/domain:
 - each template's target distribution is uniform up to one count;
 - episode index and hash order do not correlate with target ID;
 - exact canonical source triples, answer bindings and episode signatures obey the contract's split-disjointness rules.
+
+These balance gates apply to `train`, `seen_composition`, `unseen_binding` and `heldout_composition`. `memorization` is an exact training-subset diagnostic and is exempt from target-, relation-pair- and template-balance requirements beyond its fixed 256/256 query-family allocation. Its realized distributions must still be recorded and shared identically across arms; they cannot be used for model selection or a mechanism claim.
 
 Before manifests are accepted, run the contract Section 5.4 audit separately on `unseen_binding` and `heldout_composition`. Its seven fixed feature sets are template ID, query family, chain-fact block order, within-block chain slot, ordered distractor-relation pair, `floor(episode_id/64)`, and their joint tuple. Integer episode IDs are assigned before semantic sampling. Five folds use the unsigned big-endian value of the first eight SHA-256 bytes of UTF-8 `"audit-fold/<split>/<decimal_episode_id>"`, modulo five; targets and semantic fields are excluded. The categorical conditional-mode predictor, lowest-ID tie rule and global-mode fallback are binding.
 
