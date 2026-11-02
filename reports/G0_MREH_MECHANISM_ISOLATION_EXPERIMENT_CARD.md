@@ -100,27 +100,47 @@ The generator uses direct integer tokens:
 
 No tokenizer, corpus, natural-language text or external data source is used.
 
+`BOS`, `SEP` and `FILL2` remain reserved IDs and are not emitted by card version `0.1`. No token IDs are renumbered.
+
 ### 5.2 Episode layout
 
 Each episode is exactly 24 tokens and three absolute blocks of eight:
 
+Every fact is exactly `[FACT, subject, relation, object]`; partial facts are invalid. Define complete records:
+
+```text
+C1 = [FACT, s,  r1,  m]
+C2 = [FACT, m,  r2,  t]
+D0 = [FACT, d0, rd0, d1]
+D1 = [FACT, d2, rd2, d3]
+```
+
+Exactly two source-layout templates are registered:
+
+```text
+T0 block 0 = [C1, D0]    T0 block 1 = [C2, D1]
+T1 block 0 = [D1, C2]    T1 block 1 = [D0, C1]
+```
+
+Expanded canonical `T0` layout:
+
 ```text
 block 0, positions 0..7:
-  [BOS, FACT, s, r1, m, FACT, d2, rd2]
+  [FACT, s, r1, m, FACT, d0, rd0, d1]
 
 block 1, positions 8..15:
-  [FACT, m, r2, t, FACT, d0, rd0, d1]
+  [FACT, m, r2, t, FACT, d2, rd2, d3]
 
 block 2, positions 16..23, composition:
   [QUERY2, s, r1, r2, ANSWER, t, EOS, FILL(template_id)]
 
 block 2, positions 16..23, direct:
-  [QUERY1, s, r1, ANSWER, m, EOS, FILL1, FILL(template_id)]
+  [QUERY1, s, r1, FILL0, ANSWER, m, EOS, FILL(template_id)]
 ```
 
-`s, m, t, d0, d1, d2` are distinct entity tokens within an episode. Distractor relations must not create an alternate path from `s` to the target. The generator rejects ambiguous episodes.
+`s, m, t, d0, d1, d2, d3` are distinct entity tokens within an episode. `FILL(template_id)` is `FILL0` for `T0` and `FILL1` for `T1`; it occurs after the target. Distractor relations must not create an alternate path from `s` to the target. The generator rejects ambiguous episodes.
 
-The answer metric reads the logit at `ANSWER` and compares its argmax with the immediately following token. The target's teacher-forced embedding is not in the answer logit's prefix.
+For every query family and domain, `ANSWER` is at absolute position 20 and its target is at position 21. The answer metric reads the position-20 logit and compares its argmax with position 21. Direct-query `FILL0` at position 19 is constant and carries no episode information. The target's teacher-forced embedding is not in the answer logit's prefix.
 
 ### 5.3 Planned split sizes
 
@@ -154,12 +174,14 @@ Within each split/domain:
 - every entity is a target equally often up to one episode;
 - every permitted relation and ordered pair is used equally often up to one episode;
 - source-fact block order and distractor position templates are balanced;
-- target position and total length are fixed;
+- `ANSWER=20`, target position `=21` and total length are fixed across query families and domains;
 - each template's target distribution is uniform up to one count;
 - episode index and hash order do not correlate with target ID;
 - exact canonical source triples, answer bindings and episode signatures obey the contract's split-disjointness rules.
 
-Before manifests are accepted, a metadata-only audit uses template ID, absolute positions, source order, distractor IDs, episode index bucket and marginal token counts. The exact tolerance remains an open review item: the proposed rule is that five-fold cross-validated metadata-only answer accuracy must not exceed chance (`1/48`) by more than 2 percentage points, with a label-permutation 95% upper bound also below that threshold. This proposed value is not frozen until independent review accepts it.
+Before manifests are accepted, run the contract Section 5.4 audit separately on `unseen_binding` and `heldout_composition`. Its seven fixed feature sets are template ID, query family, chain-fact block order, within-block chain slot, ordered distractor-relation pair, `floor(episode_id/64)`, and their joint tuple. Integer episode IDs are assigned before semantic sampling. Five folds use the unsigned big-endian value of the first eight SHA-256 bytes of UTF-8 `"audit-fold/<split>/<decimal_episode_id>"`, modulo five; targets and semantic fields are excluded. The categorical conditional-mode predictor, lowest-ID tie rule and global-mode fallback are binding.
+
+For each domain, the maximum observed out-of-fold score must be at most 20/512; 21/512 fails. Ten thousand target permutations use `PCG64(20261102 + domain_index)` and the 95th percentile with `method="higher"` must also be at most 20. Plug-in mutual information uses the same permutations and plus-one p-values; all 14 tests must have Holm-adjusted `p >= 0.05`. Answer/target positions and structural counts are separately asserted constant. This threshold is frozen as an anti-shortcut data gate, not a model-success metric.
 
 ### 5.6 Provenance
 
@@ -224,7 +246,7 @@ For batched training, each batch member must have logically independent session 
 
 The same deterministic batch-index stream is used for A/B/C within a paired seed. Evaluation does not alter parameters or persistent training state. No primary result may determine learning rate, steps, batch size, graph settings or seed count.
 
-A dummy-data timing check may estimate CPU feasibility after review but before experiment implementation authorization. It must not use source facts or labels from any outcome-bearing manifest. If the registered budget is infeasible, this draft must be revised and reviewed; it cannot be shortened after seeing model results.
+After separately authorized support-code implementation and before any outcome-bearing manifest generation, run the contract Section 7.2 shape-only CPU float64 preflight. Use one CPU thread, five warm-up plus 20 timed update steps per arm, and two timed dummy passes for each 512-episode evaluation shape. The frozen projection includes all 30 runs, 600 updates, seven evaluation checkpoints and 25% overhead. It must be `<=72` hours with peak RSS `<=16 GiB` and projected artifacts `<=20 GiB`. Failure blocks execution and requires a revised reviewed card; no live-run shortening or optimization is permitted.
 
 ## 8. Seeds and pairing
 
@@ -368,14 +390,14 @@ The future result bundle shall contain:
 
 Every file receives SHA-256 in a top-level checksum manifest. The report must expose raw per-seed results, not only aggregate plots.
 
-## 14. Known risks and open review questions
+## 14. Reviewed decisions, risks and execution gates
 
-1. The fixed root/part MREH graph is not a dynamic symbolic graph. Independent review must decide whether the synthetic two-hop task is aligned enough to test the implemented relation mechanism.
-2. Truly unseen graph topology cannot be tested without changing graph construction. This experiment uses held-out symbolic relation compositions on the same graph and must not claim topology generalization.
-3. B and C have less active gradient capacity than A despite matched stored parameter structure. This remains a confound to disclose, not silently solve with a new network.
-4. The proposed metadata-only shortcut tolerance (chance + 2 percentage points) requires review before it becomes binding.
-5. Ten paired seeds may still produce broad intervals. The registered response is an inconclusive classification, not post-hoc seed expansion.
-6. CPU float64 feasibility is unmeasured. Only a label-free dummy timing audit is allowed before a future GO.
+1. **Fixed graph:** accepted for the narrow A/B/C latent-mechanism ablation. The task does not map symbols to graph nodes and cannot establish symbolic graph fidelity or unseen topology generalization.
+2. **Shortcut threshold:** frozen at the exact Section 5.5 procedure. A failing manifest is invalid and cannot be repaired selectively.
+3. **Active capacity:** B and C retain matched stored modules but have fewer active gradient paths. This is accepted for an intervention claim only and prohibits capacity-normalized, efficiency and unique-causation language.
+4. **CPU feasibility:** not yet empirically established; the frozen non-outcome preflight is mandatory before execution. It is an operational execution gate, not an open statistical choice.
+5. **Precision:** ten paired seeds may still produce broad intervals. The registered response is an inconclusive classification, not post-hoc seed expansion.
+6. **Topology:** held-out composition uses the same fixed graph. Truly unseen graph topology remains outside scope and would require a new architecture contract.
 
 ## 15. Planned commands — not authorized for execution
 
@@ -402,7 +424,7 @@ These commands document the intended interface only. Their presence is not autho
 
 ## 16. Current decision
 
-**NO-GO for implementation or execution.** Independent scientific review must first resolve the representational-alignment, shortcut-threshold and compute-feasibility questions and approve both this card and the normative design contract. G1, performance optimization and architecture changes remain unauthorized.
+**Recommended GO for a future, separately authorized implementation of only the registered generator, tests, arm constructors, runner, label-free preflight and locked analysis. This card does not authorize implementation. Outcome-bearing manifest generation, training and evaluation remain NO-GO until independent implementation review, a passing CPU preflight, passing shortcut/split/hash audits and a separate execution GO.** G1, performance optimization and architecture changes remain unauthorized.
 
 ## 17. Actual results — intentionally empty
 

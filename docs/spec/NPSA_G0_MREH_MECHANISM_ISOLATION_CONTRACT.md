@@ -130,6 +130,8 @@ The following shall be reported for each arm:
 
 Identical parameter count is not identical active capacity. A capacity-matched replacement for disabled graph computation would introduce a new mechanism and is outside this contract. The A/B/C conclusions must therefore be phrased as ablations of the implemented reference, not a universal capacity-controlled proof.
 
+This asymmetry is accepted for the scoped question because A, B and C are intervention arms on one implemented reference, not capacity-matched competing architectures. A positive result may support only the statement that enabling the complete registered MREH path improved the registered outcomes relative to its two ablations under paired initialization, data and update budgets. It may not be described as a per-parameter advantage, an efficiency advantage, or proof that relation computation rather than additional active capacity is uniquely causal.
+
 ## 5. Synthetic causal relational task
 
 ### 5.1 Task principle
@@ -155,28 +157,51 @@ The planned generator uses integer tokens only and no external tokenizer:
 
 `vocab_size = 66`. Token meanings and IDs are immutable after dataset manifests are hashed. No natural-language preprocessing, subword model or hidden prompt text is permitted.
 
+`BOS` and `SEP` are reserved structural IDs but are not emitted by contract version `0.1`; retaining their IDs avoids an unnecessary vocabulary renumbering before implementation. `FILL0` and `FILL1` identify the two balanced source-layout templates only after the scored target, and `FILL2` is reserved.
+
 ### 5.3 Absolute sequence layout and causal clock
 
 `B_route = 8` and every episode is exactly 24 tokens, forming three absolute routing blocks:
 
-```text
-positions  0.. 7, source block 0:
-  [BOS, FACT, s, r1, m, FACT, d2, rd2]
+A fact record has exactly four tokens:
 
-positions  8..15, source block 1:
-  [FACT, m, r2, t, FACT, d0, rd0, d1]
+```text
+[FACT, subject_entity, relation, object_entity]
+```
+
+There is no partial-fact form. The earlier draft sequence ending in `[FACT, d2, rd2]` was malformed because it omitted the object; it is superseded by the complete layouts below.
+
+Two and only two source-layout templates are allowed. Let
+
+```text
+C1 = [FACT, s,  r1,  m]
+C2 = [FACT, m,  r2,  t]
+D0 = [FACT, d0, rd0, d1]
+D1 = [FACT, d2, rd2, d3].
+```
+
+Template `T0` uses `[C1, D0]` in source block 0 and `[C2, D1]` in source block 1. Template `T1` reverses both block and within-block roles: `[D1, C2]` in source block 0 and `[D0, C1]` in source block 1. Thus every emitted fact is complete, each episode has exactly two chain facts and two distractor facts, and each chain fact appears equally often in each source block and fact slot.
+
+```text
+T0, positions  0.. 7, source block 0:
+  [FACT, s,  r1,  m,  FACT, d0, rd0, d1]
+
+T0, positions  8..15, source block 1:
+  [FACT, m,  r2,  t,  FACT, d2, rd2, d3]
 
 positions 16..23, two-hop query block:
   [QUERY2, s, r1, r2, ANSWER, t, EOS, FILL(template_id)]
 ```
 
+`T1` changes only the two source blocks as defined above; its query block is identical for the same query family.
+
 For a direct query, positions `16..23` are:
 
 ```text
-[QUERY1, s, r1, ANSWER, m, EOS, FILL1, FILL(template_id)]
+[QUERY1, s, r1, FILL0, ANSWER, m, EOS, FILL(template_id)]
 ```
 
-The scored answer logit is the output at the `ANSWER` position and predicts the following entity token. The teacher-forced target token itself may enter computation only at its own position and later. It must not influence its preceding answer logit, route query, KIA snapshot, graph cue, delta read/write, scan state or loss input.
+For both query families and every split, `ANSWER` is at absolute position 20 and the scored target is at absolute position 21. The scored answer logit is therefore always the output at position 20 and predicts position 21. The direct-query `FILL0` at position 19 is a fixed structural placeholder and carries no episode information. The teacher-forced target token itself may enter computation only at its own position and later. It must not influence its preceding answer logit, route query, KIA snapshot, graph cue, delta read/write, scan state or loss input.
 
 At the start of each routing block, the KIA snapshot contains only atomically published exact records from completed earlier blocks. Source block 0 is published after position 7; source block 1 after position 15. The current query block is not published until after position 23 and is invisible to every read inside that block. Publication uses the final causal D=2 representation, as frozen by the integration contract.
 
@@ -196,14 +221,20 @@ Controls are mandatory:
 
 - target entity frequency is uniform within each evaluation domain up to one count;
 - relation labels and allowed ordered relation pairs are frequency-balanced;
-- answer position, sequence length and block boundaries are identical across arms;
+- answer position 20, target position 21, sequence length and block boundaries are identical across query families, domains and arms;
 - source fact order is balanced and shared across paired arms;
-- distractor count and marginal token counts are matched across splits where feasible and deviations are reported;
+- every episode has exactly two complete distractor facts and the same structural-token counts for its query family; marginal token counts are matched across splits where feasible and deviations are reported;
 - a template-only and position/frequency baseline must be evaluated from dataset fields without training a new neural architecture;
 - mutual-information audits must check target association with template ID, source order, absolute position, distractor relation and episode index;
 - exact target/entity mappings and canonical episode signatures must be disjoint where the split requires it.
 
-If a non-relational metadata field predicts primary answers above chance beyond the registered sampling tolerance, the dataset is invalid and execution stops.
+For each primary domain, a deterministic five-fold out-of-fold categorical conditional-mode audit shall be run on the following seven registered feature sets: `template_id`; `query_family`; chain-fact block order; within-block chain-fact slot pattern; ordered distractor-relation pair `(rd0, rd2)`; `floor(episode_id / 64)`; and the joint tuple of the preceding six. Integer episode IDs are assigned before any entities, relations or targets are sampled. Fold assignment is `uint64_be(first_8_bytes(SHA256(UTF8("audit-fold/" + split + "/" + decimal_episode_id)))) mod 5`; it therefore excludes the answer and every semantic field. For each held-out fold, every seen feature value predicts its most frequent training-fold target, ties use the lowest entity ID, and unseen values use the training-fold global mode with the same tie rule.
+
+Each primary domain has 512 answers over 48 nearly balanced entity classes. The binding threshold is chance `1/48` plus two percentage points: at most 20 correct predictions out of 512 (`3.90625%`); 21 correct (`4.1015625%`) fails. The maximum observed out-of-fold correct count across the seven feature sets must be at most 20.
+
+Using NumPy `Generator(PCG64(20261102 + domain_index))`, where `unseen_binding=0` and `heldout_composition=1`, the audit shall also apply 10,000 target-label permutations to each fixed feature set and repeat the complete five-fold predictor. The 95th percentile of permuted correct counts uses `method="higher"` and must be at most 20. For each feature set, plug-in empirical mutual information with natural logarithms is tested with the same permutations using the plus-one p-value `(1 + count(MI_perm >= MI_observed)) / 10001`. Holm adjustment covers all 14 tests (seven feature sets times two domains), with deterministic order by domain then the order above; every adjusted p-value must be at least `0.05`.
+
+Absolute answer/target positions and structural-token counts are asserted separately because they are constant rather than predictive features. Any failure invalidates the manifest and stops outcome-bearing execution. The two-percentage-point margin is an operational anti-shortcut tolerance, not an NPSA mathematical constant or evidence of model quality.
 
 ## 6. Split and provenance contract
 
@@ -269,6 +300,26 @@ Planned sizes are fixed in the experiment card. No item may be regenerated selec
 - Initialization, batch order, data, optimizer budget and evaluation calls are paired by seed across arms.
 - Arm construction must start from one stored initialization state per seed. Only the registered `P_rel=0` or edge-weight-zero transformation may differ.
 - No hyperparameter may be tuned from primary evaluation results. Any change requires a new versioned preregistration and new untouched evaluation manifests.
+
+### 7.1 Fixed-graph representational decision
+
+The fixed `root, part_a, part_b` MREH graph is accepted for this scoped ablation because the experiment does not assign symbolic entities to graph nodes or relation-token identities to particular MREH edges. The token facts define a causal behavioral task; the fixed graph remains the implemented latent relation-computation module. A/B/C therefore test whether enabling its complete relation-energy and late-fusion path improves that task relative to registered interventions.
+
+This alignment supports only a mechanism-contribution claim within the existing fixed graph. It does not test whether the graph explicitly represents the symbolic triples, whether its nodes recover human-interpretable entities, or whether NPSA generalizes to unseen graph topology. Those claims remain outside scope and require architecture changes and a separate contract.
+
+### 7.2 CPU float64 execution preflight
+
+CPU float64 feasibility is an operational execution gate, not a scientific hypothesis and not a reason to change an observed result. After separately authorized experiment-support implementation, but before any outcome-bearing manifest is generated, the exact final runner shall be timed with non-outcome-bearing shape-only dummy token tensors at batch 8 and length 24, one CPU thread, float64 and the registered A/B/C configurations.
+
+For each arm, run five untimed warm-up update steps and 20 timed forward/backward/update steps. Also time two complete dummy evaluation passes for each of the four 512-episode evaluation shapes and use their median. Let `u_a` be the median timed update seconds and `e_a,d` the median full-domain evaluation seconds. The conservative serial projection is
+
+```text
+projected_seconds = 1.25 * 10 * sum_over_arms(
+    600 * u_a + 7 * sum_over_four_domains(e_a,d)
+).
+```
+
+The factor `10` is the registered seed count, `7` is initialization plus six evaluation checkpoints, and `1.25` is fixed overhead. Preflight passes only if projected time is at most 259,200 seconds (72 hours), peak process RSS is at most 16 GiB, and projected result artifacts are at most 20 GiB. The thresholds are project-operational ceilings, not scientific acceptance criteria. Failure keeps outcome-bearing execution at NO-GO; it requires a revised, independently reviewed card and cannot be repaired by inspecting labels, shortening a live run, GPU optimization or changing mathematics.
 
 ## 8. Statistical analysis contract
 
@@ -378,18 +429,16 @@ Future implementation is not authorized by this draft. If separately authorized 
 
 No new energy, loss, selector, graph topology, persistent store tier, training algorithm, GPU optimization or architectural feedback path may be added under this contract.
 
-## 12. Open questions requiring independent review
+## 12. Reviewed decisions and residual limitations
 
-The following are intentionally unresolved and block experiment implementation until a reviewer accepts the proposed treatment or this draft is amended:
-
-1. **Representational alignment:** the implemented fixed root/part graph is not a dynamic symbolic knowledge graph. Review must confirm that the proposed two-hop task is a fair test of its late-fusion relation mechanism rather than an unsupported semantic interpretation of nodes.
-2. **Compute feasibility:** the float64 CPU budget in the experiment card needs a dry-run time estimate using generated dummy data only; no outcome-bearing evaluation data may be inspected.
-3. **Shortcut audit tolerance:** an exact finite-sample threshold for metadata-only accuracy and mutual information must be fixed in the experiment card before manifests are generated.
-4. **Effective-capacity asymmetry:** B and C have fewer active gradient paths. This is transparent but not eliminated. A future capacity-matched control would require a new reviewed mechanism and is not authorized here.
-5. **Ten-seed precision:** ten paired seeds improve on five but may still yield broad intervals. The contract reports interval width and permits an `inconclusive` result; it does not add seeds after inspecting effect direction.
+1. **Fixed-graph alignment — accepted with a narrow claim boundary:** Section 7.1 defines the experiment as an ablation of the implemented latent relation path, not a symbolic-node or topology-generalization test.
+2. **Metadata shortcut threshold — resolved:** Section 5.4 freezes the predictor, folds, integer threshold, permutation procedure, mutual-information test and multiplicity correction. A failing manifest cannot be used.
+3. **CPU float64 feasibility — resolved as a pre-execution operational gate:** Section 7.2 freezes a label-free preflight and resource ceilings. Feasibility is not claimed before that preflight actually passes.
+4. **Active-capacity asymmetry — accepted and claim-limiting:** the experiment remains an intervention study on the implemented reference. It cannot support capacity-normalized, efficiency or unique-causation claims.
+5. **Ten-seed precision — accepted:** ten paired seeds may still yield broad intervals. The contract reports interval width and permits an `inconclusive` result; it does not add seeds after inspecting effect direction.
 
 ## 13. Authorization state
 
 This is a documentation-only draft. It does not authorize dataset generation, experiment code, model training, evaluation, G1 work or performance optimization.
 
-**Current decision: NO-GO for experiment implementation or execution pending independent scientific review and resolution of Section 12.**
+**Current recommendation: GO for a future, separately authorized implementation of only the generator, invariant tests, arm constructors, runner, label-free feasibility preflight and locked analysis described here. This document does not itself authorize that work. Outcome-bearing manifest generation, training and evaluation remain NO-GO until the implementation is independently reviewed, the Section 7.2 preflight passes, every Section 5.4 manifest audit passes and a separate execution GO is recorded.**
