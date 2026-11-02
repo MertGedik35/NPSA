@@ -320,7 +320,7 @@ This is deliberately stringent and conjunctive. A benefit on memorization or onl
 - **Evidence supporting the preregistered benefit:** the positive evidence rule passes.
 - **Inconclusive:** correctness passes but at least one positive-evidence condition fails, while its 95% interval still includes effects both below and at/above 10 percentage points, or control convergence makes the comparison uninterpretable.
 - **Evidence against a 10-point benefit for a contrast:** that contrast's two-sided 95% interval upper bound is below `0.10`.
-- **Evidence of harm:** the Holm-adjusted contrast is negative with a 95% interval upper bound below zero.
+- **Evidence of harm for a contrast:** its mean paired accuracy difference is below zero, its two-sided 95% paired percentile-bootstrap interval upper bound is below zero, and its Holm-adjusted exact two-sided sign-flip p-value is strictly below `0.05`.
 
 Failure to support H1/H2 is not automatically evidence that MREH can never help. Conclusions are limited to this implementation, task family, budget and registered graph.
 

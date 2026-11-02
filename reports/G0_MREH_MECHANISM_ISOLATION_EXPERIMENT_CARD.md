@@ -334,7 +334,7 @@ Classify **INCONCLUSIVE** if correctness passes but the positive rule fails and 
 
 ### 11.5 Evidence against or harm
 
-For an individual contrast, classify **EVIDENCE AGAINST A 10-POINT BENEFIT** if its 95% upper bound is below `+0.10`. Classify **EVIDENCE OF HARM** only if its Holm-adjusted difference is negative and its 95% upper bound is below zero. State precisely which contrast/domain is covered; do not generalize beyond this task and implementation.
+For an individual contrast, classify **EVIDENCE AGAINST A 10-POINT BENEFIT** if its 95% upper bound is below `+0.10`. Classify **EVIDENCE OF HARM** only if its mean paired accuracy difference is below zero, its two-sided 95% paired percentile-bootstrap interval upper bound is below zero, and its Holm-adjusted exact two-sided sign-flip p-value is strictly below `0.05`. State precisely which contrast/domain is covered; do not generalize beyond this task and implementation.
 
 Sensitivity tables at 5 and 15 percentage points are descriptive and cannot change the registered 10-point decision.
 
