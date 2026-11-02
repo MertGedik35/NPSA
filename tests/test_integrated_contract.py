@@ -19,6 +19,11 @@ def test_i0_shapes_depth_store_levels_and_graph_order() -> None:
         for name, _ in model.named_parameters()
         if name == "kia.token_projection.weight"
     ] == ["kia.token_projection.weight"]
+    for stage in model.stages:
+        assert stage.fast_query.bias is None
+        assert stage.fast_key.bias is None
+        assert stage.fast_value.bias is None
+        assert stage.fast_gate.bias is not None
     assert output.logits.shape == (2, 5, 17)
     assert output.pre_fusion_hidden.shape == (2, 5, 6)
     assert output.fused_hidden.shape == (2, 5, 6)

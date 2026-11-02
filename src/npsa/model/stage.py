@@ -49,9 +49,15 @@ class NPSAStage(nn.Module):
         self.config = config
         factory = {"dtype": dtype, "device": device}
         self.input_norm = nn.LayerNorm(config.model_dim, **factory)
-        self.fast_query = nn.Linear(config.model_dim, config.fast_dim, **factory)
-        self.fast_key = nn.Linear(config.model_dim, config.fast_dim, **factory)
-        self.fast_value = nn.Linear(config.model_dim, config.value_dim, **factory)
+        self.fast_query = nn.Linear(
+            config.model_dim, config.fast_dim, bias=False, **factory
+        )
+        self.fast_key = nn.Linear(
+            config.model_dim, config.fast_dim, bias=False, **factory
+        )
+        self.fast_value = nn.Linear(
+            config.model_dim, config.value_dim, bias=False, **factory
+        )
         self.fast_gate = nn.Linear(config.model_dim, 1, **factory)
         self.dendrite = DendriticOperator(
             config.model_dim,
