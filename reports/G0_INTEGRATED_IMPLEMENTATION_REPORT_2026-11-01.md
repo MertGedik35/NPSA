@@ -6,6 +6,7 @@
 **Contract freeze:** v0.2, commit `39d1075dad89065ebb3d4f01a079a1be7cdcc45e`<br>
 **Clean tested implementation commit:** `0232e8610eb666431ac79090e20c27612088419d`<br>
 **P1 mathematical correction commit:** `167c4a25f941f59b2c5992d45d3b26102f73f30b`<br>
+**P1 projection-binding correction commit:** `82a650343a9b3b2a2bd8ff057ec4989196b9c15e`<br>
 **Device/dtype:** CPU / float64 reference; existing registered float32 tests unchanged
 
 ## Scope and implementation
@@ -110,6 +111,37 @@ This resolves the mathematical inconsistency without changing frozen v1.4 or
 v1.4.1, adding architecture, rerunning the registered experiment, or entering
 G1.
 
+### Final Codex review P1 correction — fast projection biases
+
+The requested fresh Codex review of `d08466d` found a second equation-binding
+inconsistency. Contract v0.2 defines `W_q_fast u`, `W_k_fast u`, and
+`W_value u` without additive offsets, while the implementation had inherited
+PyTorch `nn.Linear`'s default biases. The gate is different: its equation
+explicitly includes `b_beta`.
+
+Commit `82a650343a9b3b2a2bd8ff057ec4989196b9c15e` sets `bias=False` only for
+the fast query, key, and value maps and retains the fast-gate bias. A direct
+contract test asserts those four conditions for both stages. No recurrent,
+routing, memory, graph, objective, or optimization equation was added or
+changed.
+
+Verification on that commit:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -k integrated -ra
+# 16 passed, 155 deselected in 5.20s
+
+.\.venv\Scripts\python.exe -m pytest -ra
+# collected 171 items; 171 passed, 0 failed, 0 skipped in 7.74s
+```
+
+The previously registered full training/ablation run below was executed before
+this bias correction and is retained as historical evidence rather than silently
+rewritten. It is not an exact training result for the final bias-free parameter
+binding. Per the task constraint, the registered experiment was not rerun. The
+deterministic I6 trainability regression did run on the bias-free model and
+passed as part of the 171-test suite.
+
 ## I0–I6 evidence
 
 | Gate | Result | Evidence |
@@ -171,6 +203,9 @@ evidence for superiority.
 - `torch.inference_mode()` is deliberately rejected by derivative-based MREH;
   `torch.no_grad()` is supported and tested.
 - The registered recall task does not isolate the graph mechanism.
+- The recorded full training/ablation run predates the final fast-projection
+  bias correction; only the deterministic I6 training regression has been run
+  on the exact bias-free final binding.
 - No language-model quality, generalization, biological fidelity or G1 claim is made.
 
 ## Scoped decision
