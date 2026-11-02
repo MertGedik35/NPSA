@@ -2,10 +2,17 @@
 
 > **DRAFT — Pending independent scientific review. No experiment execution authorized.**
 
-Contract version: `0.1-draft`<br>
+Contract version: `0.1.1-draft`<br>
 Contract date: 2026-11-02<br>
 Repository baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
 Scope: preregistration of a future G0 experiment; no implementation or execution is authorized by this document.
+
+Version `0.1.1-draft` is a provenance-identity erratum to `0.1-draft`.
+It separates immutable dataset identity from paired-run/result provenance so the
+same dataset manifest is used by every registered seed and arm, and defines an
+acyclic child-to-parent hash hierarchy. It changes no hypothesis, data
+distribution, episode layout, model arm, training budget, statistical
+procedure, acceptance threshold or architecture.
 
 ## 1. Purpose and claim boundary
 
@@ -273,20 +280,86 @@ The required overlap matrix is:
 - `seen_composition`, `unseen_binding` and `heldout_composition` are each disjoint from `train` and from one another on canonical episode signatures, answer-binding keys and fact-triple keys;
 - provenance hashes are used to verify immutable bytes and origin, never as a substitute for semantic disjointness.
 
-### 6.4 Identifiers and hashes
+### 6.4 Dataset and run identifiers and hashes
 
-Every generated item shall include:
+Every generated dataset item and its canonical metadata shall include:
 
 - `generator_version` and source commit;
-- `split`, `dataset_seed`, paired run seed and `episode_id`;
+- `split`, `dataset_seed` and `episode_id`;
 - `template_id`, query family and ordered relation pair;
 - canonical source triples and canonical episode signature;
 - absolute token IDs and answer position;
 - source block IDs compatible with KIA session/chunk records;
-- SHA-256 of the canonical token serialization and metadata;
-- split-manifest SHA-256 and full-dataset manifest SHA-256.
+- SHA-256 of the canonical token serialization, metadata and episode payload.
 
-Canonical hashing shall specify UTF-8, sorted JSON keys, no insignificant whitespace and decimal integer arrays. The implementation must test that regenerating with the same version and seed reproduces every hash, and that no prohibited signature or binding crosses splits.
+Dataset items, canonical dataset metadata and dataset manifests shall not contain
+`paired_run_seed`, model-initialization seed, arm identifier, execution
+environment, training configuration, run identifier or result identifier. The
+full dataset manifest and every episode and split-manifest byte sequence and
+SHA-256 value must be identical for all ten paired seeds and all A/B/C arms.
+
+Run/result provenance shall be stored separately from dataset artifacts and
+hashed independently. Each run/result provenance record shall include the
+referenced full-dataset manifest SHA-256, `paired_run_seed`, model-initialization
+seed, arm identifier, execution environment, training configuration, run
+identifier and result identifier. Changing a run seed may change run/result
+metadata and its hashes; it must never change an episode, split-manifest or
+full-dataset byte sequence or SHA-256 value.
+
+The hash dependency graph is strictly acyclic:
+
+```text
+token and metadata payloads -> episode digest
+ordered episode digests     -> split-manifest digest
+ordered split digests       -> full-dataset-manifest digest
+full-dataset digest         -> run-manifest digest
+run digest + artifact bytes -> result/checksum-manifest digest
+```
+
+An arrow means that the parent payload may contain the already computed child
+digest. A child payload shall never contain a parent digest. In particular,
+episode records contain neither split-manifest nor full-dataset digests, split
+manifests contain no full-dataset digest, and dataset artifacts contain no run
+or result digest.
+
+Let `J(x)` be the UTF-8 encoding of JSON value `x` with sorted object keys,
+compact separators, no insignificant whitespace, decimal integers and no
+trailing LF. JSONL files append exactly one LF to each stored record, but the
+dataset identity digests below cover `J(x)` without that record terminator:
+
+- `token_sha256 = SHA256(J(token_ids))`;
+- `metadata_sha256 = SHA256(J(dataset_metadata))`, where `dataset_metadata`
+  contains no digest field and no run provenance;
+- `episode_sha256 = SHA256(J({"metadata": dataset_metadata,
+  "token_ids": token_ids}))`; the serialized episode may expose the three
+  digests in a sibling `hashes` envelope, but that envelope is outside the
+  episode digest payload;
+- `split_manifest_sha256 = SHA256(J({"episode_hashes":
+  sorted_episode_sha256, "split": split_name}))`; its self-digest is stored
+  beside, not inside, that payload;
+- `dataset_manifest_sha256 = SHA256(J(dataset_manifest_payload))`, where the
+  payload contains the generator version, source commit, dataset seed,
+  relation-pair allocation and split descriptors ordered by split name. Each
+  split descriptor contains only `split`, `episode_count` and the already
+  computed `split_manifest_sha256`. The dataset self-digest is stored outside
+  this payload.
+
+Likewise, `run_manifest_sha256 = SHA256(J(run_manifest_payload))`. The run
+payload contains the referenced `dataset_manifest_sha256`, `paired_run_seed`,
+model-initialization seed, arm identifier, execution environment, training
+configuration, run identifier and result identifier, but not its own digest.
+Its self-digest is stored in an outer envelope or detached sidecar. A result
+checksum-manifest payload may contain the run-manifest digest and SHA-256 values
+of the exact stored bytes of other result artifacts (including their line
+terminators); it shall not contain its own digest. Its self-digest is likewise
+stored outside its hashed payload, and the checksum manifest shall not list its
+own envelope or sidecar as a child artifact.
+
+The implementation must test that regenerating a dataset with the same
+generator version and dataset seed reproduces every dataset byte and hash, that
+all registered run seeds and arms reference the same dataset-manifest identity,
+that changing run provenance changes no dataset digest, and that no prohibited
+signature or binding crosses splits.
 
 Planned sizes are fixed in the experiment card. No item may be regenerated selectively after outcomes are observed.
 
