@@ -91,8 +91,9 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 
 ## PR review corrections
 
-The first independent Codex pass on commit `d62bd633517b03eaba51483929b3da02ba2825b5`
-identified one P1 and three P2 fail-closed gaps. The branch now:
+Independent Codex passes over the initial PR heads, beginning with commit
+`d62bd633517b03eaba51483929b3da02ba2825b5`, identified one P1 and three P2
+fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
   identity, verifies adjacent update continuity, and binds checkpoint
