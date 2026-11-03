@@ -138,6 +138,29 @@ def test_checkpoint_rejects_unsafe_paths_before_read_or_allocation() -> None:
     with pytest.raises(ContractValidationError, match="normalized relative"):
         deserialize_checkpoint_metadata(canonical_json_line(value))
 
+    value = json.loads(encoded.metadata_bytes)
+    value["payload"]["tensors"][0]["relative_path"] = "tensors/other.bin"
+    value["checkpoint_metadata_sha256"] = sha256_hex(
+        canonical_json_bytes(value["payload"])
+    )
+    with pytest.raises(ContractValidationError, match="derived from"):
+        deserialize_checkpoint_metadata(canonical_json_line(value))
+
+
+def test_checkpoint_rejects_out_of_band_metadata_bundle_mismatch(
+    workspace_tmp_path: Path,
+) -> None:
+    root = workspace_tmp_path
+    encoded = _encoded_checkpoint()
+    _write_bundle(root)
+    (root / "metadata.json").write_bytes(b'{}\n')
+    with pytest.raises(ContractValidationError, match="bundle metadata"):
+        validate_checkpoint_bundle(
+            root=root,
+            metadata_bytes=encoded.metadata_bytes,
+            allowlist=_allowlist(),
+        )
+
 
 def test_checkpoint_authorization_and_step600_boundaries() -> None:
     synthetic = ExecutionAuthorization.synthetic_fixture()

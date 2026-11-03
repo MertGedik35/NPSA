@@ -23,7 +23,7 @@ bulk registered-dataset entry point in this change.
 | `batch_stream.py` | Domain-separated SHA-256 seed derivation, PCG64 raw draws, unbiased rejection sampling, explicit Fisher–Yates shuffling, and exact 4,800-index schedule artifacts. |
 | `runner_config.py` | Frozen constants, execution authorization boundaries, identifier derivation, strict run/environment configuration, and encoder-version clock. |
 | `runner_logging.py` | Exact prediction, metric, and failure schemas; canonical serialization; full metric-sequence validation; independent loss and accuracy reconstruction. |
-| `checkpoint.py` | Diagnostic step-600 checkpoint schema and safe raw-tensor validation without pickle, `torch.load`, restore, or resume behavior. |
+| `checkpoint.py` | Diagnostic step-600 checkpoint schema, deterministic tensor paths, bundle-metadata coherence, and safe raw-tensor validation without pickle, `torch.load`, restore, or resume behavior. |
 | `runner.py` | Monotone runner lifecycle, synthetic-only batch/evaluation executor, exact next-token and answer losses, one-update test path, evaluation isolation, and stale-store checks. |
 | `result_manifest.py` | Acyclic top-level result manifest construction and strict successful/terminal-failure completeness validation. |
 | `runner_manifests.py` | Self-digested environment and A/B/C arm manifests with registered seed ordering and outcome-field rejection. |
@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 38 passed, 1 warning in 12.57s
+# 39 passed (final focused count; checkpoint bundle-coherence regression added)
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 309 passed, 1 warning in 27.87s
+# 310 passed, 1 warning in 28.09s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0

@@ -90,6 +90,10 @@ class TensorDescriptor:
         if self.byte_count != elements * itemsize:
             raise ContractValidationError("tensor byte_count does not match shape/dtype")
         normalized_relative_path("tensor relative_path", self.relative_path)
+        if self.relative_path != f"tensors/{self.name}.bin":
+            raise ContractValidationError(
+                "tensor relative_path must be derived from its tensor name"
+            )
         require_sha256("tensor sha256", self.sha256)
 
     def primitive(self) -> dict[str, Any]:
@@ -323,6 +327,11 @@ def validate_checkpoint_bundle(
     if total > max_total_bytes:
         raise ContractValidationError("checkpoint exceeds configured byte limit")
     root = root.resolve()
+    metadata_path = root / "metadata.json"
+    if not metadata_path.is_file() or metadata_path.read_bytes() != metadata_bytes:
+        raise ContractValidationError(
+            "checkpoint metadata bytes do not match bundle metadata.json"
+        )
     expected_files = {"metadata.json"}
     for descriptor in metadata.tensors:
         expected = allowlist[descriptor.name]
