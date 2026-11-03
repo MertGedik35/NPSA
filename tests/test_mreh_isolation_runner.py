@@ -59,6 +59,20 @@ def test_registered_loss_is_exact_23_transition_mean() -> None:
     torch.testing.assert_close(actual, expected, rtol=0, atol=0)
     with pytest.raises(ContractValidationError, match="registered shape"):
         registered_next_token_loss(logits[:1], tokens[:1])
+    with pytest.raises(ContractValidationError, match="CPU float64"):
+        registered_next_token_loss(logits.float(), tokens)
+
+
+def test_executor_rejects_non_float64_model() -> None:
+    model = build_registered_reference(101).float()
+    with pytest.raises(ContractValidationError, match="model tensors must be float64"):
+        SyntheticBatchExecutor(
+            model=model,
+            optimizer=build_registered_optimizer(model),
+            paired_run_seed=101,
+            arm=ArmName.FULL,
+            authorization=ExecutionAuthorization.synthetic_fixture(),
+        )
 
 
 def test_state_machine_is_monotone_terminal_and_has_no_resume() -> None:

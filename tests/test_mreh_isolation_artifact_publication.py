@@ -14,6 +14,10 @@ from npsa.experiments.mreh_isolation.artifact_validation import (
     parse_float64_hex,
 )
 from npsa.experiments.mreh_isolation.schema import ContractValidationError
+from npsa.experiments.mreh_isolation.serialization import (
+    canonical_json_bytes,
+    sha256_hex,
+)
 
 
 @pytest.fixture
@@ -104,7 +108,7 @@ def test_process_control_interruption_is_quarantined_and_reserved(
         assert (staging / "result_manifest.json").is_file()
         raise interruption
 
-    with pytest.raises(type(interruption)):
+    with pytest.raises(type(interruption)) as caught:
         atomic_publish_directory(
             root=workspace_tmp_path,
             relative_directory="runs/101/C",
@@ -120,6 +124,27 @@ def test_process_control_interruption_is_quarantined_and_reserved(
     assert (quarantined[0] / "metrics.jsonl").is_file()
     assert (quarantined[0] / "result_manifest.json").is_file()
     assert len(list((workspace_tmp_path / ".reservations").iterdir())) == 1
+    inventory_path = caught.value.quarantine_inventory_path
+    assert inventory_path.parent == workspace_tmp_path / ".quarantine-inventories"
+    inventory = decode_canonical_json_line(
+        inventory_path.read_bytes(), name="quarantine inventory"
+    )
+    assert inventory["quarantine_inventory_sha256"] == (
+        caught.value.quarantine_inventory_sha256
+    )
+    assert inventory["quarantine_inventory_sha256"] == sha256_hex(
+        canonical_json_bytes(inventory["payload"])
+    )
+    assert inventory["payload"]["publication_identity"] == "runs/101/C"
+    files = inventory["payload"]["files"]
+    assert [item["relative_path"] for item in files] == [
+        "metrics.jsonl",
+        "result_manifest.json",
+    ]
+    for item in files:
+        data = (quarantined[0] / item["relative_path"]).read_bytes()
+        assert item["byte_count"] == len(data)
+        assert item["sha256"] == sha256_hex(data)
     with pytest.raises(FileExistsError):
         atomic_publish_directory(
             root=workspace_tmp_path,

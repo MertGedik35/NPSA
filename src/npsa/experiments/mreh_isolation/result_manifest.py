@@ -165,6 +165,11 @@ class ResultManifest:
         }
         if set(run_keys) & set(missing_keys):
             raise ContractValidationError("a run cannot be both present and missing")
+        completed_seeds = {
+            item.paired_run_seed
+            for item in self.runs
+            if item.status == StudyStatus.COMPLETED.value
+        }
         if self.study_status is StudyStatus.COMPLETED:
             if self.environment_sha256 is None or self.arm_manifest_sha256 is None:
                 raise ContractValidationError("completed study requires environment and arm digests")
@@ -176,10 +181,24 @@ class ResultManifest:
                 raise ContractValidationError("completed study contains a non-completed run")
             if self.failures_sha256 != sha256_hex(b""):
                 raise ContractValidationError("completed study requires an empty failures file")
-        elif set(run_keys) | set(missing_keys) != planned:
-            raise ContractValidationError("terminal manifest must account for all 30 runs")
-        elif self.failures_sha256 == sha256_hex(b""):
-            raise ContractValidationError("terminal failure requires a nonempty failure record")
+        else:
+            if completed_seeds:
+                if self.environment_sha256 is None or self.arm_manifest_sha256 is None:
+                    raise ContractValidationError(
+                        "completed runs require environment and arm digests"
+                    )
+                if not completed_seeds.issubset(set(schedule_seeds)):
+                    raise ContractValidationError(
+                        "completed runs require their seed schedule descriptors"
+                    )
+            if set(run_keys) | set(missing_keys) != planned:
+                raise ContractValidationError(
+                    "terminal manifest must account for all 30 runs"
+                )
+            if self.failures_sha256 == sha256_hex(b""):
+                raise ContractValidationError(
+                    "terminal failure requires a nonempty failure record"
+                )
         expected = sha256_hex(canonical_json_bytes(self.payload()))
         if self.result_manifest_sha256 != expected:
             raise ContractValidationError("result manifest SHA-256 mismatch")

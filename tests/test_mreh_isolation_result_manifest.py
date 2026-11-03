@@ -246,3 +246,36 @@ def test_result_manifest_rejects_self_hash_corruption_and_missing_accounting() -
             missing_planned_runs=missing[:-1],
             failures_sha256=H64,
         )
+
+
+@pytest.mark.parametrize("missing_dependency", ["environment", "arm", "schedule"])
+def test_terminal_result_preserves_completed_run_dependencies(
+    missing_dependency: str,
+) -> None:
+    study, _ = _study()
+    completed = RunDescriptor(101, "A", "run-101-A", "result-101-A", "completed", H64)
+    missing = tuple(
+        MissingRunDescriptor(seed, arm)
+        for seed in REGISTERED_PAIRED_RUN_SEEDS
+        for arm in ARMS
+        if (seed, arm) != (101, "A")
+    )
+    environment_sha256 = None if missing_dependency == "environment" else H64
+    arm_manifest_sha256 = None if missing_dependency == "arm" else H64
+    schedules = ()
+    if missing_dependency != "schedule":
+        schedules = (
+            ScheduleDescriptor(101, build_batch_schedule(101).batch_schedule_sha256),
+        )
+    with pytest.raises(ContractValidationError, match="completed runs require"):
+        build_result_manifest(
+            study_id=study,
+            dataset_manifest_sha256=H64,
+            environment_sha256=environment_sha256,
+            arm_manifest_sha256=arm_manifest_sha256,
+            schedules=schedules,
+            study_status=StudyStatus.INTERRUPTED_INFRASTRUCTURE,
+            runs=(completed,),
+            missing_planned_runs=missing,
+            failures_sha256=NONEMPTY_FAILURE_HASH,
+        )

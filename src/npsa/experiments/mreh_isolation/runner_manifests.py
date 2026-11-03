@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any, Mapping
 
+from .arms import build_registered_reference, model_configuration_payload
 from .artifact_validation import (
     decode_canonical_json_line,
     require_exact_keys,
@@ -44,6 +47,48 @@ _FINGERPRINT_KEYS = {
     "pre_configuration_sha256",
     "pre_state_sha256",
 }
+
+
+def _hex_floats(value: Any) -> Any:
+    if isinstance(value, float):
+        return value.hex()
+    if isinstance(value, Mapping):
+        return {str(key): _hex_floats(item) for key, item in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_hex_floats(item) for item in value]
+    return value
+
+
+@lru_cache(maxsize=1)
+def _registered_model_configuration() -> dict[str, Any]:
+    return _hex_floats(
+        model_configuration_payload(
+            build_registered_reference(REGISTERED_PAIRED_RUN_SEEDS[0])
+        )
+    )
+
+
+def registered_model_configuration() -> dict[str, Any]:
+    """Return the exact outcome-free WP3 reference configuration."""
+
+    return deepcopy(_registered_model_configuration())
+
+
+def registered_optimizer_configuration() -> dict[str, Any]:
+    """Return the exact reviewed Adam configuration in canonical JSON form."""
+
+    return {
+        "amsgrad": False,
+        "betas": [float(0.9).hex(), float(0.999).hex()],
+        "capturable": False,
+        "differentiable": False,
+        "eps": float(1.0e-8).hex(),
+        "foreach": None,
+        "fused": None,
+        "lr": float(0.005).hex(),
+        "maximize": False,
+        "weight_decay": float(0.0).hex(),
+    }
 
 
 @dataclass(frozen=True)
@@ -103,10 +148,16 @@ def validate_arm_manifest_payload(payload: Mapping[str, Any]) -> str:
     if item["schema"] != ARM_MANIFEST_SCHEMA:
         raise ContractValidationError("unsupported arm manifest schema")
     require_git_sha("wp3_commit", item["wp3_commit"])
-    for name in ("registered_model_configuration", "registered_optimizer_configuration"):
-        if not isinstance(item[name], dict) or not item[name]:
-            raise ContractValidationError(f"{name} must be a nonempty object")
-        canonical_json_bytes(item[name])
+    model_configuration = item["registered_model_configuration"]
+    if not isinstance(model_configuration, dict):
+        raise ContractValidationError("registered_model_configuration must be an object")
+    if model_configuration != _registered_model_configuration():
+        raise ContractValidationError("registered model configuration differs from WP3")
+    optimizer_configuration = item["registered_optimizer_configuration"]
+    if not isinstance(optimizer_configuration, dict):
+        raise ContractValidationError("registered_optimizer_configuration must be an object")
+    if optimizer_configuration != registered_optimizer_configuration():
+        raise ContractValidationError("registered optimizer configuration differs from WP3")
     arms = item["arms"]
     if not isinstance(arms, list) or len(arms) != 3:
         raise ContractValidationError("arm manifest must contain exactly A/B/C")
@@ -204,6 +255,8 @@ __all__ = [
     "build_environment_manifest",
     "deserialize_arm_manifest",
     "deserialize_environment_manifest",
+    "registered_model_configuration",
+    "registered_optimizer_configuration",
     "serialize_arm_manifest",
     "serialize_environment_manifest",
     "validate_arm_manifest_payload",

@@ -19,14 +19,14 @@ bulk registered-dataset entry point in this change.
 
 | Module | Responsibility |
 |---|---|
-| `artifact_validation.py` | Strict canonical JSON/JSONL parsing, duplicate-key and non-canonical-byte rejection, path and digest validation, atomic no-clobber directory publication, quarantine on failure. |
+| `artifact_validation.py` | Strict canonical JSON/JSONL parsing, duplicate-key and non-canonical-byte rejection, path and digest validation, atomic no-clobber directory publication, quarantine on failure, and identity-bound quarantine inventories. |
 | `batch_stream.py` | Domain-separated SHA-256 seed derivation, PCG64 raw draws, unbiased rejection sampling, explicit Fisher–Yates shuffling, and exact 4,800-index schedule artifacts. |
 | `runner_config.py` | Frozen constants, execution authorization boundaries, identifier derivation, strict run/environment configuration, and encoder-version clock. |
 | `runner_logging.py` | Exact prediction, metric, and failure schemas; canonical serialization; single-run identity and encoder-clock continuity; independent loss and accuracy reconstruction. |
 | `checkpoint.py` | Diagnostic step-600 checkpoint schema, deterministic tensor paths, bundle-metadata coherence, and safe raw-tensor validation without pickle, `torch.load`, restore, or resume behavior. |
-| `runner.py` | Monotone runner lifecycle, synthetic-only batch/evaluation executor, exact next-token and answer losses, one-update test path, evaluation isolation, and stale-store checks. |
+| `runner.py` | Monotone runner lifecycle, synthetic-only batch/evaluation executor, exact CPU-float64 next-token and answer losses, one-update test path, evaluation isolation, and stale-store checks. |
 | `result_manifest.py` | Acyclic top-level result manifest construction and strict successful/terminal-failure completeness validation. |
-| `runner_manifests.py` | Self-digested environment and A/B/C arm manifests with registered seed ordering and outcome-field rejection. |
+| `runner_manifests.py` | Self-digested environment and A/B/C arm manifests with exact WP3 model/optimizer configuration, registered seed ordering and outcome-field rejection. |
 
 ## Contract-to-code compliance matrix
 
@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 49 passed, 1 warning in 17.55s
+# 55 passed, 1 warning in 20.52s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 320 passed, 1 warning in 30.78s
+# 326 passed, 1 warning in 42.72s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -92,7 +92,7 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 ## PR review corrections
 
 Independent Codex passes over the initial PR heads, beginning with commit
-`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and ten P2
+`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and fourteen P2
 fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
@@ -125,6 +125,15 @@ fail-closed gaps. The branch now:
   reservation and re-raising the original process-control exception;
 - rejects any top-level result manifest that reuses a `run_id` or `result_id`
   across different seed/arm descriptors.
+- validates the arm manifest's nested model and Adam configurations against the
+  exact outcome-free WP3 definitions;
+- requires terminal manifests with completed runs to retain the environment,
+  arm and corresponding seed-schedule dependencies;
+- persists a canonical, publication-identity-bound inventory of quarantined
+  relative paths, byte counts and SHA-256 values and exposes its digest on the
+  re-raised terminal exception;
+- rejects non-CPU or non-float64 model/logit execution before registered loss or
+  evaluation calculations.
 
 Focused regressions reproduce each prior acceptance path and require rejection.
 A fresh independent review is required on the correction commit before merge.

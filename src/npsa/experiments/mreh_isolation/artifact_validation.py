@@ -18,6 +18,7 @@ from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
 
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 GIT_SHA_RE = re.compile(r"[0-9a-f]{40}")
+QUARANTINE_INVENTORY_SCHEMA = "npsa-g0-mreh-quarantine-inventory-v1"
 
 
 def require_sha256(name: str, value: object) -> str:
@@ -144,6 +145,36 @@ def _write_exact_file(path: Path, data: bytes) -> None:
         os.fsync(handle.fileno())
 
 
+def _quarantine_inventory(
+    *, directory: Path, publication_identity: str
+) -> tuple[bytes, str]:
+    files = []
+    for path in sorted(
+        (item for item in directory.rglob("*") if item.is_file()),
+        key=lambda item: item.relative_to(directory).as_posix(),
+    ):
+        data = path.read_bytes()
+        files.append(
+            {
+                "byte_count": len(data),
+                "relative_path": path.relative_to(directory).as_posix(),
+                "sha256": sha256_hex(data),
+            }
+        )
+    payload = {
+        "files": files,
+        "publication_identity": publication_identity,
+        "schema": QUARANTINE_INVENTORY_SCHEMA,
+    }
+    digest = sha256_hex(canonical_json_bytes(payload))
+    return (
+        canonical_json_line(
+            {"payload": payload, "quarantine_inventory_sha256": digest}
+        ),
+        digest,
+    )
+
+
 def atomic_publish_directory(
     *,
     root: Path,
@@ -182,7 +213,11 @@ def atomic_publish_directory(
 
     root = root.resolve()
     relative = PurePosixPath(relative_directory)
-    if relative.parts[0] in {".quarantine", ".reservations"}:
+    if relative.parts[0] in {
+        ".quarantine",
+        ".quarantine-inventories",
+        ".reservations",
+    }:
         raise ContractValidationError("publication path uses a reserved namespace")
     final_directory = root.joinpath(*relative.parts)
     final_directory.parent.mkdir(parents=True, exist_ok=True)
@@ -220,12 +255,22 @@ def atomic_publish_directory(
         if validate is not None:
             validate(staging)
         os.replace(staging, final_directory)
-    except BaseException:
+    except BaseException as error:
         quarantine_root = root / ".quarantine"
         quarantine_root.mkdir(parents=True, exist_ok=True)
-        quarantine = quarantine_root / staging.name
+        quarantine = quarantine_root / reservation_key
         if staging.exists():
             os.replace(staging, quarantine)
+            inventory_bytes, inventory_sha256 = _quarantine_inventory(
+                directory=quarantine,
+                publication_identity=relative_directory,
+            )
+            inventory_path = (
+                root / ".quarantine-inventories" / f"{reservation_key}.json"
+            )
+            _write_exact_file(inventory_path, inventory_bytes)
+            error.quarantine_inventory_sha256 = inventory_sha256
+            error.quarantine_inventory_path = inventory_path
         raise
 
     digests = {
@@ -237,6 +282,7 @@ def atomic_publish_directory(
 
 __all__ = [
     "GIT_SHA_RE",
+    "QUARANTINE_INVENTORY_SCHEMA",
     "PublicationInterrupted",
     "PublicationResult",
     "SHA256_RE",

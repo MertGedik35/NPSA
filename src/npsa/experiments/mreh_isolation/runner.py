@@ -112,12 +112,29 @@ class SyntheticEvaluationResult:
 def registered_next_token_loss(logits: Tensor, token_ids: Tensor) -> Tensor:
     if logits.shape != (REGISTERED_BATCH_SIZE, EPISODE_LENGTH, VOCAB_SIZE):
         raise ContractValidationError("logits must have registered shape [8,24,66]")
+    _validate_registered_logits(logits)
     _validate_token_batch(token_ids)
     return F.cross_entropy(
         logits[:, 0:23, :].reshape(REGISTERED_BATCH_SIZE * 23, VOCAB_SIZE),
         token_ids[:, 1:24].reshape(REGISTERED_BATCH_SIZE * 23),
         reduction="mean",
     )
+
+
+def _validate_registered_logits(logits: Tensor) -> None:
+    if logits.device.type != "cpu" or logits.dtype != torch.float64:
+        raise ContractValidationError("WP4 logits must be CPU float64")
+
+
+def _validate_registered_model_runtime(model: IntegratedNPSA) -> None:
+    tensors = tuple(model.parameters()) + tuple(model.buffers())
+    if not tensors:
+        raise ContractValidationError("WP4 model must contain registered tensors")
+    for tensor in tensors:
+        if tensor.device.type != "cpu":
+            raise ContractValidationError("WP4 model tensors must be on CPU")
+        if tensor.is_floating_point() and tensor.dtype != torch.float64:
+            raise ContractValidationError("WP4 floating model tensors must be float64")
 
 
 def _validate_token_batch(token_ids: Tensor) -> None:
@@ -190,6 +207,7 @@ class SyntheticBatchExecutor:
         authorization: ExecutionAuthorization,
     ) -> None:
         require_authorization(ExecutionMode.SYNTHETIC, authorization)
+        _validate_registered_model_runtime(model)
         self.model = model
         self.optimizer = optimizer
         self.authorization = authorization
@@ -219,6 +237,7 @@ class SyntheticBatchExecutor:
             stores=stores,
             source_id="wp4-synthetic-fixture",
         )
+        _validate_registered_logits(output.logits)
         self.clock.assert_unchanged(self.model)
         if any(
             trace.final_store_version != 3 or len(trace.blocks) != 3

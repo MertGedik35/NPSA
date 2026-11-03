@@ -10,6 +10,8 @@ from npsa.experiments.mreh_isolation.runner_manifests import (
     build_environment_manifest,
     deserialize_arm_manifest,
     deserialize_environment_manifest,
+    registered_model_configuration,
+    registered_optimizer_configuration,
     serialize_arm_manifest,
     serialize_environment_manifest,
 )
@@ -87,8 +89,8 @@ def _arm_payload() -> dict[str, object]:
             {"fingerprints": fingerprints, "seed": seed}
             for seed in REGISTERED_PAIRED_RUN_SEEDS
         ],
-        "registered_model_configuration": {"dtype": "torch.float64"},
-        "registered_optimizer_configuration": {"lr": float(0.005).hex()},
+        "registered_model_configuration": registered_model_configuration(),
+        "registered_optimizer_configuration": registered_optimizer_configuration(),
         "schema": "npsa-g0-mreh-arm-manifest-v1",
         "wp3_commit": "c" * 40,
     }
@@ -126,4 +128,17 @@ def test_arm_manifest_rejects_unknown_fields_and_negative_capacity() -> None:
     payload = _arm_payload()
     payload["arms"][0]["stored_parameters"] = -1  # type: ignore[index]
     with pytest.raises(ContractValidationError, match="non-negative"):
+        build_arm_manifest(payload)
+
+
+@pytest.mark.parametrize("configuration", ["model", "optimizer"])
+def test_arm_manifest_rejects_registered_configuration_drift(
+    configuration: str,
+) -> None:
+    payload = _arm_payload()
+    if configuration == "model":
+        payload["registered_model_configuration"]["outcome"] = "leak"  # type: ignore[index]
+    else:
+        payload["registered_optimizer_configuration"]["lr"] = float(1.0).hex()  # type: ignore[index]
+    with pytest.raises(ContractValidationError, match="configuration differs from WP3"):
         build_arm_manifest(payload)
