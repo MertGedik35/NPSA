@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 55 passed, 1 warning in 20.52s
+# 55 passed, 1 warning in 18.93s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 326 passed, 1 warning in 42.72s
+# 326 passed, 1 warning in 57.73s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -92,7 +92,7 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 ## PR review corrections
 
 Independent Codex passes over the initial PR heads, beginning with commit
-`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and fourteen P2
+`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and fifteen P2
 fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
@@ -134,6 +134,9 @@ fail-closed gaps. The branch now:
   re-raised terminal exception;
 - rejects non-CPU or non-float64 model/logit execution before registered loss or
   evaluation calculations.
+- requires every A/B/C arm descriptor to match the registered intervention,
+  exact WP3 node/edge configuration and frozen capacity counts, preventing
+  substituted graphs or outcome-bearing nested graph metadata.
 
 Focused regressions reproduce each prior acceptance path and require rejection.
 A fresh independent review is required on the correction commit before merge.

@@ -10,6 +10,7 @@ from npsa.experiments.mreh_isolation.runner_manifests import (
     build_environment_manifest,
     deserialize_arm_manifest,
     deserialize_environment_manifest,
+    registered_arm_descriptors,
     registered_model_configuration,
     registered_optimizer_configuration,
     serialize_arm_manifest,
@@ -60,20 +61,7 @@ def _environment() -> dict[str, object]:
 
 
 def _arm_payload() -> dict[str, object]:
-    arms = []
-    for arm in ("A", "B", "C"):
-        arms.append(
-            {
-                "arm": arm,
-                "forward_exercised_parameters": 90,
-                "graph_edges": ["root->part"],
-                "graph_nodes": ["root", "part"],
-                "intervention": f"fixture-{arm}",
-                "optimizer_parameters": 100,
-                "stored_parameters": 100,
-                "trainable_parameters": 100 if arm == "A" else 90,
-            }
-        )
+    arms = registered_arm_descriptors()
     fingerprints = {
         arm: {
             "post_configuration_sha256": H64,
@@ -127,7 +115,12 @@ def test_arm_manifest_rejects_unknown_fields_and_negative_capacity() -> None:
         build_arm_manifest(payload)
     payload = _arm_payload()
     payload["arms"][0]["stored_parameters"] = -1  # type: ignore[index]
-    with pytest.raises(ContractValidationError, match="non-negative"):
+    with pytest.raises(ContractValidationError, match="registered WP3 arms"):
+        build_arm_manifest(payload)
+
+    payload = _arm_payload()
+    payload["arms"][0]["graph_nodes"] = [{"outcome": "leak"}]  # type: ignore[index]
+    with pytest.raises(ContractValidationError, match="registered WP3 arms"):
         build_arm_manifest(payload)
 
 

@@ -7,7 +7,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Mapping
 
-from .arms import build_registered_reference, model_configuration_payload
+from .arms import (
+    ArmName,
+    build_registered_reference,
+    construct_registered_arms,
+    model_configuration_payload,
+)
 from .artifact_validation import (
     decode_canonical_json_line,
     require_exact_keys,
@@ -91,6 +96,43 @@ def registered_optimizer_configuration() -> dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
+def _registered_arm_descriptors() -> tuple[dict[str, Any], ...]:
+    bundle = construct_registered_arms(REGISTERED_PAIRED_RUN_SEEDS[0])
+    interventions = {
+        ArmName.FULL: "full",
+        ArmName.GRAPH_OUTPUT_DISABLED: "graph_output_disabled",
+        ArmName.RELATION_EDGES_DISABLED: "relation_edges_disabled",
+    }
+    trainable = {
+        ArmName.FULL: 6374,
+        ArmName.GRAPH_OUTPUT_DISABLED: 6230,
+        ArmName.RELATION_EDGES_DISABLED: 6374,
+    }
+    descriptors = []
+    for name in ArmName:
+        configuration = model_configuration_payload(bundle.arm(name).model)
+        descriptors.append(
+            {
+                "arm": name.value,
+                "forward_exercised_parameters": 6374,
+                "graph_edges": _hex_floats(configuration["edges"]),
+                "graph_nodes": _hex_floats(configuration["nodes"]),
+                "intervention": interventions[name],
+                "optimizer_parameters": 6374,
+                "stored_parameters": 6374,
+                "trainable_parameters": trainable[name],
+            }
+        )
+    return tuple(descriptors)
+
+
+def registered_arm_descriptors() -> list[dict[str, Any]]:
+    """Return exact outcome-free WP3 A/B/C graph and capacity descriptors."""
+
+    return deepcopy(list(_registered_arm_descriptors()))
+
+
 @dataclass(frozen=True)
 class EnvironmentManifest:
     payload: dict[str, Any]
@@ -137,12 +179,6 @@ def deserialize_environment_manifest(data: bytes) -> EnvironmentManifest:
     return manifest
 
 
-def _nonnegative_count(name: str, value: object) -> int:
-    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-        raise ContractValidationError(f"{name} must be a non-negative integer")
-    return value
-
-
 def validate_arm_manifest_payload(payload: Mapping[str, Any]) -> str:
     item = require_exact_keys("arm manifest payload", payload, _ARM_PAYLOAD_KEYS)
     if item["schema"] != ARM_MANIFEST_SCHEMA:
@@ -161,27 +197,14 @@ def validate_arm_manifest_payload(payload: Mapping[str, Any]) -> str:
     arms = item["arms"]
     if not isinstance(arms, list) or len(arms) != 3:
         raise ContractValidationError("arm manifest must contain exactly A/B/C")
-    if [arm.get("arm") if isinstance(arm, dict) else None for arm in arms] != [
-        "A",
-        "B",
-        "C",
-    ]:
+    normalized_arms = [
+        require_exact_keys(f"arm descriptor {index}", arm, _ARM_KEYS)
+        for index, arm in enumerate(arms)
+    ]
+    if [arm["arm"] for arm in normalized_arms] != ["A", "B", "C"]:
         raise ContractValidationError("arm manifest order must be A/B/C")
-    for index, arm in enumerate(arms):
-        value = require_exact_keys(f"arm descriptor {index}", arm, _ARM_KEYS)
-        if not isinstance(value["intervention"], str) or not value["intervention"]:
-            raise ContractValidationError("arm intervention must be nonempty")
-        if not isinstance(value["graph_nodes"], list) or not isinstance(
-            value["graph_edges"], list
-        ):
-            raise ContractValidationError("graph node/edge descriptors must be lists")
-        for count_name in (
-            "stored_parameters",
-            "trainable_parameters",
-            "optimizer_parameters",
-            "forward_exercised_parameters",
-        ):
-            _nonnegative_count(count_name, value[count_name])
+    if normalized_arms != list(_registered_arm_descriptors()):
+        raise ContractValidationError("arm descriptors differ from registered WP3 arms")
     paired = item["paired_seeds"]
     if not isinstance(paired, list) or [
         value.get("seed") if isinstance(value, dict) else None for value in paired
@@ -257,6 +280,7 @@ __all__ = [
     "deserialize_environment_manifest",
     "registered_model_configuration",
     "registered_optimizer_configuration",
+    "registered_arm_descriptors",
     "serialize_arm_manifest",
     "serialize_environment_manifest",
     "validate_arm_manifest_payload",
