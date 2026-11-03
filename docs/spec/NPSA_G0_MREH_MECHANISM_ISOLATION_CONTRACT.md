@@ -2,10 +2,10 @@
 
 > **DRAFT — Pending independent scientific review. No experiment execution authorized.**
 
-Contract version: `0.1.1-draft`<br>
-Contract date: 2026-11-02<br>
-Repository baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
-Scope: preregistration of a future G0 experiment; no implementation or execution is authorized by this document.
+Contract version: `0.1.2-draft`<br>
+Contract date: 2026-11-03<br>
+Repository baseline: `b6dcb89fef93299107fd390dd3de5829bca43a91` (`main`)<br>
+Scope: preregistration and runner-execution contract for a future G0 experiment; this amendment authorizes no implementation or execution.
 
 Version `0.1.1-draft` is a provenance-identity erratum to `0.1-draft`.
 It separates immutable dataset identity from paired-run/result provenance so the
@@ -13,6 +13,17 @@ same dataset manifest is used by every registered seed and arm, and defines an
 acyclic child-to-parent hash hierarchy. It changes no hypothesis, data
 distribution, episode layout, model arm, training budget, statistical
 procedure, acceptance threshold or architecture.
+
+Version `0.1.2-draft` adds the binding WP4 runner-execution contract in
+Sections 7.3-7.9. It freezes batch sampling, encoder-version timing,
+interruption semantics, evaluation reduction, result schemas and the CPU
+determinism profile before runner implementation. The batch-sampling choice
+can materially change optimization and outcomes; it is a prospective design
+decision requiring independent scientific review, not a scientifically neutral
+serialization erratum. The other rules close reproducibility and integrity
+ambiguities without changing the registered hypotheses, dataset distribution,
+model arms, equations, update budget, optimizer, endpoints or statistical
+decision rules.
 
 ## 1. Purpose and claim boundary
 
@@ -396,6 +407,478 @@ projected_seconds = 1.25 * 10 * sum_over_arms(
 
 The factor `10` is the registered seed count, `7` is initialization plus six evaluation checkpoints, and `1.25` is fixed overhead. Preflight passes only if projected time is at most 259,200 seconds (72 hours), peak process RSS is at most 16 GiB, and projected result artifacts are at most 20 GiB. The thresholds are project-operational ceilings, not scientific acceptance criteria. Failure keeps outcome-bearing execution at NO-GO; it requires a revised, independently reviewed card and cannot be repaired by inspecting labels, shortening a live run, GPU optimization or changing mathematics.
 
+The same registered one-thread CPU float64 determinism profile in Section 7.8
+applies to both preflight and any later scientific execution. WP4 support code
+may be reviewed and merged after its synthetic software-correctness tests pass;
+the preflight is a later, separately authorized execution gate. A successful
+preflight is mandatory before outcome-bearing manifest generation or execution,
+but it is not an acceptance condition for merging support code and has not yet
+been performed.
+
+### 7.3 Paired batch-index stream
+
+This section prospectively freezes a scientifically consequential sampling
+choice. With-replacement sampling would give non-uniform realized exposure
+counts, while shuffled without-replacement epochs constrain exposure imbalance
+to at most one. Either can change gradients and outcomes even with the same
+4,800-example budget. Version `0.1.2-draft` chooses shuffled
+without-replacement epochs because it gives every fixed training episode two
+exposures before any episode receives a third and avoids an uncontrolled
+per-seed exposure-count confound. Independent review must explicitly accept
+this choice before the amendment can be merged.
+
+For paired run seed `s`, define
+
+```text
+batch_seed(s) = uint64_be(first_8_bytes(
+  SHA256(UTF8("npsa/g0-mreh/wp4/batch-stream/v1/" + decimal(s)))
+)).
+```
+
+The batch generator is a dedicated NumPy `PCG64(batch_seed(s))` bit generator.
+It is never used for model initialization, evaluation, dataset generation,
+analysis or any other operation. Model initialization remains the reviewed WP3
+Torch CPU initialization using the paired seed itself. Evaluation consumes no
+RNG state.
+
+The canonical training population is the 2,048 `train` episodes sorted by
+ascending integer `episode_id`; IDs must be unique and exactly `0..2047`.
+Schedule indices are zero-based ordinals into this ordering, represented as
+JSON decimal integers in `[0, 2047]`.
+
+Each epoch starts with `[0, 1, ..., 2047]` and is shuffled by the following
+fully specified Fisher-Yates algorithm. For `i = 2047, 2046, ..., 1`, let
+`m = i + 1` and `limit = 2^64 - (2^64 mod m)`. Draw unsigned 64-bit values
+from `PCG64.random_raw()` until `x < limit`; set `j = x mod m` and swap
+positions `i` and `j`. Rejection draws consume the same dedicated stream. A
+fresh permutation is produced for every epoch without re-seeding.
+
+Concatenate epoch permutations and take the first 4,800 indices. Reshape in
+row-major order to exactly `(600, 8)`. Selection is without replacement inside
+an epoch and may repeat only in a later epoch. Because 2,048 is divisible by
+eight, epoch boundaries occur after batches 256 and 512; no registered batch
+crosses an epoch boundary. The third epoch is intentionally truncated after
+704 indices (88 complete batches). There is no incomplete batch.
+
+The canonical schedule payload is
+
+```text
+{
+  "algorithm": "pcg64-fisher-yates-without-replacement-v1",
+  "batch_size": 8,
+  "batches": [[eight decimal indices], ... exactly 600 rows],
+  "paired_run_seed": s,
+  "schema": "npsa-g0-mreh-batch-schedule-v1",
+  "train_episode_count": 2048
+}
+```
+
+and `batch_schedule_sha256 = SHA256(J(payload))`, where `J` is Section 6.4
+canonical JSON without a trailing LF. The serialized schedule envelope adds
+the digest as a sibling field outside the hashed payload. A/B/C for seed `s`
+must reference the same payload bytes and digest and consume every row in the
+same order. Different registered seeds must have different derived seeds and
+schedules; equality is a stop failure. The implementation must test the raw
+PCG64 rejection sampler against fixed hand-computed fixtures and must not call
+`Generator.permutation`, whose implementation is not the normative algorithm.
+
+### 7.4 Encoder-version identity and clock
+
+The encoder version identifies one arm's exact parameter state after a
+completed number of optimizer updates. For seed `s`, arm `a` and completed
+update count `u` in `0..600`, define
+
+```text
+encoder_version =
+  "g0-mreh-iso/encoder-v1/seed-" + decimal(s) +
+  "/arm-" + a +
+  "/step-" + zero_padded_decimal(u, 3) +
+  "/state-" + model_state_sha256
+```
+
+where `model_state_sha256` is the WP3 canonical state fingerprint computed
+after exactly `u` completed updates. Initialization evaluation and the first
+training batch use `u=000`. Training batch `u+1` uses the version for state
+`u` for all eight complete episodes and all three causal routing blocks.
+Backward and Adam update occur only after all episodes in that batch complete
+and every session/store is closed. Only after the successful atomic update and
+finite-parameter check is state `u+1` fingerprinted and its version created.
+Evaluation at steps 100, 200, 300, 400, 500 and 600 uses the corresponding
+post-update version.
+
+The version is arm- and seed-specific even when parameter bytes happen to
+match another arm. Each episode receives a fresh KIA store bound to exactly its
+expected version. Snapshot creation, exact-record reads and publication must
+reject a different version. Before an update, all batch stores must be closed
+and rendered unreachable; after an update, a test attempt to validate a saved
+old-version snapshot against the new expected version must fail. Parameter
+fingerprints taken immediately before and after each episode forward must
+match; only the single post-batch Adam update may change them. No update may
+occur inside an episode or between routing blocks.
+
+### 7.5 Interruption, checkpoint and restart policy
+
+There is no same-run resume. Checkpoints are immutable diagnostic artifacts,
+not restart-capable snapshots. No model, optimizer, RNG or log state may be
+restored to continue a stopped run. Only the complete step-600 checkpoint is a
+valid scientific endpoint; partial or scheduled-evaluation states cannot be
+selected or substituted.
+
+Every execution uses an externally reviewed
+`execution_authorization_sha256`. Together with the immutable run-key fields in
+Section 7.7 it yields one run ID. A path or ID that already exists is never
+overwritten. A scientific correctness failure produces terminal status
+`failed_correctness`; an external process, host, power or storage interruption
+with no detected invariant violation produces terminal status
+`interrupted_infrastructure`. Both preserve the original evidence, prohibit
+same-ID continuation and prevent partial results from entering comparisons.
+
+A correctness failure requires a new versioned card/contract as applicable,
+independent review, untouched manifests and a new execution authorization. An
+infrastructure interruption does not by itself change the scientific design,
+but any restart requires a new explicit restart authorization and a new
+authorization digest, and must restart the entire 30-run A/B/C × ten-seed run
+set from initialization. Selectively restarting one seed or arm is prohibited.
+The interrupted attempt remains visible and must be referenced by the new
+authorization. Outcomes from the interrupted attempt may not be used to decide
+whether to restart or alter configuration.
+
+Canonical run artifacts are published only at these boundaries:
+
+1. validated immutable environment, arm, schedule and run manifests;
+2. terminal successful run bundle after step 600 and all evaluations;
+3. terminal failure/interruption bundle.
+
+Files are written under a unique staging directory on the same filesystem,
+closed and flushed, validated and hashed, then published by atomic rename.
+Incomplete `.partial` files and staging directories are never canonical
+children of a checksum manifest. After a crash they are moved without editing
+to a quarantine path keyed by run ID and an exact-byte inventory; they are not
+parsed as successful artifacts. The result/checksum manifest is always
+published last. An absent final manifest means the result is incomplete.
+
+### 7.6 Evaluation order and numerical reduction
+
+Evaluation checkpoints are exactly completed-update counts
+`0, 100, 200, 300, 400, 500, 600`. At every checkpoint, domains are evaluated
+in this fixed order:
+
+```text
+memorization, seen_composition, unseen_binding, heldout_composition
+```
+
+Each domain contains 512 episodes sorted by ascending integer `episode_id`;
+`memorization` uses the original train `episode_id`. Evaluation batch size is
+exactly eight, producing 64 batches per domain without padding or a partial
+batch. Within a batch, episode order is the domain order. A/B/C use identical
+calls and ordering. Every episode has an independent session ID, KIA store,
+zero fast memories and zero scan states. Evaluation executes with no parameter
+or optimizer update and must leave model parameters, optimizer state, batch
+stream position and Python/NumPy/Torch RNG states byte-identical.
+
+Training loss is exactly
+
+```text
+cross_entropy(
+  logits[:, 0:23, :].reshape(8*23, 66),
+  token_ids[:, 1:24].reshape(8*23),
+  reduction="mean"
+)
+```
+
+in CPU float64. There is no ignore index, padding, class weight, label
+smoothing or auxiliary loss. The mean covers all 184 transitions equally.
+Answer-only loss is never used for training.
+
+For evaluation, compute unreduced negative log likelihood for all 23
+transitions and the answer transition `(logit position 20, target position
+21)`. Within each episode, add token losses in position order `0..22` using
+CPU float64 additions. Aggregate episode totals by ascending `episode_id` using
+Python `math.fsum` over finite Python floats. Divide once by `512*23` for
+full-transition mean and once by `512` for answer-loss mean. Perplexity is not
+registered and shall not be inferred into the primary result schema.
+
+Accuracy is accumulated only as an integer count. Prediction is
+`argmax(logits[20])`; an exact tie resolves to the lowest token ID. The label
+must be an integer in `0..65`. Any non-finite logit/loss, invalid label or
+count outside `0..512` is terminal. Metrics are converted to the canonical
+finite float64 hexadecimal representation in Section 7.7 only after the fixed
+aggregation completes. Evaluation never advances the encoder version.
+
+### 7.7 Result identities, schemas and hashing
+
+All new runner schemas use the suffix `v1` and the Section 6.4 `J` encoding:
+UTF-8, sorted object keys, compact separators, no insignificant whitespace and
+no trailing LF. Stored JSON files and every JSONL record append exactly one LF.
+Objects reject unknown, missing or duplicate keys. Integers are JSON decimal
+integers, booleans are JSON booleans and no JSON numeric float is allowed.
+A finite float64 is encoded as the lowercase string returned by Python
+`float.hex()` after round-tripping the exact CPU float64 value; non-finite
+values are prohibited. Parsers must decode the string, require finiteness and
+require re-encoding to reproduce the same string.
+
+Timestamps are forbidden in scientific identity payloads, metrics,
+predictions, checkpoints and failure records. Optional operational UTC
+timestamps may appear only in `operational_timestamps.json` using canonical
+`YYYY-MM-DDTHH:MM:SS.ffffffZ`; they do not enter run/result ID derivation but,
+if present, their exact file bytes are included in the result checksum.
+
+#### 7.7.1 Identities
+
+Let `environment_sha256`, `arm_manifest_sha256` and
+`batch_schedule_sha256` be digests of their hash-free canonical payloads.
+Before model or arm construction, define the arm-independent study key
+
+```text
+{
+  "contract_version": "0.1.2-draft",
+  "dataset_manifest_sha256": lowercase_sha256,
+  "execution_authorization_sha256": lowercase_sha256,
+  "experiment_commit": lowercase_40_hex_git_sha,
+  "schema": "npsa-g0-mreh-study-key-v1"
+}
+```
+
+and `study_id = "g0-mreh-iso/study-v1/" + SHA256(J(study_key_payload))`.
+This identity exists before environment validation or arm selection and binds
+all success, failure and interruption evidence for one authorized study
+attempt.
+
+Define the exact run-key payload:
+
+```text
+{
+  "arm": "A" | "B" | "C",
+  "arm_manifest_sha256": lowercase_sha256,
+  "batch_schedule_sha256": lowercase_sha256,
+  "contract_version": "0.1.2-draft",
+  "dataset_manifest_sha256": lowercase_sha256,
+  "environment_sha256": lowercase_sha256,
+  "execution_authorization_sha256": lowercase_sha256,
+  "experiment_commit": lowercase_40_hex_git_sha,
+  "model_initialization_seed": registered_integer_seed,
+  "paired_run_seed": same_registered_integer_seed,
+  "schema": "npsa-g0-mreh-run-key-v1",
+  "study_id": study_id
+}
+```
+
+`run_id = "g0-mreh-iso/run-v1/" + SHA256(J(run_key_payload))`.
+`result_id = "g0-mreh-iso/result-v1/" +
+SHA256(J({"run_id": run_id, "schema":
+"npsa-g0-mreh-result-id-v1"}))`. These are identifiers, not artifact
+digests. A new execution authorization necessarily creates new IDs. The
+existing WP1 `run_manifest_sha256` continues to cover its hash-free payload,
+which contains these IDs and references the immutable dataset digest.
+
+#### 7.7.2 Required artifacts and fields
+
+| Artifact / schema | Required payload fields and ordering | Forbidden content |
+|---|---|---|
+| `environment.json`, `npsa-g0-mreh-environment-v1` | schema; clean experiment commit; OS name/version; Python, PyTorch and NumPy exact versions/builds; CPU vendor/model/architecture/feature string; BLAS/OpenMP/backend versions; device=`cpu`; dtype=`torch.float64`; thread environment; deterministic flags; locale and timezone; `environment_sha256` sibling | seed, arm, dataset items, results, timestamps |
+| `arm_manifest.json`, `npsa-g0-mreh-arm-manifest-v1` | schema; WP3 implementation commit; ordered arms `A,B,C`; registered graph/config; optimizer config; per-seed pre/post state and configuration SHA-256; capacity categories; `arm_manifest_sha256` sibling | outcomes, dataset records, timestamps |
+| `batch_schedule.json`, `npsa-g0-mreh-batch-schedule-v1` | Section 7.3 hash-free payload plus sibling `batch_schedule_sha256`; one shared file per seed | arm ID, labels, losses, outcomes, timestamps |
+| `run_manifest.json`, existing `npsa-g0-mreh-isolation-run-manifest-v1` | exactly the existing WP1 fields; `execution_environment` contains study/environment/authorization/source identities; `training_configuration` contains contract version, schedule/arm digests, optimizer constants, batch 8, steps 600, evaluation steps and domain order; existing sibling self-digest | dataset records, outcome metrics, timestamps, its digest inside its hashed payload |
+| `metrics.jsonl`, `npsa-g0-mreh-metrics-v1` records | first `evaluation` records for step 0 in domain order; then for each step one `train_step` record followed at registered checkpoints by four `evaluation` records; final one `terminal` record. Every record has schema, run/result IDs, seed, arm, record type and monotone ordinal. `train_step`: step `1..600`, batch-row SHA-256, encoder versions before/after, full-loss hex, finite flags, logical KIA bytes. `evaluation`: step, domain, encoder version, episode count 512, integer correct count, full-loss hex, answer-loss hex, logical KIA bytes. `terminal`: step 600, status=`completed`, checkpoint digest | token arrays, per-episode predictions, timestamps, NaN/Inf, duplicate/out-of-order records |
+| `predictions/<split>.jsonl`, `npsa-g0-mreh-prediction-v1` | records ordered by evaluation step then ascending episode ID; schema, run/result IDs, step, split, episode ID and episode SHA-256, encoder version, integer target/prediction in `0..65`, correct boolean, answer-loss hex and position-ordered 23-transition loss-total hex | logits, training labels from another split, timestamps, non-finite values |
+| `checkpoint/metadata.json`, `npsa-g0-mreh-checkpoint-v1` | run/result IDs; seed; arm; completed step exactly 600; encoder version; model/config/optimizer fingerprints; ordered tensor descriptors `(name, role, dtype, shape, byte_count, relative_path, sha256)`; metadata self-digest as sibling | executable code, pickle, arbitrary object types, timestamps, non-step-600 endpoint |
+| `failures.jsonl`, `npsa-g0-mreh-failure-v1` | zero bytes on success; otherwise exactly one canonical record with study ID, nullable run/result IDs, failure kind, stage, seed/arm or null before arm selection, last completed step `0..600`, exception type/message, last valid manifest/state/log digests, quarantine inventory digest and terminal=true | traceback source text, outcome-based restart decision, timestamps, more than one terminal record |
+| per-run `checksum_manifest.json`, existing `npsa-g0-mreh-isolation-checksum-manifest-v1` | run-manifest digest and child artifact paths/digests sorted by normalized POSIX path; sibling self-digest | itself, its sidecar/envelope, run-manifest envelope, absolute or parent paths |
+| top-level `result_manifest.json`, `npsa-g0-mreh-result-manifest-v1` | schema and study ID; dataset digest; nullable environment/arm digests for early terminal failure; available ordered seed/schedule-digest descriptors; study status (`completed`, `failed_correctness` or `interrupted_infrastructure`); run entries ordered by registered seed then arm `A,B,C`, each containing run ID, result ID, status and per-run checksum digest; ordered missing planned `(seed, arm)` entries; top-level failure digest; sibling self-digest. Success requires non-null environment/arm digests, all ten schedules, exactly 30 run entries and an empty missing list; terminal failure lists every available artifact, every started run and every unstarted planned run without inventing digests | its own digest in hashed payload, raw predictions, timestamps |
+
+The table uses the following exact nested payload definitions. No listed
+object permits additional keys.
+
+- The hash-free environment payload has exactly `schema`,
+  `experiment_commit`, `git_dirty`, `os`, `python`, `torch`, `numpy`, `cpu`,
+  `backends` and `runtime`. `git_dirty` must be false. `os` has `name`,
+  `version`, `machine`; `python` has `implementation`, `version`,
+  `executable_sha256`; `torch` and `numpy` each have `version`, `build` and
+  `config_sha256`; `cpu` has `vendor`, `model`, `architecture` and a sorted
+  unique string list `features`; `backends` has string values `blas`, `mkl`,
+  `openmp`, `onednn`, using the literal `not-present` when absent. `runtime`
+  has exactly `device`, `dtype`, `intraop_threads`, `interop_threads`,
+  `deterministic_algorithms`, `deterministic_debug_mode`, `environment`,
+  `locale` and `timezone`. Its `environment` has exactly the five Section 7.8
+  thread/hash variables and their string values. Empty provenance strings are
+  prohibited.
+- The hash-free arm payload has exactly `schema`, `wp3_commit`,
+  `registered_model_configuration`, `registered_optimizer_configuration`,
+  `arms` and `paired_seeds`. `arms` is a three-element list in A/B/C order;
+  each object has exactly `arm`, `intervention`, `graph_nodes`, `graph_edges`,
+  `stored_parameters`, `trainable_parameters`, `optimizer_parameters` and
+  `forward_exercised_parameters`. `paired_seeds` follows the ten registered
+  seed order; each object has exactly `seed` and `fingerprints`, whose A/B/C
+  entries contain only `pre_state_sha256`, `pre_configuration_sha256`,
+  `post_state_sha256`, `post_configuration_sha256`. Counts are non-negative
+  decimal integers and every digest/commit is validated.
+- Existing WP1 `run_manifest.json` retains exactly `arm_id`,
+  `dataset_manifest_sha256`, `execution_environment`,
+  `model_initialization_seed`, `paired_run_seed`, `result_id`, `run_id`,
+  `run_manifest_schema`, `run_manifest_sha256`, `training_configuration`.
+  `execution_environment` has exactly `study_id`, `environment_sha256`,
+  `execution_authorization_sha256`, `experiment_commit`.
+  `training_configuration` has exactly `contract_version`,
+  `arm_manifest_sha256`, `batch_schedule_sha256`, `optimizer`, `batch_size`,
+  `update_steps`, `evaluation_steps`, `evaluation_domains`, `loss`, `device`,
+  `dtype`. `optimizer` has the exact reviewed WP3 Adam options; float values
+  are float64-hex strings, not JSON floats.
+- Every metrics record has the common keys `schema`, `run_id`, `result_id`,
+  `paired_run_seed`, `arm`, `ordinal`, `record_type`. Ordinals are contiguous
+  `0..628`. A `train_step` record adds exactly `step`, `batch_row_sha256`,
+  `encoder_version_before`, `encoder_version_after`, `full_loss_hex`,
+  `states_finite`, `loss_finite`, `gradients_finite`, `parameters_finite`,
+  `logical_kia_access_bytes`; step is `1..600`, bytes are non-negative and all
+  finite flags must be true. An `evaluation` record adds exactly `step`,
+  `domain`, `encoder_version`, `episode_count`, `correct_count`,
+  `full_loss_hex`, `answer_loss_hex`, `logical_kia_access_bytes`; step is one
+  of the seven registered checkpoints, episode count is 512 and correct count
+  is `0..512`. A `terminal` record adds exactly `step`, `status`,
+  `checkpoint_sha256`, with step 600 and status `completed`. The success file
+  therefore has exactly 629 lines: four step-0 evaluations, 600 train records,
+  24 later evaluations and one terminal record.
+- Every prediction record has exactly `schema`, `run_id`, `result_id`, `step`,
+  `split`, `episode_id`, `episode_sha256`, `encoder_version`, `target`,
+  `prediction`, `correct`, `answer_loss_hex`,
+  `full_transition_loss_total_hex`. The latter is the finite CPU float64 sum of
+  that episode's 23 position-ordered negative log likelihoods before domain
+  division. Each split file has exactly `7*512=3584` records, ordered by
+  checkpoint then episode ID. Target and prediction are integers in `0..65`;
+  `correct` must equal their equality. Decoding and `math.fsum` over these 512
+  totals, followed by division by `512*23`, must reproduce the matching
+  metrics `full_loss_hex`; decoded answer losses analogously reproduce
+  `answer_loss_hex`.
+- The hash-free checkpoint metadata payload has exactly `schema`, `run_id`, `result_id`,
+  `paired_run_seed`, `arm`, `completed_step`, `encoder_version`,
+  `model_state_sha256`, `model_configuration_sha256`,
+  `optimizer_configuration_sha256`, `tensors`. Its stored envelope adds only
+  sibling `checkpoint_metadata_sha256`.
+  Each tensor descriptor has exactly `name`, `role`, `dtype`, `shape`,
+  `byte_count`, `relative_path`, `sha256`; descriptors are sorted by `name`.
+- A failure record has exactly `schema`, `study_id`, `run_id`, `result_id`,
+  `failure_kind`, `stage`, `paired_run_seed`, `arm`, `last_completed_step`,
+  `exception_type`, `exception_message`, `last_valid_digests`,
+  `quarantine_inventory_sha256`, `terminal`. `failure_kind` is
+  `failed_correctness` or `interrupted_infrastructure`; `terminal` is true.
+  `last_valid_digests` has exactly `run_manifest_sha256`,
+  `model_state_sha256`, `metrics_prefix_sha256`, each lowercase SHA-256 or null
+  only when it never existed. Exception strings are UTF-8 data capped at 4,096
+  Unicode scalar values and contain no traceback or source content. Before a
+  concrete arm is selected, `run_id`, `result_id`, `paired_run_seed` and `arm`
+  are all null and `study_id` supplies the mandatory identity. After arm
+  selection, all four fields are non-null and must match the frozen run key.
+- The top-level result payload has exactly `schema`, `study_id`,
+  `dataset_manifest_sha256`, `environment_sha256`, `arm_manifest_sha256`,
+  `schedules`, `study_status`, `runs`, `missing_planned_runs`,
+  `failures_sha256`. A schedule descriptor has exactly `paired_run_seed`,
+  `batch_schedule_sha256`; a run descriptor has exactly `paired_run_seed`,
+  `arm`, `run_id`, `result_id`, `status`, `checksum_manifest_sha256`; a missing
+  descriptor has exactly `paired_run_seed`, `arm`. Arrays obey the registered
+  seed order and A/B/C order. For `completed`, environment/arm digests are
+  lowercase SHA-256 and all ten schedule descriptors exist. For either
+  terminal failure status, either digest may be null only if its artifact was
+  never successfully produced, schedules list only successfully produced
+  schedule artifacts, and the missing run list accounts for every absent one
+  of the 30 planned runs.
+
+Self-digest-bearing JSON files use the exact stored envelope
+`{"payload": payload, "<artifact>_sha256": SHA256(J(payload))}` plus one LF,
+except the already implemented WP1 run/checksum manifests, whose existing
+top-level sibling-hash serialization remains normative. The sibling hash is
+never part of `payload`.
+
+`metrics.jsonl` and predictions are complete immutable files, not append-resume
+logs. Their parser verifies exact record counts, ordinals, step/domain ordering,
+unique `(step, episode_id)` keys and recomputed aggregate counts/losses.
+Truncation, duplication, reordering, extra LF, CRLF, invalid UTF-8, unknown
+fields or digest mismatch fails closed.
+
+#### 7.7.3 Safe checkpoint tensor payload
+
+No checkpoint is deserialized with pickle, `torch.load` or executable object
+hooks. Each tensor is detached, moved to CPU, made C-contiguous and stored in a
+separate raw `.bin` child using explicit little-endian bytes. Allowed dtypes
+are `float64`, `float32`, `int64` and `bool`; metadata gives the exact dtype,
+shape, byte count, normalized relative path and SHA-256. Names are unique,
+sorted Unicode strings and cannot contain path separators or `..`. Optimizer
+scalar state is represented as whitelisted JSON integers/booleans or tensors,
+never arbitrary Python objects.
+
+The safe parser first enforces path containment and exact metadata keys, then
+checks file count, byte count, digest, dtype allowlist and that the product of
+shape dimensions times item size equals the byte count before allocating.
+Global limits are the registered model/optimizer tensor names and shapes plus
+16 GiB total bytes; unknown tensors or shape changes fail. Loaded diagnostic
+tensors may be compared with fingerprints, but Section 7.5 prohibits using
+them to resume training. The checkpoint metadata digest covers its hash-free
+payload; the per-run checksum covers metadata and every exact `.bin` child.
+
+#### 7.7.4 Acyclic publication
+
+The complete dependency order is
+
+```text
+dataset digest
+  -> environment / arm / schedule payload digests
+  -> run-manifest digest
+  -> exact metrics / predictions / checkpoint / failure bytes
+  -> per-run checksum-manifest digest
+  -> top-level result-manifest digest.
+```
+
+An arrow permits only the parent to reference an already computed child
+digest. No child contains a parent digest. Every self-digest is stored in a
+sibling envelope or detached `.sha256` sidecar excluded from its own payload.
+The result manifest does not list its own envelope. Atomic publication follows
+Section 7.5 and validates every child before the parent is published.
+
+### 7.8 Registered CPU and RNG determinism profile
+
+Preflight and any later scientific execution use CPU only and
+`torch.float64`, with exactly one intra-op and one inter-op Torch thread.
+Before importing numerical libraries, the launcher sets
+`PYTHONHASHSEED=0`, `OMP_NUM_THREADS=1`, `MKL_NUM_THREADS=1`,
+`OPENBLAS_NUM_THREADS=1` and `NUMEXPR_NUM_THREADS=1`. The runner calls
+`torch.set_num_threads(1)`, `torch.set_num_interop_threads(1)`,
+`torch.use_deterministic_algorithms(True)` and
+`torch.set_deterministic_debug_mode("error")` before model construction.
+GPU, autocast, TF32, mixed precision and nondeterministic-algorithm fallback
+are prohibited.
+
+WP3 initialization remains inside a Torch CPU RNG fork with
+`torch.manual_seed(paired_run_seed)`. The dedicated Section 7.3 NumPy PCG64
+object is the only batch RNG. Evaluation uses no RNG and must prove that Python
+global `random`, NumPy global RNG, the batch PCG64 state and Torch CPU RNG state
+are unchanged. Infrastructure code may use a local Python `random.Random`
+only if its seed is domain-separated by SHA-256 and its purpose and state hash
+are in the run manifest; no registered operation currently requires it.
+
+Support code may be tested across the declared project dependency range, but
+one exact environment is frozen only when the separately authorized preflight
+passes. All 30 scientific runs must use that identical environment payload and
+digest: exact OS build, Python/PyTorch/NumPy versions and builds, CPU
+vendor/model/architecture/features, numerical backends, thread settings and
+deterministic flags. Any difference requires a new preflight, independent
+review and execution authorization before outcomes are produced. If a required
+deterministic setting is unavailable, raises, falls back or an identical
+synthetic fixture fails byte-for-byte reproduction, execution is NO-GO.
+
+### 7.9 Decision table and mandatory implementation tests
+
+| Ambiguity | Chosen rule | Rejected alternatives | Reproducibility rationale | Potential scientific effect | Required tests |
+|---|---|---|---|---|---|
+| Batch stream | domain-separated PCG64; exact Fisher-Yates; without-replacement epochs; 4,800 indices | with replacement; library permutation; per-arm streams | byte-identical schedule and balanced exposures | **Material:** sampling changes gradients and outcomes | fixed raw draws/swaps/digest; exposure counts; A/B/C identity; seed separation |
+| Encoder clock | arm/seed/step/state-hash version; advance only after completed update | wall-clock IDs; per-block changes; shared arm version | binds every exact record to one parameter state | integrity rule; a stale-version bug could change outcomes | step-0/100-600 IDs; in-episode immutability; stale-store rejection |
+| Restart | terminal no-resume; step-600 diagnostic checkpoint only; whole-study authorized restart | same-run resume; selective seed/arm rerun; intermediate model selection | prevents silent replacement and outcome-conditioned continuation | operational attrition/expense; no intended training-dynamics change | crash/failure/quarantine; overwrite rejection; restore API absent |
+| Evaluation | batch 8; fixed domain/episode order; exact shift/reductions/tie rule | variable batches/order; answer-only training; backend-dependent reductions | identical calls, counts and float bytes | low-bit losses or boundary ties can change metrics | hand-computed NLL/counts; RNG/state non-interference; order rejection |
+| Schemas/hashes | exact v1 fields; float64 hex; raw safe tensors; child-to-parent digests; atomic publish | JSON floats/NaN; pickle; self-digests; mutable append-resume logs | safe byte-level replay and corruption detection | representational except failures now stop rather than being repaired | canonical round trips; hash fixtures; corruption/path/size/cycle rejection |
+| CPU profile | one-thread CPU float64; deterministic error mode; preflight freezes exact environment | GPU; multi-thread run; nondeterministic fallback; cross-version mixing | same numerical/runtime profile for all arms and seeds | numerical backend differences can alter low bits and optimization | environment digest; RNG isolation; deterministic replay; mismatch NO-GO |
+
+The batch-stream and numerical-profile choices are prospective design choices
+with possible outcome effects. They are frozen before data generation or
+training and require independent scientific review. No decision in this table
+may be tuned after observing an outcome.
+
 ## 8. Statistical analysis contract
 
 ### 8.1 Experimental unit and seed staging
@@ -488,9 +971,12 @@ Execution must stop, preserve artifacts and report a failed correctness gate if 
 
 A stopped run is not silently repaired. The cause and partial results must be reported, and any correction requires a new contract version, new untouched manifests and renewed authorization.
 
-## 11. Required future implementation artifacts
+## 11. Required implementation artifacts
 
-Future implementation is not authorized by this draft. If separately authorized after independent review, it must add only experiment-support code and shall provide:
+WP1-WP3 are merged and verified and provide the versioned generator/schema,
+data-integrity validators and A/B/C constructors/audits. Remaining WP4 runner
+implementation is not authorized by this draft. If separately authorized after
+independent review, the complete experiment-support stack shall provide:
 
 1. a versioned deterministic generator with canonical serialization;
 2. committed manifest summaries and externally reproducible hash files, without committing large transient tensors;
@@ -511,9 +997,24 @@ No new energy, loss, selector, graph topology, persistent store tier, training a
 3. **CPU float64 feasibility — resolved as a pre-execution operational gate:** Section 7.2 freezes a label-free preflight and resource ceilings. Feasibility is not claimed before that preflight actually passes.
 4. **Active-capacity asymmetry — accepted and claim-limiting:** the experiment remains an intervention study on the implemented reference. It cannot support capacity-normalized, efficiency or unique-causation claims.
 5. **Ten-seed precision — accepted:** ten paired seeds may still yield broad intervals. The contract reports interval width and permits an `inconclusive` result; it does not add seeds after inspecting effect direction.
+6. **WP4 runner decisions — pending independent acceptance:** Sections
+   7.3-7.9 freeze the material without-replacement batch schedule and the exact
+   encoder, interruption, evaluation, schema and CPU determinism rules. The
+   sampling and numerical-profile choices can affect outcomes and are not
+   represented as scientifically neutral.
 
 ## 13. Authorization state
 
-This is a documentation-only draft. It does not authorize dataset generation, experiment code, model training, evaluation, G1 work or performance optimization.
+This is a documentation-only draft. It does not authorize WP4 runner code,
+shape-only preflight execution, dataset generation, model training, scientific
+evaluation, WP5-WP6, G1 work or performance optimization.
 
-**Current recommendation: GO for a future, separately authorized implementation of only the generator, invariant tests, arm constructors, runner, label-free feasibility preflight and locked analysis described here. This document does not itself authorize that work. Outcome-bearing manifest generation, training and evaluation remain NO-GO until the implementation is independently reviewed, the Section 7.2 preflight passes, every Section 5.4 manifest audit passes and a separate execution GO is recorded.**
+**Subject to independent acceptance of the scientifically consequential
+sampling decision, current recommendation is GO for a future, separately
+authorized WP4 implementation of only the runner and fail-closed logging in
+Sections 7.3-7.9. Support code may be reviewed and merged after its synthetic
+software-correctness tests without executing the preflight. The Section 7.2
+shape-only preflight is a later, separately authorized gate. Outcome-bearing
+manifest generation, training and evaluation remain NO-GO until WP4 is
+independently reviewed, the preflight passes, every Section 5.4 manifest audit
+passes and a separate execution GO is recorded.**
