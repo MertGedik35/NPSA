@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 45 passed, 1 warning in 13.77s
+# 45 passed, 1 warning in 21.64s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 316 passed, 1 warning in 30.78s
+# 316 passed, 1 warning in 28.38s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -92,7 +92,7 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 ## PR review corrections
 
 Independent Codex passes over the initial PR heads, beginning with commit
-`d62bd633517b03eaba51483929b3da02ba2825b5`, identified three P1 and four P2
+`d62bd633517b03eaba51483929b3da02ba2825b5`, identified three P1 and six P2
 fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
@@ -110,6 +110,10 @@ fail-closed gaps. The branch now:
   commit instead of trusting a prefix-only caller value;
 - validates prediction encoder steps, enforces one version per checkpoint, and
   provides exact prediction-to-evaluation-metric identity/version/loss binding.
+- preserves the exact `(episode_id, episode_sha256, target)` mapping across all
+  seven evaluation checkpoints;
+- binds every result-manifest schedule descriptor to the normatively regenerated
+  seed-specific schedule digest, rejecting repeated or substituted digests.
 
 Focused regressions reproduce each prior acceptance path and require rejection.
 A fresh independent review is required on the correction commit before merge.

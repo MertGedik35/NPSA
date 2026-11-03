@@ -186,6 +186,8 @@ class ReconstructedEvaluation:
 def serialize_prediction_records(records: Iterable[PredictionRecord]) -> bytes:
     materialized = tuple(records)
     _validate_prediction_order(materialized)
+    if len(materialized) == 7 * 512:
+        _validate_episode_identity_across_checkpoints(materialized)
     return b"".join(canonical_json_line(record.primitive()) for record in materialized)
 
 
@@ -234,10 +236,7 @@ def deserialize_prediction_records(
         )
         if tuple(item.step for item in records) != expected_steps:
             raise ContractValidationError("prediction checkpoint ordering is invalid")
-        first_ids = tuple(item.episode_id for item in records[:512])
-        for offset in range(0, len(records), 512):
-            if tuple(item.episode_id for item in records[offset : offset + 512]) != first_ids:
-                raise ContractValidationError("prediction episode ordering changed by checkpoint")
+        _validate_episode_identity_across_checkpoints(records)
     if serialize_prediction_records(records) != data:
         raise ContractValidationError("prediction JSONL bytes are not canonical")
     return records
@@ -260,6 +259,26 @@ def _validate_prediction_order(records: tuple[PredictionRecord, ...]) -> None:
         raise ContractValidationError(
             "prediction checkpoint mixes multiple encoder versions"
         )
+
+
+def _validate_episode_identity_across_checkpoints(
+    records: tuple[PredictionRecord, ...],
+) -> None:
+    if len(records) != 7 * 512:
+        raise ContractValidationError("complete prediction file must contain 3584 rows")
+    baseline = tuple(
+        (record.episode_id, record.episode_sha256, record.target)
+        for record in records[:512]
+    )
+    for offset in range(512, len(records), 512):
+        current = tuple(
+            (record.episode_id, record.episode_sha256, record.target)
+            for record in records[offset : offset + 512]
+        )
+        if current != baseline:
+            raise ContractValidationError(
+                "prediction episode identity or target changed by checkpoint"
+            )
 
 
 def reconstruct_evaluation(
@@ -639,6 +658,7 @@ def validate_predictions_against_metrics(
     if len(prediction_records) != 7 * 512 or len(metric_records) != 7:
         raise ContractValidationError("prediction/metric checkpoint count mismatch")
     _validate_prediction_order(prediction_records)
+    _validate_episode_identity_across_checkpoints(prediction_records)
     prediction_identities = {
         (record.run_id, record.result_id, record.split)
         for record in prediction_records

@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from npsa.experiments.mreh_isolation.batch_stream import build_batch_schedule
 from npsa.experiments.mreh_isolation.result_manifest import (
     MissingRunDescriptor,
     RunDescriptor,
@@ -123,7 +124,8 @@ def test_prearm_terminal_result_accounts_for_all_30_missing_runs() -> None:
 def test_completed_result_requires_ten_schedules_and_exactly_30_runs() -> None:
     study, _ = _study()
     schedules = tuple(
-        ScheduleDescriptor(seed, H64) for seed in REGISTERED_PAIRED_RUN_SEEDS
+        ScheduleDescriptor(seed, build_batch_schedule(seed).batch_schedule_sha256)
+        for seed in REGISTERED_PAIRED_RUN_SEEDS
     )
     runs = tuple(
         RunDescriptor(
@@ -149,6 +151,8 @@ def test_completed_result_requires_ten_schedules_and_exactly_30_runs() -> None:
         failures_sha256=EMPTY_FAILURE_HASH,
     )
     assert deserialize_result_manifest(serialize_result_manifest(manifest)) == manifest
+    with pytest.raises(ContractValidationError, match="seed-derived normative"):
+        ScheduleDescriptor(101, H64)
     with pytest.raises(ContractValidationError, match="all ten schedules"):
         build_result_manifest(
             study_id=study,

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Iterable
 
+from .batch_stream import build_batch_schedule
 from .artifact_validation import (
     decode_canonical_json_line,
     require_exact_keys,
@@ -47,6 +48,11 @@ class ScheduleDescriptor:
         if self.paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS:
             raise ContractValidationError("schedule seed is not preregistered")
         require_sha256("batch_schedule_sha256", self.batch_schedule_sha256)
+        expected = build_batch_schedule(self.paired_run_seed).batch_schedule_sha256
+        if self.batch_schedule_sha256 != expected:
+            raise ContractValidationError(
+                "schedule digest does not match the seed-derived normative stream"
+            )
 
     def primitive(self) -> dict[str, Any]:
         return {

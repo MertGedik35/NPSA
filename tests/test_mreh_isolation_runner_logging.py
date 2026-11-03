@@ -334,6 +334,20 @@ def test_predictions_bind_to_corresponding_evaluation_metrics() -> None:
             )
         )
     validate_predictions_against_metrics(predictions, metrics)
+    relabeled = list(predictions)
+    relabeled[-1] = replace(
+        relabeled[-1],
+        episode_sha256="b" * 64,
+        target=19,
+        prediction=19,
+    )
+    relabeled_bytes = b"".join(
+        canonical_json_line(record.primitive()) for record in relabeled
+    )
+    with pytest.raises(ContractValidationError, match="identity or target"):
+        deserialize_prediction_records(relabeled_bytes)
+    with pytest.raises(ContractValidationError, match="identity or target"):
+        validate_predictions_against_metrics(relabeled, metrics)
     mixed_predictions = list(predictions)
     for index in range(6 * 512, 7 * 512):
         mixed_predictions[index] = replace(
