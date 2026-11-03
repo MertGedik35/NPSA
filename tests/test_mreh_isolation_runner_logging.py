@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import hashlib
 import json
 import math
 
@@ -11,6 +12,7 @@ from npsa.experiments.mreh_isolation.runner_logging import (
     FailureKind,
     FailureRecord,
     PredictionRecord,
+    TerminalMetricRecord,
     TrainStepMetricRecord,
     deserialize_failure_record,
     deserialize_metric_records,
@@ -20,11 +22,25 @@ from npsa.experiments.mreh_isolation.runner_logging import (
     serialize_metric_records,
     serialize_prediction_records,
 )
+from npsa.experiments.mreh_isolation.runner_config import (
+    REGISTERED_EVALUATION_DOMAINS,
+    REGISTERED_EVALUATION_STEPS,
+)
 from npsa.experiments.mreh_isolation.schema import ContractValidationError
 from npsa.experiments.mreh_isolation.serialization import canonical_json_line
 
 
 H64 = "a" * 64
+
+
+def _version(
+    step: int, *, seed: int = 101, arm: str = "A", state_sha256: str | None = None
+) -> str:
+    state = state_sha256 or hashlib.sha256(f"state-{step}".encode()).hexdigest()
+    return (
+        f"g0-mreh-iso/encoder-v1/seed-{seed}/arm-{arm}"
+        f"/step-{step:03d}/state-{state}"
+    )
 
 
 def _prediction(episode_id: int, *, correct: bool) -> PredictionRecord:
@@ -84,7 +100,7 @@ def test_metric_records_have_contiguous_ordinals_and_strict_types() -> None:
         ordinal=0,
         step=0,
         domain="unseen_binding",
-        encoder_version="synthetic/version",
+        encoder_version=_version(0),
         episode_count=512,
         correct_count=1,
         full_loss_hex=1.5.hex(),
@@ -99,8 +115,8 @@ def test_metric_records_have_contiguous_ordinals_and_strict_types() -> None:
         ordinal=1,
         step=1,
         batch_row_sha256=H64,
-        encoder_version_before="v0",
-        encoder_version_after="v1",
+        encoder_version_before=_version(0),
+        encoder_version_after=_version(1),
         full_loss_hex=2.0.hex(),
         states_finite=True,
         loss_finite=True,
@@ -146,3 +162,122 @@ def test_pre_arm_failure_round_trip_and_partial_identity_rejection() -> None:
 def test_nonfinite_hex_is_always_rejected() -> None:
     with pytest.raises(ContractValidationError):
         replace(_prediction(0, correct=True), answer_loss_hex=math.inf.hex())
+
+
+def _complete_metrics():
+    records = []
+    ordinal = 0
+    for domain in REGISTERED_EVALUATION_DOMAINS:
+        records.append(
+            EvaluationMetricRecord(
+                run_id="run/A/101",
+                result_id="result/A/101",
+                paired_run_seed=101,
+                arm="A",
+                ordinal=ordinal,
+                step=0,
+                domain=domain,
+                encoder_version=_version(0),
+                episode_count=512,
+                correct_count=0,
+                full_loss_hex=1.0.hex(),
+                answer_loss_hex=1.0.hex(),
+                logical_kia_access_bytes=0,
+            )
+        )
+        ordinal += 1
+    for step in range(1, 601):
+        records.append(
+            TrainStepMetricRecord(
+                run_id="run/A/101",
+                result_id="result/A/101",
+                paired_run_seed=101,
+                arm="A",
+                ordinal=ordinal,
+                step=step,
+                batch_row_sha256=H64,
+                encoder_version_before=_version(step - 1),
+                encoder_version_after=_version(step),
+                full_loss_hex=1.0.hex(),
+                states_finite=True,
+                loss_finite=True,
+                gradients_finite=True,
+                parameters_finite=True,
+                logical_kia_access_bytes=0,
+            )
+        )
+        ordinal += 1
+        if step in REGISTERED_EVALUATION_STEPS:
+            for domain in REGISTERED_EVALUATION_DOMAINS:
+                records.append(
+                    EvaluationMetricRecord(
+                        run_id="run/A/101",
+                        result_id="result/A/101",
+                        paired_run_seed=101,
+                        arm="A",
+                        ordinal=ordinal,
+                        step=step,
+                        domain=domain,
+                        encoder_version=_version(step),
+                        episode_count=512,
+                        correct_count=0,
+                        full_loss_hex=1.0.hex(),
+                        answer_loss_hex=1.0.hex(),
+                        logical_kia_access_bytes=0,
+                    )
+                )
+                ordinal += 1
+    records.append(
+        TerminalMetricRecord(
+            run_id="run/A/101",
+            result_id="result/A/101",
+            paired_run_seed=101,
+            arm="A",
+            ordinal=ordinal,
+            checkpoint_sha256=H64,
+        )
+    )
+    return tuple(records)
+
+
+def _raw_metric_bytes(records) -> bytes:
+    return b"".join(canonical_json_line(record.primitive()) for record in records)
+
+
+def test_complete_metrics_bind_identity_and_encoder_clock_continuity() -> None:
+    records = _complete_metrics()
+    encoded = serialize_metric_records(records)
+    assert deserialize_metric_records(encoded) == records
+
+    mixed = list(records)
+    mixed[4] = replace(mixed[4], run_id="run/B/101", result_id="result/B/101")
+    with pytest.raises(ContractValidationError, match="mixes run/result"):
+        deserialize_metric_records(_raw_metric_bytes(mixed))
+
+    stale_update = list(records)
+    stale_update[5] = replace(
+        stale_update[5],
+        encoder_version_before=_version(1, state_sha256="b" * 64),
+    )
+    with pytest.raises(ContractValidationError, match="continuity"):
+        deserialize_metric_records(_raw_metric_bytes(stale_update))
+
+    evaluation_index = next(
+        index
+        for index, record in enumerate(records)
+        if isinstance(record, EvaluationMetricRecord) and record.step == 100
+    )
+    stale_evaluation = list(records)
+    stale_evaluation[evaluation_index] = replace(
+        stale_evaluation[evaluation_index],
+        encoder_version=_version(100, state_sha256="c" * 64),
+    )
+    with pytest.raises(ContractValidationError, match="completed state"):
+        deserialize_metric_records(_raw_metric_bytes(stale_evaluation))
+
+
+def test_metric_encoder_versions_are_structurally_bound_to_seed_arm_and_step() -> None:
+    with pytest.raises(ContractValidationError, match="invalid structure"):
+        replace(_complete_metrics()[4], encoder_version_before="v0")
+    with pytest.raises(ContractValidationError, match="seed, arm"):
+        replace(_complete_metrics()[4], encoder_version_before=_version(0, seed=102))

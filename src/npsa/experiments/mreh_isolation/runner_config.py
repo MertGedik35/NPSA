@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 import os
+import re
 from typing import Any, Mapping
 
 import torch
@@ -39,6 +40,9 @@ THREAD_ENVIRONMENT = {
     "OPENBLAS_NUM_THREADS": "1",
     "NUMEXPR_NUM_THREADS": "1",
 }
+_ENCODER_VERSION_RE = re.compile(
+    r"g0-mreh-iso/encoder-v1/seed-(\d+)/arm-([ABC])/step-(\d{3})/state-([0-9a-f]{64})"
+)
 
 
 class ExecutionMode(str, Enum):
@@ -354,6 +358,36 @@ class EncoderVersion:
         )
 
 
+def validate_encoder_version_value(
+    value: object,
+    *,
+    paired_run_seed: int,
+    arm: str | ArmName,
+    completed_updates: int,
+) -> str:
+    """Validate and bind a serialized encoder version to one run state."""
+
+    if not isinstance(value, str):
+        raise ContractValidationError("encoder version must be a string")
+    match = _ENCODER_VERSION_RE.fullmatch(value)
+    if match is None:
+        raise ContractValidationError("encoder version has invalid structure")
+    arm_value = arm.value if isinstance(arm, ArmName) else arm
+    seed_text, encoded_arm, step_text, state_sha256 = match.groups()
+    if (
+        int(seed_text) != paired_run_seed
+        or paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS
+        or encoded_arm != arm_value
+        or int(step_text) != completed_updates
+        or not 0 <= completed_updates <= 600
+    ):
+        raise ContractValidationError(
+            "encoder version does not match seed, arm, or completed-update count"
+        )
+    require_sha256("encoder version state SHA-256", state_sha256)
+    return value
+
+
 class EncoderVersionClock:
     """Monotone clock that fingerprints only completed parameter states."""
 
@@ -508,5 +542,6 @@ __all__ = [
     "deserialize_wp4_run_manifest",
     "require_authorization",
     "validate_environment_payload",
+    "validate_encoder_version_value",
     "validate_wp4_run_manifest",
 ]

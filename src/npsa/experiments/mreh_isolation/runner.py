@@ -295,6 +295,8 @@ class SyntheticBatchExecutor:
         torch_before = torch.random.get_rng_state().clone()
         with torch.no_grad():
             output, _ = self._forward(token_ids, session_prefix="synthetic-eval")
+            if not bool(torch.isfinite(output.logits).all()):
+                raise FloatingPointError("non-finite evaluation logits")
             log_probabilities = F.log_softmax(output.logits, dim=-1)
             token_losses = -log_probabilities[:, :23, :].gather(
                 -1, token_ids[:, 1:24].unsqueeze(-1)

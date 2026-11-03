@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import random
 
 import numpy as np
@@ -157,6 +158,31 @@ def test_mid_episode_parameter_mutation_fails_closed(
 
     monkeypatch.setattr(executor.model, "forward", mutating_forward)
     with pytest.raises(RuntimeError, match="changed"):
+        executor.evaluate_synthetic_batch(
+            _tokens(),
+            run_id="synthetic/run",
+            result_id="synthetic/result",
+            split="unseen_binding",
+            step=0,
+            episode_ids=tuple(range(8)),
+            episode_sha256=(H64,) * 8,
+        )
+
+
+def test_evaluation_rejects_nonfinite_logits_even_outside_loss_slice(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    executor = _executor()
+    original = executor.model.forward
+
+    def nonfinite_last_position(*args, **kwargs):
+        output = original(*args, **kwargs)
+        logits = output.logits.clone()
+        logits[0, 23, 0] = torch.inf
+        return replace(output, logits=logits)
+
+    monkeypatch.setattr(executor.model, "forward", nonfinite_last_position)
+    with pytest.raises(FloatingPointError, match="evaluation logits"):
         executor.evaluate_synthetic_batch(
             _tokens(),
             run_id="synthetic/run",

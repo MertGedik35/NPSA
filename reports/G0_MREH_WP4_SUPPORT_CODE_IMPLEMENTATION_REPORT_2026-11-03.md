@@ -22,7 +22,7 @@ bulk registered-dataset entry point in this change.
 | `artifact_validation.py` | Strict canonical JSON/JSONL parsing, duplicate-key and non-canonical-byte rejection, path and digest validation, atomic no-clobber directory publication, quarantine on failure. |
 | `batch_stream.py` | Domain-separated SHA-256 seed derivation, PCG64 raw draws, unbiased rejection sampling, explicit Fisher–Yates shuffling, and exact 4,800-index schedule artifacts. |
 | `runner_config.py` | Frozen constants, execution authorization boundaries, identifier derivation, strict run/environment configuration, and encoder-version clock. |
-| `runner_logging.py` | Exact prediction, metric, and failure schemas; canonical serialization; full metric-sequence validation; independent loss and accuracy reconstruction. |
+| `runner_logging.py` | Exact prediction, metric, and failure schemas; canonical serialization; single-run identity and encoder-clock continuity; independent loss and accuracy reconstruction. |
 | `checkpoint.py` | Diagnostic step-600 checkpoint schema, deterministic tensor paths, bundle-metadata coherence, and safe raw-tensor validation without pickle, `torch.load`, restore, or resume behavior. |
 | `runner.py` | Monotone runner lifecycle, synthetic-only batch/evaluation executor, exact next-token and answer losses, one-update test path, evaluation isolation, and stale-store checks. |
 | `result_manifest.py` | Acyclic top-level result manifest construction and strict successful/terminal-failure completeness validation. |
@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 39 passed (final focused count; checkpoint bundle-coherence regression added)
+# 42 passed, 1 warning in 12.88s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 310 passed, 1 warning in 28.09s
+# 313 passed, 1 warning in 26.98s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -88,6 +88,21 @@ git diff --check
 
 The warning is a sandbox-local `PytestCacheWarning` caused by Windows denying
 creation of `.pytest_cache`; it is not a test skip or scientific result.
+
+## PR review corrections
+
+The first independent Codex pass on commit `d62bd633517b03eaba51483929b3da02ba2825b5`
+identified one P1 and two P2 fail-closed gaps. The branch now:
+
+- parses every metric encoder version as the registered seed/arm/step/state-hash
+  identity, verifies adjacent update continuity, and binds checkpoint
+  evaluations to the post-update state;
+- rejects any metric stream that mixes run, result, paired seed, or arm;
+- rejects a non-finite value anywhere in the full evaluation logit tensor,
+  including the final position outside the 23-transition loss slice.
+
+Focused regressions reproduce each prior acceptance path and require rejection.
+A fresh independent review is required on the correction commit before merge.
 
 ## Limitations and authorization state
 

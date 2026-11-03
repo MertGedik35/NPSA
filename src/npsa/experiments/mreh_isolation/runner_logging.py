@@ -14,7 +14,11 @@ from .artifact_validation import (
     require_exact_keys,
     require_sha256,
 )
-from .runner_config import REGISTERED_EVALUATION_DOMAINS, REGISTERED_EVALUATION_STEPS
+from .runner_config import (
+    REGISTERED_EVALUATION_DOMAINS,
+    REGISTERED_EVALUATION_STEPS,
+    validate_encoder_version_value,
+)
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS, VOCAB_SIZE
 from .serialization import canonical_json_line
 
@@ -304,7 +308,12 @@ class EvaluationMetricRecord:
             raise ContractValidationError("evaluation step is not registered")
         if self.domain not in REGISTERED_EVALUATION_DOMAINS:
             raise ContractValidationError("evaluation domain is not registered")
-        _require_nonempty("encoder_version", self.encoder_version)
+        validate_encoder_version_value(
+            self.encoder_version,
+            paired_run_seed=self.paired_run_seed,
+            arm=self.arm,
+            completed_updates=self.step,
+        )
         if self.episode_count != 512:
             raise ContractValidationError("evaluation episode_count must equal 512")
         _require_int(
@@ -365,8 +374,18 @@ class TrainStepMetricRecord:
             raise ContractValidationError("train_step record_type is invalid")
         _require_int("step", self.step, minimum=1, maximum=600)
         require_sha256("batch_row_sha256", self.batch_row_sha256)
-        _require_nonempty("encoder_version_before", self.encoder_version_before)
-        _require_nonempty("encoder_version_after", self.encoder_version_after)
+        validate_encoder_version_value(
+            self.encoder_version_before,
+            paired_run_seed=self.paired_run_seed,
+            arm=self.arm,
+            completed_updates=self.step - 1,
+        )
+        validate_encoder_version_value(
+            self.encoder_version_after,
+            paired_run_seed=self.paired_run_seed,
+            arm=self.arm,
+            completed_updates=self.step,
+        )
         if self.encoder_version_before == self.encoder_version_after:
             raise ContractValidationError("encoder version must advance after an update")
         parse_float64_hex("full_loss_hex", self.full_loss_hex)
@@ -460,7 +479,17 @@ def serialize_metric_records(records: Iterable[MetricRecord]) -> bytes:
     materialized = tuple(records)
     if tuple(record.ordinal for record in materialized) != tuple(range(len(materialized))):
         raise ContractValidationError("metric ordinals must be contiguous from zero")
+    _validate_metric_identity(materialized)
     return b"".join(canonical_json_line(record.primitive()) for record in materialized)
+
+
+def _validate_metric_identity(records: tuple[MetricRecord, ...]) -> None:
+    identities = {
+        (record.run_id, record.result_id, record.paired_run_seed, record.arm)
+        for record in records
+    }
+    if len(identities) > 1:
+        raise ContractValidationError("metrics file mixes run/result/seed/arm identities")
 
 
 def deserialize_metric_records(
@@ -545,7 +574,9 @@ def deserialize_metric_records(
 def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> None:
     if len(records) != 629:
         raise ContractValidationError("complete metrics file must contain 629 records")
+    _validate_metric_identity(records)
     cursor = 0
+    current_encoder_version: str | None = None
     for domain in REGISTERED_EVALUATION_DOMAINS:
         record = records[cursor]
         if not isinstance(record, EvaluationMetricRecord) or (
@@ -553,11 +584,20 @@ def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> Non
             record.domain,
         ) != (0, domain):
             raise ContractValidationError("step-zero evaluation order is invalid")
+        if current_encoder_version is None:
+            current_encoder_version = record.encoder_version
+        elif record.encoder_version != current_encoder_version:
+            raise ContractValidationError(
+                "step-zero evaluations do not share one encoder version"
+            )
         cursor += 1
     for step in range(1, 601):
         record = records[cursor]
         if not isinstance(record, TrainStepMetricRecord) or record.step != step:
             raise ContractValidationError("train-step metric order is invalid")
+        if record.encoder_version_before != current_encoder_version:
+            raise ContractValidationError("encoder-version update continuity is broken")
+        current_encoder_version = record.encoder_version_after
         cursor += 1
         if step in REGISTERED_EVALUATION_STEPS:
             for domain in REGISTERED_EVALUATION_DOMAINS:
@@ -567,6 +607,10 @@ def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> Non
                     record.domain,
                 ) != (step, domain):
                     raise ContractValidationError("evaluation metric order is invalid")
+                if record.encoder_version != current_encoder_version:
+                    raise ContractValidationError(
+                        "evaluation encoder version does not match completed state"
+                    )
                 cursor += 1
     if not isinstance(records[cursor], TerminalMetricRecord) or cursor != 628:
         raise ContractValidationError("terminal metric order is invalid")
