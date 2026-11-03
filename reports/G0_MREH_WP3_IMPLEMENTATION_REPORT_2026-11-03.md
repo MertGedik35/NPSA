@@ -5,6 +5,8 @@ Repository: `MertGedik35/NPSA`
 Normative contract: `NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md`, version `0.1.1-draft`
 Baseline `main`: `b08ca39cc273ad09e037e50dd6dfc8915bbbefc9`
 Implementation commit: `983cca5` (`feat: add MREH isolation WP3 arm controls`)
+Review-correction commits: `59b3789`, `1229d6836dda6f6a0e4f8934f34ed5257b989a4e`
+Independently reviewed code HEAD: `1229d6836dda6f6a0e4f8934f34ed5257b989a4e`
 
 ## Scope and decision boundary
 
@@ -141,6 +143,11 @@ serialized and compared with the registered root configuration, and negative
 tests cover stage-local transition-epsilon changes and an enabled decoupled
 weight-decay mode. A fresh review is required on the corrected final HEAD.
 
+Codex then reviewed exact code HEAD
+`1229d6836dda6f6a0e4f8934f34ed5257b989a4e` and reported no major issues.
+All four review threads are resolved. This report-only update changes no code,
+mathematics, registered configuration or test fixture.
+
 ## Executed verification
 
 Focused command:
@@ -158,8 +165,9 @@ Complete command:
 .\.venv\Scripts\python.exe -m pytest -ra
 ```
 
-Result after review corrections: `271 passed in 16.41s`, zero failures and zero
-skips. This comprises the 243-test baseline plus 28 WP3 tests.
+Result on reviewed code HEAD: `271 passed in 16.65s`, zero failures and zero
+skips, with one sandbox-only `PytestCacheWarning` because `.pytest_cache`
+could not be written. This comprises the 243-test baseline plus 28 WP3 tests.
 `git diff --check` passed.
 
 Environment:
@@ -184,5 +192,6 @@ comparison was executed.
 - model training and scientific evaluation: NO-GO
 - G1, architecture expansion and performance optimization: NO-GO
 
-Independent Codex review is pending on the final PR HEAD. A scoped WP3 merge
-recommendation requires that review to complete with no unresolved finding.
+Independent Codex review of the exact code HEAD completed with no major issues,
+and all review threads are resolved. WP3 is technically ready for a scoped
+merge decision, but merge remains explicitly unauthorized in this task.
