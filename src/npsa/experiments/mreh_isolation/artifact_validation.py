@@ -220,7 +220,7 @@ def atomic_publish_directory(
         if validate is not None:
             validate(staging)
         os.replace(staging, final_directory)
-    except Exception:
+    except BaseException:
         quarantine_root = root / ".quarantine"
         quarantine_root.mkdir(parents=True, exist_ok=True)
         quarantine = quarantine_root / staging.name

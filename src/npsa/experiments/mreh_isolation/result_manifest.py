@@ -156,6 +156,10 @@ class ResultManifest:
             raise ContractValidationError("missing-run descriptors are out of order")
         if len(set(run_keys)) != len(run_keys) or len(set(missing_keys)) != len(missing_keys):
             raise ContractValidationError("run descriptors contain duplicates")
+        run_ids = tuple(item.run_id for item in self.runs)
+        result_ids = tuple(item.result_id for item in self.runs)
+        if len(set(run_ids)) != len(run_ids) or len(set(result_ids)) != len(result_ids):
+            raise ContractValidationError("run and result IDs must be unique")
         planned = {
             (seed, arm) for seed in REGISTERED_PAIRED_RUN_SEEDS for arm in _ARMS
         }

@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 45 passed, 1 warning in 15.72s
+# 49 passed, 1 warning in 17.55s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 316 passed, 1 warning in 30.18s
+# 320 passed, 1 warning in 30.78s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -92,7 +92,7 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 ## PR review corrections
 
 Independent Codex passes over the initial PR heads, beginning with commit
-`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and eight P2
+`d62bd633517b03eaba51483929b3da02ba2825b5`, identified four P1 and ten P2
 fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
@@ -120,6 +120,11 @@ fail-closed gaps. The branch now:
   schedule row and step;
 - accepts bounded empty exception messages so terminal interruption evidence can
   faithfully represent exceptions whose string form is empty.
+- quarantines populated staging evidence for `KeyboardInterrupt` and
+  `SystemExit` as well as ordinary exceptions, while preserving the terminal
+  reservation and re-raising the original process-control exception;
+- rejects any top-level result manifest that reuses a `run_id` or `result_id`
+  across different seed/arm descriptors.
 
 Focused regressions reproduce each prior acceptance path and require rejection.
 A fresh independent review is required on the correction commit before merge.

@@ -167,6 +167,51 @@ def test_completed_result_requires_ten_schedules_and_exactly_30_runs() -> None:
         )
 
 
+@pytest.mark.parametrize("identity_field", ["run_id", "result_id"])
+def test_result_manifest_rejects_reused_run_or_result_identity(
+    identity_field: str,
+) -> None:
+    study, _ = _study()
+    schedules = tuple(
+        ScheduleDescriptor(seed, build_batch_schedule(seed).batch_schedule_sha256)
+        for seed in REGISTERED_PAIRED_RUN_SEEDS
+    )
+    runs = [
+        RunDescriptor(
+            seed,
+            arm,
+            f"run-{seed}-{arm}",
+            f"result-{seed}-{arm}",
+            "completed",
+            H64,
+        )
+        for seed in REGISTERED_PAIRED_RUN_SEEDS
+        for arm in ARMS
+    ]
+    replacement = runs[1]
+    first = runs[0]
+    runs[1] = RunDescriptor(
+        replacement.paired_run_seed,
+        replacement.arm,
+        first.run_id if identity_field == "run_id" else replacement.run_id,
+        first.result_id if identity_field == "result_id" else replacement.result_id,
+        replacement.status,
+        replacement.checksum_manifest_sha256,
+    )
+    with pytest.raises(ContractValidationError, match="IDs must be unique"):
+        build_result_manifest(
+            study_id=study,
+            dataset_manifest_sha256=H64,
+            environment_sha256=H64,
+            arm_manifest_sha256=H64,
+            schedules=schedules,
+            study_status=StudyStatus.COMPLETED,
+            runs=runs,
+            missing_planned_runs=(),
+            failures_sha256=EMPTY_FAILURE_HASH,
+        )
+
+
 def test_result_manifest_rejects_self_hash_corruption_and_missing_accounting() -> None:
     study, _ = _study()
     missing = tuple(

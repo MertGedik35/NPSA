@@ -96,6 +96,40 @@ def test_interrupted_publication_is_quarantined_without_final_manifest(
         )
 
 
+@pytest.mark.parametrize("interruption", [KeyboardInterrupt(), SystemExit()])
+def test_process_control_interruption_is_quarantined_and_reserved(
+    workspace_tmp_path: Path, interruption: BaseException
+) -> None:
+    def interrupt_after_final_manifest(staging: Path) -> None:
+        assert (staging / "result_manifest.json").is_file()
+        raise interruption
+
+    with pytest.raises(type(interruption)):
+        atomic_publish_directory(
+            root=workspace_tmp_path,
+            relative_directory="runs/101/C",
+            child_artifacts={"metrics.jsonl": b'{"step":1}\n'},
+            final_manifest_name="result_manifest.json",
+            final_manifest_bytes=b'{"status":"completed"}\n',
+            validate=interrupt_after_final_manifest,
+        )
+
+    assert not (workspace_tmp_path / "runs/101/C").exists()
+    quarantined = list((workspace_tmp_path / ".quarantine").iterdir())
+    assert len(quarantined) == 1
+    assert (quarantined[0] / "metrics.jsonl").is_file()
+    assert (quarantined[0] / "result_manifest.json").is_file()
+    assert len(list((workspace_tmp_path / ".reservations").iterdir())) == 1
+    with pytest.raises(FileExistsError):
+        atomic_publish_directory(
+            root=workspace_tmp_path,
+            relative_directory="runs/101/C",
+            child_artifacts={"metrics.jsonl": b'{"step":1}\n'},
+            final_manifest_name="result_manifest.json",
+            final_manifest_bytes=b'{"status":"completed"}\n',
+        )
+
+
 @pytest.mark.parametrize("path", ["../escape", "/absolute", "bad\\path"])
 def test_atomic_publication_rejects_unsafe_paths(
     workspace_tmp_path: Path, path: str
