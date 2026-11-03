@@ -182,10 +182,25 @@ def atomic_publish_directory(
 
     root = root.resolve()
     relative = PurePosixPath(relative_directory)
+    if relative.parts[0] in {".quarantine", ".reservations"}:
+        raise ContractValidationError("publication path uses a reserved namespace")
     final_directory = root.joinpath(*relative.parts)
     final_directory.parent.mkdir(parents=True, exist_ok=True)
     if final_directory.exists():
         raise FileExistsError(f"publication target already exists: {final_directory}")
+    reservation_root = root / ".reservations"
+    reservation_root.mkdir(parents=True, exist_ok=True)
+    reservation_key = sha256_hex(relative_directory.encode("utf-8"))
+    reservation_path = reservation_root / f"{reservation_key}.json"
+    _write_exact_file(
+        reservation_path,
+        canonical_json_line(
+            {
+                "publication_identity": relative_directory,
+                "schema": "npsa-g0-mreh-publication-reservation-v1",
+            }
+        ),
+    )
 
     staging = Path(
         tempfile.mkdtemp(

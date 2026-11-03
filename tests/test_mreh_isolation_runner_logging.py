@@ -7,6 +7,7 @@ import math
 
 import pytest
 
+from npsa.experiments.mreh_isolation.batch_stream import build_batch_schedule
 from npsa.experiments.mreh_isolation.runner_logging import (
     EvaluationMetricRecord,
     FailureKind,
@@ -28,7 +29,11 @@ from npsa.experiments.mreh_isolation.runner_config import (
     REGISTERED_EVALUATION_STEPS,
 )
 from npsa.experiments.mreh_isolation.schema import ContractValidationError
-from npsa.experiments.mreh_isolation.serialization import canonical_json_line
+from npsa.experiments.mreh_isolation.serialization import (
+    canonical_json_bytes,
+    canonical_json_line,
+    sha256_hex,
+)
 
 
 H64 = "a" * 64
@@ -167,6 +172,8 @@ def test_pre_arm_failure_round_trip_and_partial_identity_rejection() -> None:
         quarantine_inventory_sha256=H64,
     )
     assert deserialize_failure_record(serialize_failure_record(record)) == record
+    empty_message = replace(record, exception_message="")
+    assert deserialize_failure_record(serialize_failure_record(empty_message)) == empty_message
     with pytest.raises(ContractValidationError, match="all be null"):
         replace(record, run_id="invented")
 
@@ -179,6 +186,7 @@ def test_nonfinite_hex_is_always_rejected() -> None:
 def _complete_metrics():
     records = []
     ordinal = 0
+    schedule = build_batch_schedule(101)
     for domain in REGISTERED_EVALUATION_DOMAINS:
         records.append(
             EvaluationMetricRecord(
@@ -207,7 +215,9 @@ def _complete_metrics():
                 arm="A",
                 ordinal=ordinal,
                 step=step,
-                batch_row_sha256=H64,
+                batch_row_sha256=sha256_hex(
+                    canonical_json_bytes(list(schedule.batches[step - 1]))
+                ),
                 encoder_version_before=_version(step - 1),
                 encoder_version_after=_version(step),
                 full_loss_hex=1.0.hex(),
@@ -265,6 +275,11 @@ def test_complete_metrics_bind_identity_and_encoder_clock_continuity() -> None:
     mixed[4] = replace(mixed[4], run_id="run/B/101", result_id="result/B/101")
     with pytest.raises(ContractValidationError, match="mixes run/result"):
         deserialize_metric_records(_raw_metric_bytes(mixed))
+
+    wrong_batch = list(records)
+    wrong_batch[4] = replace(wrong_batch[4], batch_row_sha256=H64)
+    with pytest.raises(ContractValidationError, match="normative schedule row"):
+        deserialize_metric_records(_raw_metric_bytes(wrong_batch))
 
     stale_update = list(records)
     stale_update[5] = replace(

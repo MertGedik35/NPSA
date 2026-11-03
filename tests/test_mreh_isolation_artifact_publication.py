@@ -85,6 +85,15 @@ def test_interrupted_publication_is_quarantined_without_final_manifest(
     assert len(quarantined) == 1
     assert (quarantined[0] / "metrics.jsonl").is_file()
     assert not (quarantined[0] / "result_manifest.json").exists()
+    assert len(list((tmp_path / ".reservations").iterdir())) == 1
+    with pytest.raises(FileExistsError):
+        atomic_publish_directory(
+            root=tmp_path,
+            relative_directory="runs/101/B",
+            child_artifacts={"metrics.jsonl": b'{"step":1}\n'},
+            final_manifest_name="result_manifest.json",
+            final_manifest_bytes=b'{"status":"completed"}\n',
+        )
 
 
 @pytest.mark.parametrize("path", ["../escape", "/absolute", "bad\\path"])

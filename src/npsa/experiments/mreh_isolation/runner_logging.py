@@ -14,6 +14,7 @@ from .artifact_validation import (
     require_exact_keys,
     require_sha256,
 )
+from .batch_stream import build_batch_schedule
 from .runner_config import (
     REGISTERED_EVALUATION_DOMAINS,
     REGISTERED_EVALUATION_STEPS,
@@ -21,7 +22,7 @@ from .runner_config import (
     validate_encoder_version_value,
 )
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS, VOCAB_SIZE
-from .serialization import canonical_json_line
+from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
 
 
 PREDICTION_SCHEMA = "npsa-g0-mreh-prediction-v1"
@@ -606,6 +607,7 @@ def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> Non
     if len(records) != 629:
         raise ContractValidationError("complete metrics file must contain 629 records")
     _validate_metric_identity(records)
+    schedule = build_batch_schedule(records[0].paired_run_seed)
     cursor = 0
     current_encoder_version: str | None = None
     for domain in REGISTERED_EVALUATION_DOMAINS:
@@ -626,6 +628,13 @@ def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> Non
         record = records[cursor]
         if not isinstance(record, TrainStepMetricRecord) or record.step != step:
             raise ContractValidationError("train-step metric order is invalid")
+        expected_batch_sha256 = sha256_hex(
+            canonical_json_bytes(list(schedule.batches[step - 1]))
+        )
+        if record.batch_row_sha256 != expected_batch_sha256:
+            raise ContractValidationError(
+                "train-step batch digest does not match normative schedule row"
+            )
         if record.encoder_version_before != current_encoder_version:
             raise ContractValidationError("encoder-version update continuity is broken")
         current_encoder_version = record.encoder_version_after
@@ -741,7 +750,8 @@ class FailureRecord:
             "last_completed_step", self.last_completed_step, minimum=0, maximum=600
         )
         _require_nonempty("exception_type", self.exception_type)
-        _require_nonempty("exception_message", self.exception_message)
+        if not isinstance(self.exception_message, str):
+            raise ContractValidationError("exception_message must be a string")
         if len(self.exception_type) > 4096 or len(self.exception_message) > 4096:
             raise ContractValidationError("exception fields exceed 4096 characters")
         if "Traceback" in self.exception_message:
