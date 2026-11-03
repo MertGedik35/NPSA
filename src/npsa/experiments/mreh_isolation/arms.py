@@ -23,6 +23,13 @@ REGISTERED_OPTIMIZER = {
     "betas": (0.9, 0.999),
     "eps": 1.0e-8,
     "weight_decay": 0.0,
+    "amsgrad": False,
+    "maximize": False,
+    "foreach": None,
+    "capturable": False,
+    "differentiable": False,
+    "fused": None,
+    "decoupled_weight_decay": False,
 }
 REGISTERED_NODES = (
     NodeSpec("root", state_dim=4, cue_dim=3, level=0),
@@ -165,10 +172,34 @@ def model_state_sha256(model: IntegratedNPSA) -> str:
     return hashlib.sha256(_canonical_bytes(payload)).hexdigest()
 
 
+_UNSUPPORTED = object()
+
+
+def _behavior_value(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, Enum):
+        return _behavior_value(value.value)
+    if isinstance(value, (tuple, list)):
+        normalized = [_behavior_value(item) for item in value]
+        if any(item is _UNSUPPORTED for item in normalized):
+            return _UNSUPPORTED
+        return normalized
+    return _UNSUPPORTED
+
+
 def _module_signature(module: nn.Module) -> dict[str, Any]:
+    behavior: dict[str, Any] = {}
+    for name, value in vars(module).items():
+        if name == "training" or name.startswith("_"):
+            continue
+        normalized = _behavior_value(value)
+        if normalized is not _UNSUPPORTED:
+            behavior[name] = normalized
     return {
         "type": f"{type(module).__module__}.{type(module).__qualname__}",
         "training": module.training,
+        "behavior": behavior,
         "parameters": {
             name: {
                 "shape": list(parameter.shape),

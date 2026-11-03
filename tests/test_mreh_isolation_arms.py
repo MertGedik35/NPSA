@@ -88,7 +88,7 @@ def test_pairing_hashes_and_serialization_are_deterministic_and_sealed() -> None
         "3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786"
     )
     assert first.pre_intervention[ArmName.FULL].configuration_sha256 == (
-        "923681b0c1b43f09012bbe538c2986edd2312bf1c81301780fbcf6debc639a85"
+        "6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf"
     )
     assert first.post_intervention[ArmName.GRAPH_OUTPUT_DISABLED].state_sha256 == (
         "87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4"
@@ -96,7 +96,7 @@ def test_pairing_hashes_and_serialization_are_deterministic_and_sealed() -> None
     assert first.post_intervention[
         ArmName.RELATION_EDGES_DISABLED
     ].configuration_sha256 == (
-        "aa9dda984ae2bdc3fcf4ab5e12eb47fa704eb14e5b9900144863fe8e1baadf10"
+        "a04115bbe19f77356d5d6041edd881f75d4cb11b5a8affbadfb583cdfa68d926"
     )
 
 

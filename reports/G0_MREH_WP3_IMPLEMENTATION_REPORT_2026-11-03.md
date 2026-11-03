@@ -53,7 +53,10 @@ zero, frozen `relational_output_projection.weight`; the graph call remains.
 Every arm optimizer is a fresh Adam instance with learning rate 0.005, betas
 0.9/0.999, epsilon `1e-8` and zero weight decay. All stored parameters remain
 optimizer members, including B's frozen projection; trainability and observed
-gradient accounting report its inactive status separately.
+gradient accounting report its inactive status separately. The audit also
+freezes `amsgrad=False`, `maximize=False`, `foreach=None`,
+`capturable=False`, `differentiable=False`, `fused=None` and
+`decoupled_weight_decay=False`.
 
 ## Fingerprint evidence
 
@@ -62,10 +65,10 @@ are model/configuration identities and are separate from WP1 dataset hashes.
 
 | Stage/arm | State SHA-256 | Configuration SHA-256 |
 |---|---|---|
-| common pre-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `923681b0c1b43f09012bbe538c2986edd2312bf1c81301780fbcf6debc639a85` |
-| A post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `923681b0c1b43f09012bbe538c2986edd2312bf1c81301780fbcf6debc639a85` |
-| B post-intervention | `87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4` | `798ea1918c53b6d0e6ed25c7359b175f0cc2a0dac73d36af5cc9c019c554bf76` |
-| C post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `aa9dda984ae2bdc3fcf4ab5e12eb47fa704eb14e5b9900144863fe8e1baadf10` |
+| common pre-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf` |
+| A post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf` |
+| B post-intervention | `87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4` | `eb0657574551de263147cf35319287c15df9001029f1ff47d81252543d069eb2` |
+| C post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `a04115bbe19f77356d5d6041edd881f75d4cb11b5a8affbadfb583cdfa68d926` |
 
 The only A-to-B state difference is the relational projection tensor. The
 only A-to-B configuration difference is that tensor's trainability flag. A
@@ -112,6 +115,21 @@ produce a non-zero gradient.
   changes, non-zero B projection, an instance-level B forward override, active
   C edges, disabled C cue trainability, altered rounds/step size and optimizer
   membership/configuration changes.
+- Complete module fingerprints include public scalar/sequence behavior
+  settings as well as type, training mode, parameter and buffer metadata. Tests
+  reject changed dendritic activation and LayerNorm epsilon values.
+- Optimizer tests independently reject altered learning rate, `maximize`,
+  `amsgrad` and parameter-group membership.
+
+## Independent-review corrections
+
+The first Codex review of PR `#8` found two P2 audit omissions. Tensor metadata
+alone did not cover behavior-changing public module attributes such as
+dendritic activation and LayerNorm epsilon, and the optimizer audit did not
+cover every update-semantic Adam option. Both findings were accepted and
+corrected with the complete behavior-attribute fingerprint and full registered
+Adam option allowlist described above. A fresh review is required on the
+corrected final HEAD.
 
 ## Executed verification
 
@@ -121,7 +139,8 @@ Focused command:
 .\.venv\Scripts\python.exe -m pytest -ra tests/test_mreh_isolation_arms.py tests/test_mreh_isolation_capacity.py tests/test_mreh_isolation_intervention_audit.py
 ```
 
-Result: `21 passed in 10.20s`, zero failures and zero skips.
+Result after review corrections: `25 passed in 7.89s`, zero failures and zero
+skips.
 
 Complete command:
 
@@ -129,8 +148,9 @@ Complete command:
 .\.venv\Scripts\python.exe -m pytest -ra
 ```
 
-Result: `264 passed in 18.33s`, zero failures and zero skips. This comprises the
-243-test baseline plus 21 WP3 tests. `git diff --check` passed.
+Result after review corrections: `268 passed in 16.76s`, zero failures and zero
+skips. This comprises the 243-test baseline plus 25 WP3 tests.
+`git diff --check` passed.
 
 Environment:
 
