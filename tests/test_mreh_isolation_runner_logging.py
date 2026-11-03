@@ -21,6 +21,7 @@ from npsa.experiments.mreh_isolation.runner_logging import (
     serialize_failure_record,
     serialize_metric_records,
     serialize_prediction_records,
+    validate_predictions_against_metrics,
 )
 from npsa.experiments.mreh_isolation.runner_config import (
     REGISTERED_EVALUATION_DOMAINS,
@@ -53,7 +54,7 @@ def _prediction(episode_id: int, *, correct: bool) -> PredictionRecord:
         split="unseen_binding",
         episode_id=episode_id,
         episode_sha256=H64,
-        encoder_version="synthetic/encoder/step-000",
+        encoder_version=_version(0),
         target=target,
         prediction=prediction,
         correct=correct,
@@ -89,6 +90,17 @@ def test_prediction_parser_rejects_duplicate_order_unknown_and_noncanonical_floa
     value["answer_loss_hex"] = "0x1.0p+00"
     with pytest.raises(ContractValidationError, match="canonical"):
         deserialize_prediction_records(canonical_json_line(value), expected_count=1)
+
+    with pytest.raises(ContractValidationError, match="evaluation step"):
+        replace(first, step=100)
+
+    mixed_versions = (
+        first,
+        replace(_prediction(1, correct=True), encoder_version=_version(0, state_sha256="b" * 64)),
+    )
+    raw = b"".join(canonical_json_line(record.primitive()) for record in mixed_versions)
+    with pytest.raises(ContractValidationError, match="multiple encoder versions"):
+        deserialize_prediction_records(raw, expected_count=2)
 
 
 def test_metric_records_have_contiguous_ordinals_and_strict_types() -> None:
@@ -279,5 +291,64 @@ def test_complete_metrics_bind_identity_and_encoder_clock_continuity() -> None:
 def test_metric_encoder_versions_are_structurally_bound_to_seed_arm_and_step() -> None:
     with pytest.raises(ContractValidationError, match="invalid structure"):
         replace(_complete_metrics()[4], encoder_version_before="v0")
-    with pytest.raises(ContractValidationError, match="seed, arm"):
+    with pytest.raises(ContractValidationError, match="seed or step"):
         replace(_complete_metrics()[4], encoder_version_before=_version(0, seed=102))
+
+
+def test_predictions_bind_to_corresponding_evaluation_metrics() -> None:
+    predictions = []
+    metrics = []
+    for ordinal, step in enumerate(REGISTERED_EVALUATION_STEPS):
+        for episode_id in range(512):
+            predictions.append(
+                PredictionRecord(
+                    run_id="run/A/101",
+                    result_id="result/A/101",
+                    step=step,
+                    split="unseen_binding",
+                    episode_id=episode_id,
+                    episode_sha256=H64,
+                    encoder_version=_version(step),
+                    target=18,
+                    prediction=18,
+                    correct=True,
+                    answer_loss_hex=1.0.hex(),
+                    full_transition_loss_total_hex=23.0.hex(),
+                )
+            )
+        metrics.append(
+            EvaluationMetricRecord(
+                run_id="run/A/101",
+                result_id="result/A/101",
+                paired_run_seed=101,
+                arm="A",
+                ordinal=ordinal,
+                step=step,
+                domain="unseen_binding",
+                encoder_version=_version(step),
+                episode_count=512,
+                correct_count=512,
+                full_loss_hex=1.0.hex(),
+                answer_loss_hex=1.0.hex(),
+                logical_kia_access_bytes=0,
+            )
+        )
+    validate_predictions_against_metrics(predictions, metrics)
+    mixed_predictions = list(predictions)
+    for index in range(6 * 512, 7 * 512):
+        mixed_predictions[index] = replace(
+            mixed_predictions[index],
+            run_id="run/B/101",
+            result_id="result/B/101",
+        )
+    mixed_metrics = list(metrics)
+    mixed_metrics[-1] = replace(
+        mixed_metrics[-1], run_id="run/B/101", result_id="result/B/101"
+    )
+    with pytest.raises(ContractValidationError, match="mix run"):
+        validate_predictions_against_metrics(mixed_predictions, mixed_metrics)
+    metrics[-1] = replace(
+        metrics[-1], encoder_version=_version(600, state_sha256="d" * 64)
+    )
+    with pytest.raises(ContractValidationError, match="identity/version"):
+        validate_predictions_against_metrics(predictions, metrics)

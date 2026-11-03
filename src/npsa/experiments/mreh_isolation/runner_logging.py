@@ -17,6 +17,7 @@ from .artifact_validation import (
 from .runner_config import (
     REGISTERED_EVALUATION_DOMAINS,
     REGISTERED_EVALUATION_STEPS,
+    parse_encoder_version_value,
     validate_encoder_version_value,
 )
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS, VOCAB_SIZE
@@ -137,7 +138,11 @@ class PredictionRecord:
             raise ContractValidationError("prediction split is not registered")
         _require_int("episode_id", self.episode_id, minimum=0, maximum=2**63 - 1)
         require_sha256("episode_sha256", self.episode_sha256)
-        _require_nonempty("encoder_version", self.encoder_version)
+        _, _, encoded_step, _ = parse_encoder_version_value(self.encoder_version)
+        if encoded_step != self.step:
+            raise ContractValidationError(
+                "prediction encoder version does not match evaluation step"
+            )
         _require_int("target", self.target, minimum=0, maximum=VOCAB_SIZE - 1)
         _require_int("prediction", self.prediction, minimum=0, maximum=VOCAB_SIZE - 1)
         if not isinstance(self.correct, bool) or self.correct != (
@@ -248,6 +253,13 @@ def _validate_prediction_order(records: tuple[PredictionRecord, ...]) -> None:
     for episode_ids in groups.values():
         if episode_ids != sorted(episode_ids):
             raise ContractValidationError("episode IDs must be ascending within evaluation")
+    versions: dict[int, set[str]] = {}
+    for record in records:
+        versions.setdefault(record.step, set()).add(record.encoder_version)
+    if any(len(values) != 1 for values in versions.values()):
+        raise ContractValidationError(
+            "prediction checkpoint mixes multiple encoder versions"
+        )
 
 
 def reconstruct_evaluation(
@@ -616,6 +628,67 @@ def _validate_complete_metric_sequence(records: tuple[MetricRecord, ...]) -> Non
         raise ContractValidationError("terminal metric order is invalid")
 
 
+def validate_predictions_against_metrics(
+    predictions: Iterable[PredictionRecord],
+    metrics: Iterable[EvaluationMetricRecord],
+) -> None:
+    """Bind one complete domain prediction file to its evaluation metrics."""
+
+    prediction_records = tuple(predictions)
+    metric_records = tuple(metrics)
+    if len(prediction_records) != 7 * 512 or len(metric_records) != 7:
+        raise ContractValidationError("prediction/metric checkpoint count mismatch")
+    _validate_prediction_order(prediction_records)
+    prediction_identities = {
+        (record.run_id, record.result_id, record.split)
+        for record in prediction_records
+    }
+    metric_identities = {
+        (
+            record.run_id,
+            record.result_id,
+            record.domain,
+            record.paired_run_seed,
+            record.arm,
+        )
+        for record in metric_records
+    }
+    if len(prediction_identities) != 1 or len(metric_identities) != 1:
+        raise ContractValidationError(
+            "prediction/metric files mix run, result, domain, seed, or arm"
+        )
+    metric_by_step = {record.step: record for record in metric_records}
+    if set(metric_by_step) != set(REGISTERED_EVALUATION_STEPS):
+        raise ContractValidationError("evaluation metrics do not cover registered steps")
+    if len(metric_by_step) != len(metric_records):
+        raise ContractValidationError("evaluation metrics contain duplicate steps")
+    for step in REGISTERED_EVALUATION_STEPS:
+        group = tuple(record for record in prediction_records if record.step == step)
+        metric = metric_by_step[step]
+        if len(group) != 512:
+            raise ContractValidationError("prediction checkpoint must contain 512 rows")
+        first = group[0]
+        if (
+            first.run_id != metric.run_id
+            or first.result_id != metric.result_id
+            or first.split != metric.domain
+            or first.encoder_version != metric.encoder_version
+        ):
+            raise ContractValidationError(
+                "prediction checkpoint identity/version does not match metric"
+            )
+        reconstructed = reconstruct_evaluation(group)
+        if (
+            reconstructed.episode_count != metric.episode_count
+            or reconstructed.correct_count != metric.correct_count
+            or reconstructed.answer_loss_hex != metric.answer_loss_hex
+            or reconstructed.full_loss_hex != metric.full_loss_hex
+        ):
+            raise ContractValidationError(
+                "prediction checkpoint does not reconstruct its evaluation metric"
+            )
+
+
 class FailureKind(str, Enum):
     CORRECTNESS = "failed_correctness"
     INFRASTRUCTURE = "interrupted_infrastructure"
@@ -753,4 +826,5 @@ __all__ = [
     "serialize_failure_record",
     "serialize_metric_records",
     "serialize_prediction_records",
+    "validate_predictions_against_metrics",
 ]

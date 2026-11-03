@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import json
 from pathlib import Path
 import shutil
@@ -28,6 +29,13 @@ from npsa.experiments.mreh_isolation.serialization import (
 H64 = "a" * 64
 
 
+def _encoder_version(*, step: int = 600, state_sha256: str = H64) -> str:
+    return (
+        f"g0-mreh-iso/encoder-v1/seed-101/arm-A/step-{step:03d}"
+        f"/state-{state_sha256}"
+    )
+
+
 @pytest.fixture
 def workspace_tmp_path() -> Path:
     root = Path("tmp/wp4-checkpoint-tests").resolve()
@@ -46,7 +54,7 @@ def _encoded_checkpoint():
         result_id="synthetic/result",
         paired_run_seed=101,
         arm="A",
-        encoder_version="synthetic/step-600",
+        encoder_version=_encoder_version(),
         model_state_sha256=H64,
         model_configuration_sha256=H64,
         optimizer_configuration_sha256=H64,
@@ -160,6 +168,14 @@ def test_checkpoint_rejects_out_of_band_metadata_bundle_mismatch(
             metadata_bytes=encoded.metadata_bytes,
             allowlist=_allowlist(),
         )
+
+
+def test_checkpoint_binds_encoder_version_to_seed_arm_step_and_model_state() -> None:
+    metadata = _encoded_checkpoint().metadata
+    with pytest.raises(ContractValidationError, match="seed, arm"):
+        replace(metadata, encoder_version=_encoder_version(step=599))
+    with pytest.raises(ContractValidationError, match="does not match model state"):
+        replace(metadata, encoder_version=_encoder_version(state_sha256="b" * 64))
 
 
 def test_checkpoint_authorization_and_step600_boundaries() -> None:

@@ -105,6 +105,18 @@ def test_study_run_and_result_identities_are_deterministic_and_arm_specific() ->
         arm="B",
     )
     assert first != other
+    with pytest.raises(ContractValidationError, match="does not match dataset"):
+        build_run_and_result_ids(
+            study_id="g0-mreh-iso/study-v1/" + "c" * 64,
+            dataset_manifest_sha256=H64,
+            environment_sha256=H64,
+            arm_manifest_sha256=H64,
+            batch_schedule_sha256=H64,
+            execution_authorization_sha256=auth.authorization_sha256,
+            experiment_commit=COMMIT,
+            paired_run_seed=101,
+            arm="A",
+        )
 
 
 def test_authorization_modes_fail_closed() -> None:

@@ -189,6 +189,7 @@ from .runner_config import (
     build_study_id,
     build_wp4_run_manifest,
     deserialize_wp4_run_manifest,
+    parse_encoder_version_value,
     require_authorization,
     validate_environment_payload,
     validate_wp4_run_manifest,
@@ -208,6 +209,7 @@ from .runner_logging import (
     serialize_failure_record,
     serialize_metric_records,
     serialize_prediction_records,
+    validate_predictions_against_metrics,
 )
 from .runner_manifests import (
     ARM_MANIFEST_SCHEMA,
@@ -398,6 +400,7 @@ __all__ = [
     "finite_float64_hex",
     "fisher_yates_epoch",
     "parse_float64_hex",
+    "parse_encoder_version_value",
     "reconstruct_evaluation",
     "registered_next_token_loss",
     "require_authorization",
@@ -411,5 +414,6 @@ __all__ = [
     "validate_checkpoint_bundle",
     "validate_arm_manifest_payload",
     "validate_environment_payload",
+    "validate_predictions_against_metrics",
     "validate_wp4_run_manifest",
 ]

@@ -145,6 +145,15 @@ def build_run_and_result_ids(
         "g0-mreh-iso/study-v1/"
     ):
         raise ContractValidationError("study_id is invalid")
+    expected_study_id = build_study_id(
+        dataset_manifest_sha256=dataset_manifest_sha256,
+        execution_authorization_sha256=execution_authorization_sha256,
+        experiment_commit=experiment_commit,
+    )
+    if study_id != expected_study_id:
+        raise ContractValidationError(
+            "study_id does not match dataset, authorization, and experiment commit"
+        )
     payload = {
         "arm": arm_value,
         "arm_manifest_sha256": require_sha256(
@@ -367,18 +376,15 @@ def validate_encoder_version_value(
 ) -> str:
     """Validate and bind a serialized encoder version to one run state."""
 
-    if not isinstance(value, str):
-        raise ContractValidationError("encoder version must be a string")
-    match = _ENCODER_VERSION_RE.fullmatch(value)
-    if match is None:
-        raise ContractValidationError("encoder version has invalid structure")
+    encoded_seed, encoded_arm, encoded_step, state_sha256 = (
+        parse_encoder_version_value(value)
+    )
     arm_value = arm.value if isinstance(arm, ArmName) else arm
-    seed_text, encoded_arm, step_text, state_sha256 = match.groups()
     if (
-        int(seed_text) != paired_run_seed
+        encoded_seed != paired_run_seed
         or paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS
         or encoded_arm != arm_value
-        or int(step_text) != completed_updates
+        or encoded_step != completed_updates
         or not 0 <= completed_updates <= 600
     ):
         raise ContractValidationError(
@@ -386,6 +392,23 @@ def validate_encoder_version_value(
         )
     require_sha256("encoder version state SHA-256", state_sha256)
     return value
+
+
+def parse_encoder_version_value(value: object) -> tuple[int, str, int, str]:
+    """Parse one structurally exact encoder-version identity."""
+
+    if not isinstance(value, str):
+        raise ContractValidationError("encoder version must be a string")
+    match = _ENCODER_VERSION_RE.fullmatch(value)
+    if match is None:
+        raise ContractValidationError("encoder version has invalid structure")
+    seed_text, arm, step_text, state_sha256 = match.groups()
+    seed = int(seed_text)
+    step = int(step_text)
+    if seed not in REGISTERED_PAIRED_RUN_SEEDS or not 0 <= step <= 600:
+        raise ContractValidationError("encoder version seed or step is not registered")
+    require_sha256("encoder version state SHA-256", state_sha256)
+    return seed, arm, step, state_sha256
 
 
 class EncoderVersionClock:
@@ -540,6 +563,7 @@ __all__ = [
     "build_study_id",
     "build_wp4_run_manifest",
     "deserialize_wp4_run_manifest",
+    "parse_encoder_version_value",
     "require_authorization",
     "validate_environment_payload",
     "validate_encoder_version_value",

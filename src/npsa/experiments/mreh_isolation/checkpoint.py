@@ -15,7 +15,13 @@ from .artifact_validation import (
     require_exact_keys,
     require_sha256,
 )
-from .runner_config import ExecutionAuthorization, ExecutionMode, require_authorization
+from .runner_config import (
+    ExecutionAuthorization,
+    ExecutionMode,
+    parse_encoder_version_value,
+    require_authorization,
+    validate_encoder_version_value,
+)
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS
 from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
 
@@ -134,8 +140,12 @@ class CheckpointMetadata:
             raise ContractValidationError("checkpoint arm must be A, B, or C")
         if self.completed_step != 600:
             raise ContractValidationError("only step-600 diagnostic checkpoints are valid")
-        if not isinstance(self.encoder_version, str) or not self.encoder_version:
-            raise ContractValidationError("checkpoint encoder_version must be nonempty")
+        validate_encoder_version_value(
+            self.encoder_version,
+            paired_run_seed=self.paired_run_seed,
+            arm=self.arm,
+            completed_updates=600,
+        )
         for name in (
             "model_state_sha256",
             "model_configuration_sha256",
@@ -143,6 +153,13 @@ class CheckpointMetadata:
             "checkpoint_metadata_sha256",
         ):
             require_sha256(name, getattr(self, name))
+        _, _, _, encoder_state_sha256 = parse_encoder_version_value(
+            self.encoder_version
+        )
+        if encoder_state_sha256 != self.model_state_sha256:
+            raise ContractValidationError(
+                "checkpoint encoder version state does not match model state"
+            )
         if self.schema != CHECKPOINT_SCHEMA:
             raise ContractValidationError("unsupported checkpoint schema")
         if not self.tensors or self.tensors != tuple(sorted(self.tensors)):
