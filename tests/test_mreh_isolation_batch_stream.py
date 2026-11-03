@@ -21,7 +21,11 @@ from npsa.experiments.mreh_isolation.schema import (
     ContractValidationError,
     REGISTERED_PAIRED_RUN_SEEDS,
 )
-from npsa.experiments.mreh_isolation.serialization import canonical_json_line
+from npsa.experiments.mreh_isolation.serialization import (
+    canonical_json_bytes,
+    canonical_json_line,
+    sha256_hex,
+)
 
 
 class RawFixture:
@@ -101,3 +105,17 @@ def test_schedule_parser_rejects_corruption_unknown_keys_and_duplicates() -> Non
 
     with pytest.raises(ContractValidationError, match="duplicate JSON key"):
         deserialize_batch_schedule(b'{"payload":{},"payload":{},"batch_schedule_sha256":"x"}\n')
+
+
+def test_schedule_parser_rejects_self_consistent_but_non_normative_stream() -> None:
+    envelope = json.loads(serialize_batch_schedule(build_batch_schedule(101)))
+    flat = list(range(TRAIN_EPISODE_COUNT)) * 2 + list(range(704))
+    envelope["payload"]["batches"] = [
+        flat[start : start + BATCH_SIZE]
+        for start in range(0, EXPOSURE_COUNT, BATCH_SIZE)
+    ]
+    envelope["batch_schedule_sha256"] = sha256_hex(
+        canonical_json_bytes(envelope["payload"])
+    )
+    with pytest.raises(ContractValidationError, match="seed-derived normative"):
+        deserialize_batch_schedule(canonical_json_line(envelope))

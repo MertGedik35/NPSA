@@ -73,6 +73,18 @@ def fisher_yates_epoch(source: RawUInt64Source, size: int) -> tuple[int, ...]:
     return tuple(values)
 
 
+def _generate_normative_batches(paired_run_seed: int) -> tuple[tuple[int, ...], ...]:
+    bit_generator = np.random.PCG64(derive_batch_seed(paired_run_seed))
+    indices: list[int] = []
+    while len(indices) < EXPOSURE_COUNT:
+        indices.extend(fisher_yates_epoch(bit_generator, TRAIN_EPISODE_COUNT))
+    retained = indices[:EXPOSURE_COUNT]
+    return tuple(
+        tuple(retained[start : start + BATCH_SIZE])
+        for start in range(0, EXPOSURE_COUNT, BATCH_SIZE)
+    )
+
+
 @dataclass(frozen=True)
 class BatchSchedule:
     paired_run_seed: int
@@ -105,6 +117,10 @@ class BatchSchedule:
         third = flat[2 * TRAIN_EPISODE_COUNT :]
         if len(third) != 704 or len(set(third)) != 704:
             raise ContractValidationError("third epoch must contribute 704 unique indices")
+        if self.batches != _generate_normative_batches(self.paired_run_seed):
+            raise ContractValidationError(
+                "batch schedule does not match the seed-derived normative stream"
+            )
         expected_digest = sha256_hex(canonical_json_bytes(self.payload()))
         if self.batch_schedule_sha256 != expected_digest:
             raise ContractValidationError("batch schedule SHA-256 mismatch")
@@ -131,15 +147,7 @@ class BatchSchedule:
 
 
 def build_batch_schedule(paired_run_seed: int) -> BatchSchedule:
-    bit_generator = np.random.PCG64(derive_batch_seed(paired_run_seed))
-    indices: list[int] = []
-    while len(indices) < EXPOSURE_COUNT:
-        indices.extend(fisher_yates_epoch(bit_generator, TRAIN_EPISODE_COUNT))
-    retained = indices[:EXPOSURE_COUNT]
-    batches = tuple(
-        tuple(retained[start : start + BATCH_SIZE])
-        for start in range(0, EXPOSURE_COUNT, BATCH_SIZE)
-    )
+    batches = _generate_normative_batches(paired_run_seed)
     payload = {
         "algorithm": BATCH_ALGORITHM,
         "batch_size": BATCH_SIZE,

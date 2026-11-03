@@ -74,10 +74,10 @@ Commands and actual results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --disable-warnings tests/test_mreh_isolation_artifact_publication.py tests/test_mreh_isolation_batch_stream.py tests/test_mreh_isolation_checkpoint.py tests/test_mreh_isolation_result_manifest.py tests/test_mreh_isolation_runner.py tests/test_mreh_isolation_runner_config.py tests/test_mreh_isolation_runner_logging.py tests/test_mreh_isolation_runner_manifests.py
-# 42 passed, 1 warning in 12.88s
+# 43 passed, 1 warning in 13.96s
 
 .\.venv\Scripts\python.exe -m pytest -ra
-# 313 passed, 1 warning in 26.98s
+# 314 passed, 1 warning in 28.20s
 
 .\.venv\Scripts\python.exe -m compileall -q src tests
 # exit 0
@@ -92,7 +92,7 @@ creation of `.pytest_cache`; it is not a test skip or scientific result.
 ## PR review corrections
 
 The first independent Codex pass on commit `d62bd633517b03eaba51483929b3da02ba2825b5`
-identified one P1 and two P2 fail-closed gaps. The branch now:
+identified one P1 and three P2 fail-closed gaps. The branch now:
 
 - parses every metric encoder version as the registered seed/arm/step/state-hash
   identity, verifies adjacent update continuity, and binds checkpoint
@@ -100,6 +100,9 @@ identified one P1 and two P2 fail-closed gaps. The branch now:
 - rejects any metric stream that mixes run, result, paired seed, or arm;
 - rejects a non-finite value anywhere in the full evaluation logit tensor,
   including the final position outside the 23-transition loss slice.
+- regenerates the complete normatively specified PCG64/Fisher–Yates schedule
+  from the paired seed and rejects a structurally valid, self-consistent digest
+  whose actual batch order differs.
 
 Focused regressions reproduce each prior acceptance path and require rejection.
 A fresh independent review is required on the correction commit before merge.
