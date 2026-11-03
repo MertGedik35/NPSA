@@ -2,9 +2,9 @@
 
 > **DRAFT — Pending independent scientific review. No experiment execution authorized.**
 
-Card version: `0.1.1-draft`<br>
-Card date: 2026-11-02<br>
-Design baseline: `b0aa7bfa19a58f283391edb23fb50f550d524b6f` (`main`)<br>
+Card version: `0.1.2-draft`<br>
+Card date: 2026-11-03<br>
+Design baseline: `b6dcb89fef93299107fd390dd3de5829bca43a91` (`main`)<br>
 Normative design contract: `docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md`
 
 Version `0.1.1-draft` incorporates only the contract Section 6.4
@@ -13,16 +13,30 @@ changes no registered scientific hypothesis, data distribution, task layout,
 model arm, training budget, statistical procedure, acceptance threshold or
 architecture.
 
+Version `0.1.2-draft` incorporates the contract Sections 7.3-7.9 runner
+amendment. It prospectively freezes the paired batch stream, encoder-version
+clock, terminal no-resume policy, evaluation reduction, result schemas and
+one-thread CPU determinism profile. Shuffled without-replacement epochs are a
+scientifically consequential optimization-design choice, not a neutral file
+format clarification; they require explicit independent review. No outcome
+was inspected and no hypothesis, dataset distribution, arm, equation, update
+budget, optimizer, endpoint or statistical rule changed.
+
 ## 1. Registration state
 
-This card freezes a proposed experiment configuration for review. It records **planned** values only. No dataset has been generated, no experiment-support code has been written, and no model has been trained or evaluated under this card.
+This card freezes a proposed experiment configuration for review. It records
+**planned** scientific values only. WP1-WP3 support infrastructure has been
+merged and verified, but the WP4 runner has not been implemented. No
+outcome-bearing dataset has been generated and no model has been trained or
+scientifically evaluated under this card.
 
 | Field | Planned | Actual |
 |---|---|---|
-| Independent scientific review | Required before implementation | Not performed |
-| Implementation authorization | Separate explicit GO required | Not authorized |
+| Independent scientific review of v0.1.2 | Required before WP4 implementation | Pending |
+| WP1-WP3 support implementation | Separately authorized milestones | Merged and verified |
+| WP4 implementation authorization | Separate explicit GO required | Not authorized |
 | Execution authorization | Separate explicit GO required | Not authorized |
-| Experiment branch/commit | To be recorded after authorization | None |
+| WP4 runner branch/commit | To be recorded after separate authorization | None |
 | Dataset manifests/hashes | To be created only after authorization | None |
 | Runs completed | 30 confirmatory runs after gates: 3 arms × 10 paired seeds | 0 |
 | G1/performance work | Prohibited | Not started |
@@ -269,6 +283,54 @@ The same deterministic batch-index stream is used for A/B/C within a paired seed
 
 After separately authorized support-code implementation and before any outcome-bearing manifest generation, run the contract Section 7.2 shape-only CPU float64 preflight. Use one CPU thread, five warm-up plus 20 timed update steps per arm, and two timed dummy passes for each 512-episode evaluation shape. The frozen projection includes all 30 runs, 600 updates, seven evaluation checkpoints and 25% overhead. It must be `<=72` hours with peak RSS `<=16 GiB` and projected artifacts `<=20 GiB`. Failure blocks execution and requires a revised reviewed card; no live-run shortening or optimization is permitted.
 
+### 7.1 Frozen WP4 runner execution rules
+
+The complete binding definitions are contract Sections 7.3-7.9. This card
+records their scientific and operational consequences:
+
+1. **Paired schedule.** For each paired seed, derive a dedicated batch seed
+   from SHA-256 domain separation, use the specified raw-PCG64 rejection
+   sampler and Fisher-Yates shuffle, concatenate without-replacement epochs,
+   take exactly 4,800 indices and reshape to `(600, 8)`. Training episodes are
+   the ascending-`episode_id` order `0..2047`. Epochs end after batches 256 and
+   512; the third stops after 88 batches. A/B/C share identical schedule bytes
+   and digest. This choice constrains realized exposure imbalance and can
+   materially change optimization relative to with-replacement sampling.
+2. **Encoder clock.** Initialization and the first training batch use
+   arm/seed-specific step-000 state-hash versions. Batch `u+1` uses version
+   `u`; the version advances only after the complete batch, successful Adam
+   update and finite-state fingerprint. Evaluations use their corresponding
+   post-update step version. Old stores/chunks fail validation.
+3. **Interruption.** Same-run resume and selective reruns are prohibited.
+   Checkpoints are diagnostic only and step 600 is the sole scientific
+   endpoint. Correctness failures require a revised reviewed contract/card and
+   new authorization. An infrastructure restart requires a new authorization
+   and a complete 30-run restart from initialization; the interrupted attempt
+   remains immutable and visible.
+4. **Evaluation.** Use batch eight, domain order `memorization`,
+   `seen_composition`, `unseen_binding`, `heldout_composition`, and ascending
+   episode IDs at steps `0,100,200,300,400,500,600`. Sessions are independent;
+   model/optimizer/RNG state cannot change. Training remains mean
+   cross-entropy over all `8*23` transitions. Answer diagnostics use logit 20
+   and target 21. Counts are integer; losses use the contract's fixed float64
+   accumulation and hexadecimal representation.
+5. **Artifacts.** Exact `v1` schemas, canonical UTF-8 JSON/JSONL, one LF,
+   finite float64 hex strings, raw little-endian non-pickle tensor children,
+   child-to-parent SHA-256 references and last-parent atomic publication are
+   binding. Unknown fields, truncation, duplication, reordering, unsafe paths
+   and digest mismatch fail closed.
+6. **Runtime.** Preflight and scientific execution use the same one-thread
+   CPU float64 deterministic-error profile. The separately authorized
+   preflight freezes one exact OS/Python/PyTorch/NumPy/CPU/backend environment
+   digest for all 30 runs. Any environment difference requires a new preflight,
+   review and execution authorization.
+
+WP4 support code may be reviewed and merged after synthetic correctness and
+fault-injection tests without running the preflight. Preflight execution is a
+later separately authorized gate. A passing preflight is mandatory before
+outcome-bearing manifest generation or experiment execution and is not claimed
+by this amendment.
+
 ## 8. Seeds and pairing
 
 Dataset manifest seed: `20261102`.<br>
@@ -280,7 +342,14 @@ Stage 1: 101, 211, 307, 401, 503
 Stage 2: 601, 701, 809, 907, 1009
 ```
 
-Each run seed controls model initialization, batch-index stream and any deterministic operation ordering. It does not change evaluation manifests, episode hashes or split-manifest hashes. A/B/C within a seed consume identical batches in identical order. Every run/result record independently hashes its run provenance and references the single immutable full-dataset manifest SHA-256; the run seed is never inserted into canonical dataset metadata.
+Each run seed controls model initialization and the contract Section 7.3
+domain-separated batch-index stream. It does not change evaluation manifests,
+episode hashes or split-manifest hashes. A/B/C within a seed consume identical
+schedule bytes and batches in identical order; different paired seeds must
+have different schedule digests. Evaluation consumes no RNG state. Every
+run/result record independently hashes its run provenance and references the
+single immutable full-dataset manifest SHA-256; the run seed is never inserted
+into canonical dataset metadata.
 
 Stage 1 is an implementation and variance audit, not a confirmatory stopping opportunity. If correctness passes, Stage 2 runs automatically under the same contract. No positive mechanism claim may be made from five seeds. If Stage 1 hits a stop condition, no Stage 2 run occurs until a revised contract and new authorization exist.
 
@@ -393,9 +462,19 @@ Stop the run set and retain all artifacts if any of the following occurs:
 - structural shortcut audit failure;
 - missing/replaced seed, selective rerun, early stop or budget mismatch.
 
-Record the exact seed, arm, step, exception, last valid hashes and partial metrics. Do not repair and continue under the same card. A corrected study requires a new card version, untouched manifests and renewed review/authorization.
+Record the exact seed, arm, step, exception, last valid hashes and partial
+metrics. Do not repair, resume or continue the same run ID. A correctness
+failure requires a new card/contract version as applicable, untouched
+manifests and renewed review/authorization. An infrastructure interruption is
+distinguished in the immutable failure record but still cannot resume; a
+separately authorized restart uses new IDs and restarts the complete 30-run set
+from initialization. Selective seed/arm replacement is prohibited.
 
 ## 13. Result artifact schema
+
+Contract Section 7.7 is binding for exact fields, types, ordering, identities,
+float encoding, safe tensor payloads, parsing, hashing and publication. No
+implementation may infer a looser schema from the summary below.
 
 The future result bundle shall contain:
 
@@ -414,6 +493,17 @@ The future result bundle shall contain:
 - `failures.jsonl`: empty only if no stop event occurred;
 - a timestamped Markdown report separating planned configuration, actual execution, deviations, failures, results and scoped decision.
 
+Additionally, the bundle contains the shared per-seed
+`batch_schedule.json`, step-600-only `checkpoint/metadata.json` and raw
+little-endian tensor children, per-run checksum manifests and the top-level
+result manifest. `run_id` and `result_id` use the contract's canonical hashed
+identity payloads and include an externally reviewed execution-authorization
+digest. Scientific artifacts contain no timestamps or JSON floats; finite
+float64 values are canonical hexadecimal strings. Operational timestamps, if
+present, are isolated from identity derivation and are still exact-byte hashed.
+No pickle or `torch.load` checkpoint restoration is permitted, and diagnostic
+checkpoints cannot resume a run.
+
 Every result payload artifact receives SHA-256 in a top-level checksum-manifest
 payload. That payload may reference the run-manifest digest but shall not list
 or contain its own digest; its self-digest is stored in an outer envelope or
@@ -429,6 +519,14 @@ results, not only aggregate plots.
 4. **CPU feasibility:** not yet empirically established; the frozen non-outcome preflight is mandatory before execution. It is an operational execution gate, not an open statistical choice.
 5. **Precision:** ten paired seeds may still produce broad intervals. The registered response is an inconclusive classification, not post-hoc seed expansion.
 6. **Topology:** held-out composition uses the same fixed graph. Truly unseen graph topology remains outside scope and would require a new architecture contract.
+7. **Batch sampling:** shuffled without-replacement epochs are prospectively
+   accepted subject to v0.1.2 independent review. This can affect optimization
+   and outcomes; it was chosen before data generation to bound exposure-count
+   imbalance and is not described as scientifically neutral.
+8. **Runner determinism:** the exact encoder clock, no-resume semantics,
+   evaluation order/reduction, artifact schemas and one-thread CPU profile are
+   frozen by contract Sections 7.4-7.8. Low-bit numerical and operational
+   consequences are acknowledged; no post-outcome alternative is allowed.
 
 ## 15. Planned commands — not authorized for execution
 
@@ -440,7 +538,7 @@ Names are placeholders for future reviewed entry points; they do not exist at th
 
 # future manifest generation, only after separate authorization
 .\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.generate `
-  --contract-version 0.1 --dataset-seed 20261102
+  --contract-version 0.1.2-draft --dataset-seed 20261102
 
 # future paired runs, only after separate authorization
 .\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.run `
@@ -455,7 +553,15 @@ These commands document the intended interface only. Their presence is not autho
 
 ## 16. Current decision
 
-**Recommended GO for a future, separately authorized implementation of only the registered generator, tests, arm constructors, runner, label-free preflight and locked analysis. This card does not authorize implementation. Outcome-bearing manifest generation, training and evaluation remain NO-GO until independent implementation review, a passing CPU preflight, passing shortcut/split/hash audits and a separate execution GO.** G1, performance optimization and architecture changes remain unauthorized.
+**Subject to independent acceptance of the scientifically consequential
+batch-sampling decision, recommended GO for a future, separately authorized
+implementation of only the WP4 runner and fail-closed logging contract. This
+card does not authorize WP4 implementation or preflight execution. WP4 support
+code may later be reviewed and merged before preflight; outcome-bearing
+manifest generation, training and evaluation remain NO-GO until independent
+implementation review, a separately authorized passing CPU preflight, passing
+shortcut/split/hash audits and a separate execution GO.** WP5-WP6, G1,
+performance optimization and architecture changes remain unauthorized.
 
 ## 17. Actual results — intentionally empty
 
