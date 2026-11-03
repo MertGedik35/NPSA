@@ -1,0 +1,210 @@
+"""Exact environment and arm manifests for the WP4 runner."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Mapping
+
+from .artifact_validation import (
+    decode_canonical_json_line,
+    require_exact_keys,
+    require_git_sha,
+    require_sha256,
+)
+from .runner_config import ENVIRONMENT_SCHEMA, validate_environment_payload
+from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS
+from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
+
+
+ARM_MANIFEST_SCHEMA = "npsa-g0-mreh-arm-manifest-v1"
+_ENV_ENVELOPE_KEYS = {"environment_sha256", "payload"}
+_ARM_ENVELOPE_KEYS = {"arm_manifest_sha256", "payload"}
+_ARM_PAYLOAD_KEYS = {
+    "arms",
+    "paired_seeds",
+    "registered_model_configuration",
+    "registered_optimizer_configuration",
+    "schema",
+    "wp3_commit",
+}
+_ARM_KEYS = {
+    "arm",
+    "forward_exercised_parameters",
+    "graph_edges",
+    "graph_nodes",
+    "intervention",
+    "optimizer_parameters",
+    "stored_parameters",
+    "trainable_parameters",
+}
+_SEED_KEYS = {"fingerprints", "seed"}
+_FINGERPRINT_KEYS = {
+    "post_configuration_sha256",
+    "post_state_sha256",
+    "pre_configuration_sha256",
+    "pre_state_sha256",
+}
+
+
+@dataclass(frozen=True)
+class EnvironmentManifest:
+    payload: dict[str, Any]
+    environment_sha256: str
+
+    def __post_init__(self) -> None:
+        digest = validate_environment_payload(self.payload)
+        require_sha256("environment_sha256", self.environment_sha256)
+        if digest != self.environment_sha256:
+            raise ContractValidationError("environment SHA-256 mismatch")
+
+    def envelope(self) -> dict[str, Any]:
+        return {"environment_sha256": self.environment_sha256, "payload": self.payload}
+
+
+def build_environment_manifest(payload: Mapping[str, Any]) -> EnvironmentManifest:
+    canonical_payload = dict(payload)
+    return EnvironmentManifest(
+        payload=canonical_payload,
+        environment_sha256=validate_environment_payload(canonical_payload),
+    )
+
+
+def serialize_environment_manifest(manifest: EnvironmentManifest) -> bytes:
+    manifest.__post_init__()
+    return canonical_json_line(manifest.envelope())
+
+
+def deserialize_environment_manifest(data: bytes) -> EnvironmentManifest:
+    envelope = require_exact_keys(
+        "environment envelope",
+        decode_canonical_json_line(data, name="environment manifest"),
+        _ENV_ENVELOPE_KEYS,
+    )
+    payload = envelope["payload"]
+    if not isinstance(payload, dict) or payload.get("schema") != ENVIRONMENT_SCHEMA:
+        raise ContractValidationError("environment payload/schema is invalid")
+    manifest = EnvironmentManifest(
+        payload=payload,
+        environment_sha256=envelope["environment_sha256"],
+    )
+    if serialize_environment_manifest(manifest) != data:
+        raise ContractValidationError("environment manifest bytes are not canonical")
+    return manifest
+
+
+def _nonnegative_count(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ContractValidationError(f"{name} must be a non-negative integer")
+    return value
+
+
+def validate_arm_manifest_payload(payload: Mapping[str, Any]) -> str:
+    item = require_exact_keys("arm manifest payload", payload, _ARM_PAYLOAD_KEYS)
+    if item["schema"] != ARM_MANIFEST_SCHEMA:
+        raise ContractValidationError("unsupported arm manifest schema")
+    require_git_sha("wp3_commit", item["wp3_commit"])
+    for name in ("registered_model_configuration", "registered_optimizer_configuration"):
+        if not isinstance(item[name], dict) or not item[name]:
+            raise ContractValidationError(f"{name} must be a nonempty object")
+        canonical_json_bytes(item[name])
+    arms = item["arms"]
+    if not isinstance(arms, list) or len(arms) != 3:
+        raise ContractValidationError("arm manifest must contain exactly A/B/C")
+    if [arm.get("arm") if isinstance(arm, dict) else None for arm in arms] != [
+        "A",
+        "B",
+        "C",
+    ]:
+        raise ContractValidationError("arm manifest order must be A/B/C")
+    for index, arm in enumerate(arms):
+        value = require_exact_keys(f"arm descriptor {index}", arm, _ARM_KEYS)
+        if not isinstance(value["intervention"], str) or not value["intervention"]:
+            raise ContractValidationError("arm intervention must be nonempty")
+        if not isinstance(value["graph_nodes"], list) or not isinstance(
+            value["graph_edges"], list
+        ):
+            raise ContractValidationError("graph node/edge descriptors must be lists")
+        for count_name in (
+            "stored_parameters",
+            "trainable_parameters",
+            "optimizer_parameters",
+            "forward_exercised_parameters",
+        ):
+            _nonnegative_count(count_name, value[count_name])
+    paired = item["paired_seeds"]
+    if not isinstance(paired, list) or [
+        value.get("seed") if isinstance(value, dict) else None for value in paired
+    ] != list(REGISTERED_PAIRED_RUN_SEEDS):
+        raise ContractValidationError("paired_seeds must follow the ten registered seeds")
+    for value in paired:
+        seed_item = require_exact_keys("paired-seed descriptor", value, _SEED_KEYS)
+        fingerprints = seed_item["fingerprints"]
+        if not isinstance(fingerprints, dict) or list(fingerprints) != ["A", "B", "C"]:
+            raise ContractValidationError("fingerprints must contain ordered A/B/C entries")
+        for arm in ("A", "B", "C"):
+            fingerprint = require_exact_keys(
+                f"fingerprint {arm}", fingerprints[arm], _FINGERPRINT_KEYS
+            )
+            for name, digest in fingerprint.items():
+                require_sha256(name, digest)
+    return sha256_hex(canonical_json_bytes(dict(payload)))
+
+
+@dataclass(frozen=True)
+class ArmManifest:
+    payload: dict[str, Any]
+    arm_manifest_sha256: str
+
+    def __post_init__(self) -> None:
+        digest = validate_arm_manifest_payload(self.payload)
+        require_sha256("arm_manifest_sha256", self.arm_manifest_sha256)
+        if digest != self.arm_manifest_sha256:
+            raise ContractValidationError("arm manifest SHA-256 mismatch")
+
+    def envelope(self) -> dict[str, Any]:
+        return {"arm_manifest_sha256": self.arm_manifest_sha256, "payload": self.payload}
+
+
+def build_arm_manifest(payload: Mapping[str, Any]) -> ArmManifest:
+    canonical_payload = dict(payload)
+    return ArmManifest(
+        payload=canonical_payload,
+        arm_manifest_sha256=validate_arm_manifest_payload(canonical_payload),
+    )
+
+
+def serialize_arm_manifest(manifest: ArmManifest) -> bytes:
+    manifest.__post_init__()
+    return canonical_json_line(manifest.envelope())
+
+
+def deserialize_arm_manifest(data: bytes) -> ArmManifest:
+    envelope = require_exact_keys(
+        "arm manifest envelope",
+        decode_canonical_json_line(data, name="arm manifest"),
+        _ARM_ENVELOPE_KEYS,
+    )
+    payload = envelope["payload"]
+    if not isinstance(payload, dict):
+        raise ContractValidationError("arm manifest payload must be an object")
+    manifest = ArmManifest(
+        payload=payload,
+        arm_manifest_sha256=envelope["arm_manifest_sha256"],
+    )
+    if serialize_arm_manifest(manifest) != data:
+        raise ContractValidationError("arm manifest bytes are not canonical")
+    return manifest
+
+
+__all__ = [
+    "ARM_MANIFEST_SCHEMA",
+    "ArmManifest",
+    "EnvironmentManifest",
+    "build_arm_manifest",
+    "build_environment_manifest",
+    "deserialize_arm_manifest",
+    "deserialize_environment_manifest",
+    "serialize_arm_manifest",
+    "serialize_environment_manifest",
+    "validate_arm_manifest_payload",
+]
