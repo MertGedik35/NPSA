@@ -6,6 +6,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 from enum import Enum
 import hashlib
+import inspect
 import json
 from typing import Any
 
@@ -29,6 +30,8 @@ REGISTERED_OPTIMIZER = {
     "capturable": False,
     "differentiable": False,
     "fused": None,
+}
+REGISTERED_OPTIONAL_OPTIMIZER = {
     "decoupled_weight_decay": False,
 }
 REGISTERED_NODES = (
@@ -142,7 +145,16 @@ def build_registered_reference(paired_seed: int) -> IntegratedNPSA:
 def build_registered_optimizer(model: IntegratedNPSA) -> torch.optim.Adam:
     """Create the nominal optimizer without performing an update."""
 
-    return torch.optim.Adam(model.parameters(), **REGISTERED_OPTIMIZER)
+    options = dict(REGISTERED_OPTIMIZER)
+    supported = inspect.signature(torch.optim.Adam).parameters
+    options.update(
+        {
+            key: value
+            for key, value in REGISTERED_OPTIONAL_OPTIMIZER.items()
+            if key in supported
+        }
+    )
+    return torch.optim.Adam(model.parameters(), **options)
 
 
 def _canonical_bytes(value: Any) -> bytes:
@@ -220,6 +232,7 @@ def model_configuration_payload(model: IntegratedNPSA) -> dict[str, Any]:
         "model_type": f"{type(model).__module__}.{type(model).__qualname__}",
         "instance_forward_override": "forward" in model.__dict__,
         "integrated_config": asdict(model.config),
+        "stage_configs": [asdict(stage.config) for stage in model.stages],
         "modules": {
             name: _module_signature(module)
             for name, module in model.named_modules()

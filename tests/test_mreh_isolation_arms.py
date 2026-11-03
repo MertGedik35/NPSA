@@ -9,6 +9,7 @@ from npsa.experiments.mreh_isolation import (
     ArmName,
     audit_arm_bundle,
     audit_integrated_causality,
+    build_registered_optimizer,
     build_registered_reference,
     construct_registered_arms,
     fingerprint_model,
@@ -88,7 +89,7 @@ def test_pairing_hashes_and_serialization_are_deterministic_and_sealed() -> None
         "3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786"
     )
     assert first.pre_intervention[ArmName.FULL].configuration_sha256 == (
-        "6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf"
+        "51bfddb4fa4ea059831d1f996471ebd0ae5b9dc5f21a436c0a1fde5c649712eb"
     )
     assert first.post_intervention[ArmName.GRAPH_OUTPUT_DISABLED].state_sha256 == (
         "87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4"
@@ -96,7 +97,7 @@ def test_pairing_hashes_and_serialization_are_deterministic_and_sealed() -> None
     assert first.post_intervention[
         ArmName.RELATION_EDGES_DISABLED
     ].configuration_sha256 == (
-        "a04115bbe19f77356d5d6041edd881f75d4cb11b5a8affbadfb583cdfa68d926"
+        "7b265154fe57caeb944e2cfd0ec4bdd760d352577e45532745ca56211dd299be"
     )
 
 
@@ -158,3 +159,19 @@ def test_registered_graph_endpoint_order_is_exact() -> None:
         REGISTERED_EDGE_ENDPOINTS
     )
     assert tuple(edge.weight for edge in model.mreh.graph.edges) == (0.5,) * 4
+
+
+def test_optimizer_constructor_omits_options_unavailable_in_older_torch(
+    monkeypatch,
+) -> None:
+    captured = {}
+
+    def legacy_adam(parameters, **kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(torch.optim, "Adam", legacy_adam)
+    build_registered_optimizer(build_registered_reference(101))
+    assert "decoupled_weight_decay" not in captured
+    assert captured["maximize"] is False
+    assert captured["amsgrad"] is False

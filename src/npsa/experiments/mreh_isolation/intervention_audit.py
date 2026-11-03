@@ -14,6 +14,7 @@ from .arms import (
     REGISTERED_EDGE_ENDPOINTS,
     REGISTERED_NODES,
     REGISTERED_OPTIMIZER,
+    REGISTERED_OPTIONAL_OPTIMIZER,
     REGISTERED_PAIRED_SEEDS,
     ArmBundle,
     ArmInstance,
@@ -99,6 +100,8 @@ def _audit_registered_structure(arm: ArmInstance) -> None:
         _fail(f"arm {arm.name.value} integrated configuration differs")
     if len(model.stages) != 2:
         _fail(f"arm {arm.name.value} does not have exactly D=2 stages")
+    if any(stage.config != model.config for stage in model.stages):
+        _fail(f"arm {arm.name.value} stage-local configuration differs")
     if any(
         parameter.dtype != torch.float64 or parameter.device.type != "cpu"
         for parameter in model.parameters()
@@ -184,6 +187,9 @@ def _audit_optimizer(arm: ArmInstance) -> tuple[str, ...]:
     for key, expected in REGISTERED_OPTIMIZER.items():
         if group[key] != expected:
             _fail(f"arm {arm.name.value} optimizer setting {key} differs")
+    for key, expected in REGISTERED_OPTIONAL_OPTIMIZER.items():
+        if key in group and group[key] != expected:
+            _fail(f"arm {arm.name.value} optional optimizer setting {key} differs")
     expected_names = tuple(name for name, _ in arm.model.named_parameters())
     actual_names = optimizer_parameter_names(arm)
     if actual_names != expected_names:

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from types import MethodType
 
 import pytest
@@ -91,6 +92,11 @@ def _altered_layer_norm_epsilon(bundle) -> None:
     bundle.arm(ArmName.GRAPH_OUTPUT_DISABLED).model.stages[0].input_norm.eps = 1.0e-4
 
 
+def _altered_stage_local_configuration(bundle) -> None:
+    stage = bundle.arm(ArmName.GRAPH_OUTPUT_DISABLED).model.stages[0]
+    stage.config = replace(stage.config, transition_epsilon=0.5)
+
+
 def _unexpected_optimizer_group_change(bundle) -> None:
     bundle.arm(ArmName.FULL).optimizer.param_groups[0]["params"].pop()
 
@@ -105,6 +111,12 @@ def _optimizer_maximize_enabled(bundle) -> None:
 
 def _optimizer_amsgrad_enabled(bundle) -> None:
     bundle.arm(ArmName.FULL).optimizer.param_groups[0]["amsgrad"] = True
+
+
+def _optimizer_decoupled_weight_decay_enabled(bundle) -> None:
+    bundle.arm(ArmName.FULL).optimizer.param_groups[0][
+        "decoupled_weight_decay"
+    ] = True
 
 
 @pytest.mark.parametrize(
@@ -122,10 +134,12 @@ def _optimizer_amsgrad_enabled(bundle) -> None:
         _altered_step_size,
         _altered_dendrite_activation,
         _altered_layer_norm_epsilon,
+        _altered_stage_local_configuration,
         _unexpected_optimizer_group_change,
         _altered_optimizer_configuration,
         _optimizer_maximize_enabled,
         _optimizer_amsgrad_enabled,
+        _optimizer_decoupled_weight_decay_enabled,
     ),
     ids=(
         "unintended-parameter",
@@ -140,10 +154,12 @@ def _optimizer_amsgrad_enabled(bundle) -> None:
         "step-size",
         "dendrite-activation",
         "layernorm-epsilon",
+        "stage-local-config",
         "optimizer-membership",
         "optimizer-configuration",
         "optimizer-maximize",
         "optimizer-amsgrad",
+        "optimizer-decoupled-weight-decay",
     ),
 )
 def test_intervention_audit_rejects_every_unregistered_difference(fault) -> None:

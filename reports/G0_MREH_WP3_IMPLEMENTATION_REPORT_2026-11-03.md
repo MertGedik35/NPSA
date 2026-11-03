@@ -56,7 +56,10 @@ optimizer members, including B's frozen projection; trainability and observed
 gradient accounting report its inactive status separately. The audit also
 freezes `amsgrad=False`, `maximize=False`, `foreach=None`,
 `capturable=False`, `differentiable=False`, `fused=None` and
-`decoupled_weight_decay=False`.
+`decoupled_weight_decay=False` when the installed Adam exposes that option.
+The constructor inspects the Adam signature and omits the newer optional key
+on the declared PyTorch 2.2 minimum, where absence has the same registered
+non-decoupled behavior.
 
 ## Fingerprint evidence
 
@@ -65,10 +68,10 @@ are model/configuration identities and are separate from WP1 dataset hashes.
 
 | Stage/arm | State SHA-256 | Configuration SHA-256 |
 |---|---|---|
-| common pre-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf` |
-| A post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `6705035c98091f170ec5b2c662ae3845d118370fe58557d3a3045370d7d3fcbf` |
-| B post-intervention | `87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4` | `eb0657574551de263147cf35319287c15df9001029f1ff47d81252543d069eb2` |
-| C post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `a04115bbe19f77356d5d6041edd881f75d4cb11b5a8affbadfb583cdfa68d926` |
+| common pre-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `51bfddb4fa4ea059831d1f996471ebd0ae5b9dc5f21a436c0a1fde5c649712eb` |
+| A post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `51bfddb4fa4ea059831d1f996471ebd0ae5b9dc5f21a436c0a1fde5c649712eb` |
+| B post-intervention | `87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4` | `75de33b1b61caf4a39e55c87ee49c15daa155d2f457f5f3381cb980be43cf53d` |
+| C post-intervention | `3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786` | `7b265154fe57caeb944e2cfd0ec4bdd760d352577e45532745ca56211dd299be` |
 
 The only A-to-B state difference is the relational projection tensor. The
 only A-to-B configuration difference is that tensor's trainability flag. A
@@ -128,8 +131,15 @@ alone did not cover behavior-changing public module attributes such as
 dendritic activation and LayerNorm epsilon, and the optimizer audit did not
 cover every update-semantic Adam option. Both findings were accepted and
 corrected with the complete behavior-attribute fingerprint and full registered
-Adam option allowlist described above. A fresh review is required on the
-corrected final HEAD.
+Adam option allowlist described above.
+
+The next review found a PyTorch-minimum compatibility issue with directly
+passing the newer `decoupled_weight_decay` keyword and a P1 gap for the
+stage-local `IntegratedConfig` objects. The constructor now gates optional
+Adam arguments by the installed signature, every stage configuration is
+serialized and compared with the registered root configuration, and negative
+tests cover stage-local transition-epsilon changes and an enabled decoupled
+weight-decay mode. A fresh review is required on the corrected final HEAD.
 
 ## Executed verification
 
@@ -139,7 +149,7 @@ Focused command:
 .\.venv\Scripts\python.exe -m pytest -ra tests/test_mreh_isolation_arms.py tests/test_mreh_isolation_capacity.py tests/test_mreh_isolation_intervention_audit.py
 ```
 
-Result after review corrections: `25 passed in 7.89s`, zero failures and zero
+Result after review corrections: `28 passed in 8.06s`, zero failures and zero
 skips.
 
 Complete command:
@@ -148,8 +158,8 @@ Complete command:
 .\.venv\Scripts\python.exe -m pytest -ra
 ```
 
-Result after review corrections: `268 passed in 16.76s`, zero failures and zero
-skips. This comprises the 243-test baseline plus 25 WP3 tests.
+Result after review corrections: `271 passed in 16.41s`, zero failures and zero
+skips. This comprises the 243-test baseline plus 28 WP3 tests.
 `git diff --check` passed.
 
 Environment:
