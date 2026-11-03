@@ -124,9 +124,12 @@ absence means the attempt is incomplete.
 
 The minimum future records are environment/configuration provenance,
 pre/post-intervention fingerprints, batch-stream digest, step loss and finite
-checks, evaluation integer counts and answer losses, checkpoints, failures and
-the top-level checksum manifest. Logged values must distinguish support-code
-tests, shape-only preflight and outcome-bearing execution.
+checks, evaluation integer counts, answer losses and per-episode 23-transition
+loss totals, checkpoints, failures and the top-level checksum manifest. An
+arm-independent study ID must exist before arm construction so pre-arm failures
+can be identified without inventing A/B/C run IDs. Logged values must
+distinguish support-code tests, shape-only preflight and outcome-bearing
+execution.
 
 ## Required dry-run and fault-injection tests
 
@@ -135,6 +138,7 @@ Use only hand-authored synthetic token tensors and dummy manifest identities:
 - repeated construction produces identical schedule, logs and hashes;
 - A/B/C receive byte-identical batch-index streams;
 - 23-transition loss and position-20 answer diagnostics use the correct shift;
+- prediction records recompute both answer and full-transition aggregate loss;
 - every episode and optimizer step starts with fresh state;
 - evaluation leaves parameters, optimizer and training stream unchanged;
 - step/checkpoint order is exactly `0,100,200,300,400,500,600`;

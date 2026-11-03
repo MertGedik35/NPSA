@@ -487,14 +487,17 @@ The future result bundle shall contain:
   an outer-envelope or detached `run_manifest_sha256` that does not participate
   in its own digest payload;
 - `runs/<seed>/<arm>/metrics.jsonl`: step-level losses and diagnostics;
-- `runs/<seed>/<arm>/predictions/<split>.jsonl`: episode hash, target, prediction and answer loss;
+- `runs/<seed>/<arm>/predictions/<split>.jsonl`: episode hash, target,
+  prediction, answer loss and position-ordered 23-transition episode loss
+  total, so both registered aggregate losses can be recomputed;
 - `analysis/paired_effects.csv`: one row per seed/domain/control contrast;
 - `analysis/primary_summary.json`: intervals, raw and Holm p-values and classification;
 - `failures.jsonl`: empty only if no stop event occurred;
 - a timestamped Markdown report separating planned configuration, actual execution, deviations, failures, results and scoped decision.
 
 Additionally, the bundle contains the shared per-seed
-`batch_schedule.json`, step-600-only `checkpoint/metadata.json` and raw
+`batch_schedule.json`, arm-independent `study_id`, step-600-only
+`checkpoint/metadata.json` and raw
 little-endian tensor children, per-run checksum manifests and the top-level
 result manifest. `run_id` and `result_id` use the contract's canonical hashed
 identity payloads and include an externally reviewed execution-authorization

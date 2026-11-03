@@ -627,6 +627,23 @@ if present, their exact file bytes are included in the result checksum.
 
 Let `environment_sha256`, `arm_manifest_sha256` and
 `batch_schedule_sha256` be digests of their hash-free canonical payloads.
+Before model or arm construction, define the arm-independent study key
+
+```text
+{
+  "contract_version": "0.1.2-draft",
+  "dataset_manifest_sha256": lowercase_sha256,
+  "execution_authorization_sha256": lowercase_sha256,
+  "experiment_commit": lowercase_40_hex_git_sha,
+  "schema": "npsa-g0-mreh-study-key-v1"
+}
+```
+
+and `study_id = "g0-mreh-iso/study-v1/" + SHA256(J(study_key_payload))`.
+This identity exists before environment validation or arm selection and binds
+all success, failure and interruption evidence for one authorized study
+attempt.
+
 Define the exact run-key payload:
 
 ```text
@@ -641,7 +658,8 @@ Define the exact run-key payload:
   "experiment_commit": lowercase_40_hex_git_sha,
   "model_initialization_seed": registered_integer_seed,
   "paired_run_seed": same_registered_integer_seed,
-  "schema": "npsa-g0-mreh-run-key-v1"
+  "schema": "npsa-g0-mreh-run-key-v1",
+  "study_id": study_id
 }
 ```
 
@@ -660,13 +678,13 @@ which contains these IDs and references the immutable dataset digest.
 | `environment.json`, `npsa-g0-mreh-environment-v1` | schema; clean experiment commit; OS name/version; Python, PyTorch and NumPy exact versions/builds; CPU vendor/model/architecture/feature string; BLAS/OpenMP/backend versions; device=`cpu`; dtype=`torch.float64`; thread environment; deterministic flags; locale and timezone; `environment_sha256` sibling | seed, arm, dataset items, results, timestamps |
 | `arm_manifest.json`, `npsa-g0-mreh-arm-manifest-v1` | schema; WP3 implementation commit; ordered arms `A,B,C`; registered graph/config; optimizer config; per-seed pre/post state and configuration SHA-256; capacity categories; `arm_manifest_sha256` sibling | outcomes, dataset records, timestamps |
 | `batch_schedule.json`, `npsa-g0-mreh-batch-schedule-v1` | Section 7.3 hash-free payload plus sibling `batch_schedule_sha256`; one shared file per seed | arm ID, labels, losses, outcomes, timestamps |
-| `run_manifest.json`, existing `npsa-g0-mreh-isolation-run-manifest-v1` | exactly the existing WP1 fields; `execution_environment` contains environment/authorization/source digests; `training_configuration` contains contract version, schedule/arm digests, optimizer constants, batch 8, steps 600, evaluation steps and domain order; existing sibling self-digest | dataset records, outcome metrics, timestamps, its digest inside its hashed payload |
+| `run_manifest.json`, existing `npsa-g0-mreh-isolation-run-manifest-v1` | exactly the existing WP1 fields; `execution_environment` contains study/environment/authorization/source identities; `training_configuration` contains contract version, schedule/arm digests, optimizer constants, batch 8, steps 600, evaluation steps and domain order; existing sibling self-digest | dataset records, outcome metrics, timestamps, its digest inside its hashed payload |
 | `metrics.jsonl`, `npsa-g0-mreh-metrics-v1` records | first `evaluation` records for step 0 in domain order; then for each step one `train_step` record followed at registered checkpoints by four `evaluation` records; final one `terminal` record. Every record has schema, run/result IDs, seed, arm, record type and monotone ordinal. `train_step`: step `1..600`, batch-row SHA-256, encoder versions before/after, full-loss hex, finite flags, logical KIA bytes. `evaluation`: step, domain, encoder version, episode count 512, integer correct count, full-loss hex, answer-loss hex, logical KIA bytes. `terminal`: step 600, status=`completed`, checkpoint digest | token arrays, per-episode predictions, timestamps, NaN/Inf, duplicate/out-of-order records |
-| `predictions/<split>.jsonl`, `npsa-g0-mreh-prediction-v1` | records ordered by evaluation step then ascending episode ID; schema, run/result IDs, step, split, episode ID and episode SHA-256, encoder version, integer target/prediction in `0..65`, correct boolean, answer-loss hex | logits, training labels from another split, timestamps, non-finite values |
+| `predictions/<split>.jsonl`, `npsa-g0-mreh-prediction-v1` | records ordered by evaluation step then ascending episode ID; schema, run/result IDs, step, split, episode ID and episode SHA-256, encoder version, integer target/prediction in `0..65`, correct boolean, answer-loss hex and position-ordered 23-transition loss-total hex | logits, training labels from another split, timestamps, non-finite values |
 | `checkpoint/metadata.json`, `npsa-g0-mreh-checkpoint-v1` | run/result IDs; seed; arm; completed step exactly 600; encoder version; model/config/optimizer fingerprints; ordered tensor descriptors `(name, role, dtype, shape, byte_count, relative_path, sha256)`; metadata self-digest as sibling | executable code, pickle, arbitrary object types, timestamps, non-step-600 endpoint |
-| `failures.jsonl`, `npsa-g0-mreh-failure-v1` | zero bytes on success; otherwise exactly one canonical record with run/result IDs, failure kind, stage, seed, arm or null before arm selection, last completed step `0..600`, exception type/message, last valid manifest/state/log digests, quarantine inventory digest and terminal=true | traceback source text, outcome-based restart decision, timestamps, more than one terminal record |
+| `failures.jsonl`, `npsa-g0-mreh-failure-v1` | zero bytes on success; otherwise exactly one canonical record with study ID, nullable run/result IDs, failure kind, stage, seed/arm or null before arm selection, last completed step `0..600`, exception type/message, last valid manifest/state/log digests, quarantine inventory digest and terminal=true | traceback source text, outcome-based restart decision, timestamps, more than one terminal record |
 | per-run `checksum_manifest.json`, existing `npsa-g0-mreh-isolation-checksum-manifest-v1` | run-manifest digest and child artifact paths/digests sorted by normalized POSIX path; sibling self-digest | itself, its sidecar/envelope, run-manifest envelope, absolute or parent paths |
-| top-level `result_manifest.json`, `npsa-g0-mreh-result-manifest-v1` | schema; dataset/environment/arm digests; ten ordered seed/schedule-digest descriptors; study status (`completed`, `failed_correctness` or `interrupted_infrastructure`); run entries ordered by registered seed then arm `A,B,C`, each containing run ID, result ID, status and per-run checksum digest; ordered missing planned `(seed, arm)` entries; top-level failure digest; sibling self-digest. Success requires exactly 30 run entries and an empty missing list; terminal failure lists every started run and every unstarted planned run without inventing result digests | its own digest in hashed payload, raw predictions, timestamps |
+| top-level `result_manifest.json`, `npsa-g0-mreh-result-manifest-v1` | schema and study ID; dataset digest; nullable environment/arm digests for early terminal failure; available ordered seed/schedule-digest descriptors; study status (`completed`, `failed_correctness` or `interrupted_infrastructure`); run entries ordered by registered seed then arm `A,B,C`, each containing run ID, result ID, status and per-run checksum digest; ordered missing planned `(seed, arm)` entries; top-level failure digest; sibling self-digest. Success requires non-null environment/arm digests, all ten schedules, exactly 30 run entries and an empty missing list; terminal failure lists every available artifact, every started run and every unstarted planned run without inventing digests | its own digest in hashed payload, raw predictions, timestamps |
 
 The table uses the following exact nested payload definitions. No listed
 object permits additional keys.
@@ -698,7 +716,7 @@ object permits additional keys.
   `dataset_manifest_sha256`, `execution_environment`,
   `model_initialization_seed`, `paired_run_seed`, `result_id`, `run_id`,
   `run_manifest_schema`, `run_manifest_sha256`, `training_configuration`.
-  `execution_environment` has exactly `environment_sha256`,
+  `execution_environment` has exactly `study_id`, `environment_sha256`,
   `execution_authorization_sha256`, `experiment_commit`.
   `training_configuration` has exactly `contract_version`,
   `arm_manifest_sha256`, `batch_schedule_sha256`, `optimizer`, `batch_size`,
@@ -721,9 +739,15 @@ object permits additional keys.
   24 later evaluations and one terminal record.
 - Every prediction record has exactly `schema`, `run_id`, `result_id`, `step`,
   `split`, `episode_id`, `episode_sha256`, `encoder_version`, `target`,
-  `prediction`, `correct`, `answer_loss_hex`. Each split file has exactly
-  `7*512=3584` records, ordered by checkpoint then episode ID. Target and
-  prediction are integers in `0..65`; `correct` must equal their equality.
+  `prediction`, `correct`, `answer_loss_hex`,
+  `full_transition_loss_total_hex`. The latter is the finite CPU float64 sum of
+  that episode's 23 position-ordered negative log likelihoods before domain
+  division. Each split file has exactly `7*512=3584` records, ordered by
+  checkpoint then episode ID. Target and prediction are integers in `0..65`;
+  `correct` must equal their equality. Decoding and `math.fsum` over these 512
+  totals, followed by division by `512*23`, must reproduce the matching
+  metrics `full_loss_hex`; decoded answer losses analogously reproduce
+  `answer_loss_hex`.
 - The hash-free checkpoint metadata payload has exactly `schema`, `run_id`, `result_id`,
   `paired_run_seed`, `arm`, `completed_step`, `encoder_version`,
   `model_state_sha256`, `model_configuration_sha256`,
@@ -731,7 +755,7 @@ object permits additional keys.
   sibling `checkpoint_metadata_sha256`.
   Each tensor descriptor has exactly `name`, `role`, `dtype`, `shape`,
   `byte_count`, `relative_path`, `sha256`; descriptors are sorted by `name`.
-- A failure record has exactly `schema`, `run_id`, `result_id`,
+- A failure record has exactly `schema`, `study_id`, `run_id`, `result_id`,
   `failure_kind`, `stage`, `paired_run_seed`, `arm`, `last_completed_step`,
   `exception_type`, `exception_message`, `last_valid_digests`,
   `quarantine_inventory_sha256`, `terminal`. `failure_kind` is
@@ -739,15 +763,23 @@ object permits additional keys.
   `last_valid_digests` has exactly `run_manifest_sha256`,
   `model_state_sha256`, `metrics_prefix_sha256`, each lowercase SHA-256 or null
   only when it never existed. Exception strings are UTF-8 data capped at 4,096
-  Unicode scalar values and contain no traceback or source content.
-- The top-level result payload has exactly `schema`,
+  Unicode scalar values and contain no traceback or source content. Before a
+  concrete arm is selected, `run_id`, `result_id`, `paired_run_seed` and `arm`
+  are all null and `study_id` supplies the mandatory identity. After arm
+  selection, all four fields are non-null and must match the frozen run key.
+- The top-level result payload has exactly `schema`, `study_id`,
   `dataset_manifest_sha256`, `environment_sha256`, `arm_manifest_sha256`,
   `schedules`, `study_status`, `runs`, `missing_planned_runs`,
   `failures_sha256`. A schedule descriptor has exactly `paired_run_seed`,
   `batch_schedule_sha256`; a run descriptor has exactly `paired_run_seed`,
   `arm`, `run_id`, `result_id`, `status`, `checksum_manifest_sha256`; a missing
   descriptor has exactly `paired_run_seed`, `arm`. Arrays obey the registered
-  seed order and A/B/C order.
+  seed order and A/B/C order. For `completed`, environment/arm digests are
+  lowercase SHA-256 and all ten schedule descriptors exist. For either
+  terminal failure status, either digest may be null only if its artifact was
+  never successfully produced, schedules list only successfully produced
+  schedule artifacts, and the missing run list accounts for every absent one
+  of the 30 planned runs.
 
 Self-digest-bearing JSON files use the exact stored envelope
 `{"payload": payload, "<artifact>_sha256": SHA256(J(payload))}` plus one LF,
