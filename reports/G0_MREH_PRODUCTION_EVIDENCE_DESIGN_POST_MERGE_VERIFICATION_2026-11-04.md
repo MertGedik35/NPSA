@@ -1,12 +1,12 @@
 # G0-MREH Mechanism Isolation — Production Evidence Design Post-Merge Verification
 
-Date: 2026-11-04  
-Repository: `MertGedik35/NPSA`  
-Pull request: <https://github.com/MertGedik35/NPSA/pull/14>  
-Reviewed PR HEAD: `4b93902472fbac821166f5b42d323c8ce54a7b2f`  
-Squash merge commit: `45920a6fc17235ccb58d603f647e56f8ffcd7a5e`  
-Squash merge placed on `main` at: `45920a6fc17235ccb58d603f647e56f8ffcd7a5e`  
-Expected pre-merge baseline `main`: `a130361db97faeb3174b7b6642762b323d479c1b`  
+Date: 2026-11-04
+Repository: `MertGedik35/NPSA`
+Pull request: <https://github.com/MertGedik35/NPSA/pull/14>
+Reviewed PR HEAD: `4b93902472fbac821166f5b42d323c8ce54a7b2f`
+Squash merge commit: `45920a6fc17235ccb58d603f647e56f8ffcd7a5e`
+Squash merge placed on `main` at: `45920a6fc17235ccb58d603f647e56f8ffcd7a5e`
+Expected pre-merge baseline `main`: `a130361db97faeb3174b7b6642762b323d479c1b`
 Active normative contract: `0.1.3-draft` (unchanged)
 
 This report is a documentation-only post-merge record. Its containing commit is
