@@ -68,30 +68,35 @@ def _require_nonneg_int(name: str, value: object) -> int:
     return value
 
 
-def _freeze_jsonish(value: Any) -> Any:
+def freeze_jsonish(value: Any) -> Any:
     """Defensive immutable snapshot of JSON-compatible structures."""
 
     if isinstance(value, Mapping):
         return MappingProxyType(
-            {str(key): _freeze_jsonish(item) for key, item in value.items()}
+            {str(key): freeze_jsonish(item) for key, item in value.items()}
         )
     if isinstance(value, list):
-        return tuple(_freeze_jsonish(item) for item in value)
+        return tuple(freeze_jsonish(item) for item in value)
     if isinstance(value, tuple):
-        return tuple(_freeze_jsonish(item) for item in value)
+        return tuple(freeze_jsonish(item) for item in value)
     return value
 
 
-def _unfreeze_jsonish(value: Any) -> Any:
+def unfreeze_jsonish(value: Any) -> Any:
     """Return a deep mutable copy suitable for caller-facing primitives."""
 
     if isinstance(value, Mapping):
-        return {str(key): _unfreeze_jsonish(item) for key, item in value.items()}
+        return {str(key): unfreeze_jsonish(item) for key, item in value.items()}
     if isinstance(value, tuple):
-        return [_unfreeze_jsonish(item) for item in value]
+        return [unfreeze_jsonish(item) for item in value]
     if isinstance(value, list):
-        return [_unfreeze_jsonish(item) for item in value]
+        return [unfreeze_jsonish(item) for item in value]
     return deepcopy(value)
+
+
+# Backward-compatible private aliases for in-module call sites.
+_freeze_jsonish = freeze_jsonish
+_unfreeze_jsonish = unfreeze_jsonish
 
 
 def _tensor_content_digest(tensor: Tensor) -> str:

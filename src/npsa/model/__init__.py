@@ -7,9 +7,11 @@ from npsa.model.integrated import (
     IntegratedOutput,
     IntegratedSessionTrace,
 )
+from npsa.model.observation import BlockEvidenceObserver
 from npsa.model.stage import NPSAStage, StageResult, StageState
 
 __all__ = [
+    "BlockEvidenceObserver",
     "IntegratedBlockTrace",
     "IntegratedConfig",
     "IntegratedNPSA",
