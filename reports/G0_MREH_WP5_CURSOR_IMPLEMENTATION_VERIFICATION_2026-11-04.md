@@ -4,6 +4,7 @@ Date: 2026-11-04
 Repository: `MertGedik35/NPSA`  
 Branch: `cursor/g0-mreh-isolation-wp5`  
 Authoritative baseline: `fc605132b297403c39849f5b8401e2d6b51bbee7`  
+Implementation commit: `be2f333dba8935d789d1a4e8c07c243ff5349880`  
 Normative contract: `0.1.3-draft`  
 Predecessor Codex branch: `codex/g0-mreh-isolation-wp5` @ `2fcd4c5df97dfc4d491be065f2e0a8d4e9cba105`  
 Predecessor open PR: <https://github.com/MertGedik35/NPSA/pull/12>
@@ -76,12 +77,21 @@ Descriptive `ddof=1` fixture:
 
 ## Independent review status
 
-An independent Cursor review agent assessed the Codex HEAD before these fixes
-as **ACCEPT WITH FIXES**. The actionable fail-closed findings above were
-addressed on this branch. A second post-commit review is recorded in the PR.
+1. Pre-fix Cursor review of Codex HEAD: **ACCEPT WITH FIXES**.
+2. Post-commit Cursor review of `be2f333`: **ACCEPT**.
+3. Resolved actionable items: study-id binding, production PASS/binding
+   blocking, FAIL-before-MISSING priority, encoder/checkpoint/commit identity
+   checks, forged-study-id deserialize rejection, and related synthetic tests.
+4. Remaining low/non-blocking notes: dedicated unit tests for the three new
+   encoder/commit checks are residual coverage only; experiment-card status
+   text still describes WP5 as unimplemented (process drift, not a logic
+   defect). Those were not treated as merge-blocking defects.
 
 This is AI-assisted software review, not independent human scientific peer
-review. Statistical software correctness is not evidence of MREH benefit.
+review and not Codex review impersonation. Statistical software correctness is
+not evidence of MREH benefit. Cursor Agent Review deeper IDE mode was not
+separately available as a distinct product surface in this session; review was
+performed via a fresh Cursor Task agent context.
 
 ## Explicit remaining normative ambiguities
 
