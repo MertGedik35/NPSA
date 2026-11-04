@@ -8,14 +8,26 @@ Quarantine rules
 * Digests seal **copied** snapshot payloads; they do not prove the absence of
   arbitrary private-memory mutation outside the observed trust boundary.
 * Card 4 evidence density is independent of Decision Card A sampling.
+* Digest identity (provisional, aligned with prospective E8 wording only):
+  ``payload_sha256`` / non-missing ``artifact_sha256`` are both
+  ``SHA256(J(payload))`` over the digest-free payload. This writer does **not**
+  compute exact stored-file ``file_sha256``. It does **not** redefine or activate
+  normative ``0.1.4-draft`` schemas.
+* ``published_store_version`` and ``encode_source`` on block attestations are
+  **caller-declared** claims checked for structural consistency. They are not
+  independent observations that the integrated model actually published or that
+  encoding truly used ``pre_fusion``.
 
 Not MREH mechanism benefit. Not a production PASS authorization.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import Any, Sequence
 
 from torch import Tensor
@@ -54,6 +66,32 @@ def _require_nonneg_int(name: str, value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or value < 0:
         raise ContractValidationError(f"{name} must be a nonnegative integer")
     return value
+
+
+def _freeze_jsonish(value: Any) -> Any:
+    """Defensive immutable snapshot of JSON-compatible structures."""
+
+    if isinstance(value, Mapping):
+        return MappingProxyType(
+            {str(key): _freeze_jsonish(item) for key, item in value.items()}
+        )
+    if isinstance(value, list):
+        return tuple(_freeze_jsonish(item) for item in value)
+    if isinstance(value, tuple):
+        return tuple(_freeze_jsonish(item) for item in value)
+    return value
+
+
+def _unfreeze_jsonish(value: Any) -> Any:
+    """Return a deep mutable copy suitable for caller-facing primitives."""
+
+    if isinstance(value, Mapping):
+        return {str(key): _unfreeze_jsonish(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_unfreeze_jsonish(item) for item in value]
+    if isinstance(value, list):
+        return [_unfreeze_jsonish(item) for item in value]
+    return deepcopy(value)
 
 
 def _tensor_content_digest(tensor: Tensor) -> str:
@@ -204,6 +242,66 @@ def assert_publication_order(
         raise DatasetValidationError("publication did not advance store version by one")
 
 
+def _assert_prepare_payload_seal(
+    payload: Mapping[str, Any], *, expected_digest: str
+) -> None:
+    require_sha256("prepare_snapshot_payload_sha256", expected_digest)
+    actual = sha256_hex(canonical_json_bytes(payload))
+    if actual != expected_digest:
+        raise ContractValidationError(
+            "prepare_snapshot_payload_sha256 does not match sealed payload bytes"
+        )
+
+
+def _assert_block_envelope_identity_bind(
+    block: Card4BlockAttestation,
+    *,
+    session_id: str,
+    encoder_version: str,
+    encode_source_policy: str,
+) -> None:
+    """Reject sealed blocks whose identities contradict the evidence envelope."""
+
+    payload = block.prepare_snapshot_payload
+    if payload.get("session_id") != session_id:
+        raise ContractValidationError(
+            "block sealed session_id disagrees with evidence envelope"
+        )
+    if payload.get("encoder_version") != encoder_version:
+        raise ContractValidationError(
+            "block sealed encoder_version disagrees with evidence envelope"
+        )
+    sealed_store_version = _require_nonneg_int(
+        "sealed payload store_version", payload.get("store_version", -1)
+    )
+    if sealed_store_version != block.prepare_store_version:
+        raise ContractValidationError(
+            "block sealed store_version disagrees with prepare_store_version"
+        )
+    if sealed_store_version != block.block_index:
+        raise ContractValidationError(
+            "block sealed store_version disagrees with block_index"
+        )
+    if block.encode_source != encode_source_policy:
+        raise ContractValidationError(
+            "block encode_source disagrees with encode_source_policy"
+        )
+    records = payload.get("records", ())
+    if not isinstance(records, (list, tuple)):
+        raise ContractValidationError("sealed payload records must be a sequence")
+    for record in records:
+        if not isinstance(record, Mapping):
+            raise ContractValidationError("sealed record must be an object")
+        if record.get("session_id") != session_id:
+            raise ContractValidationError(
+                "sealed record session_id disagrees with evidence envelope"
+            )
+        if record.get("encoder_version") != encoder_version:
+            raise ContractValidationError(
+                "sealed record encoder_version disagrees with evidence envelope"
+            )
+
+
 @dataclass(frozen=True)
 class Card4BlockAttestation:
     block_index: int
@@ -212,28 +310,27 @@ class Card4BlockAttestation:
     prepare_chunk_ids: tuple[int, ...]
     shortlist_ids: tuple[int, ...]
     selected_chunk_ids: tuple[int, ...]
-    prepare_snapshot_payload: dict[str, Any]
+    prepare_snapshot_payload: Mapping[str, Any]
     prepare_snapshot_payload_sha256: str
     publication_boundary_ok: bool
     encode_source: str
     exact_record_content_hashes: tuple[str, ...]
 
     def __post_init__(self) -> None:
+        if not isinstance(self.prepare_snapshot_payload, Mapping):
+            raise ContractValidationError("prepare_snapshot_payload must be an object")
+        # Seal a defensive immutable copy so later caller/nested mutation cannot
+        # silently rewrite previously validated evidence bytes.
+        sealed_payload = _freeze_jsonish(_unfreeze_jsonish(self.prepare_snapshot_payload))
+        object.__setattr__(self, "prepare_snapshot_payload", sealed_payload)
+
         _require_nonneg_int("block_index", self.block_index)
         _require_nonneg_int("prepare_store_version", self.prepare_store_version)
         _require_nonneg_int("published_store_version", self.published_store_version)
-        require_sha256(
-            "prepare_snapshot_payload_sha256", self.prepare_snapshot_payload_sha256
+        _assert_prepare_payload_seal(
+            self.prepare_snapshot_payload,
+            expected_digest=self.prepare_snapshot_payload_sha256,
         )
-        if not isinstance(self.prepare_snapshot_payload, dict):
-            raise ContractValidationError("prepare_snapshot_payload must be an object")
-        expected_digest = sha256_hex(
-            canonical_json_bytes(self.prepare_snapshot_payload)
-        )
-        if expected_digest != self.prepare_snapshot_payload_sha256:
-            raise ContractValidationError(
-                "prepare_snapshot_payload_sha256 does not match sealed payload bytes"
-            )
         payload_hashes = tuple(
             str(record["content_hash"])
             for record in self.prepare_snapshot_payload.get("records", ())
@@ -254,9 +351,21 @@ class Card4BlockAttestation:
             )
         if list(self.prepare_chunk_ids) != list(range(self.block_index)):
             raise ContractValidationError("prepare_chunk_ids must equal range(block_index)")
-        if int(self.prepare_snapshot_payload.get("chunk_count", -1)) != self.block_index:
+        sealed_chunk_count = _require_nonneg_int(
+            "sealed payload chunk_count",
+            self.prepare_snapshot_payload.get("chunk_count", -1),
+        )
+        if sealed_chunk_count != self.block_index:
             raise ContractValidationError(
                 "sealed payload chunk_count must equal block_index"
+            )
+        sealed_store_version = _require_nonneg_int(
+            "sealed payload store_version",
+            self.prepare_snapshot_payload.get("store_version", -1),
+        )
+        if sealed_store_version != self.block_index:
+            raise ContractValidationError(
+                "sealed payload store_version must equal block_index"
             )
         for name, values in (
             ("shortlist_ids", self.shortlist_ids),
@@ -280,13 +389,20 @@ class Card4BlockAttestation:
                 "attestation cannot claim publication_boundary_ok=false; use FAIL state"
             )
 
+    def assert_seal_intact(self) -> None:
+        _assert_prepare_payload_seal(
+            self.prepare_snapshot_payload,
+            expected_digest=self.prepare_snapshot_payload_sha256,
+        )
+
     def primitive(self) -> dict[str, Any]:
+        self.assert_seal_intact()
         return {
             "block_index": self.block_index,
             "encode_source": self.encode_source,
             "exact_record_content_hashes": list(self.exact_record_content_hashes),
             "prepare_chunk_ids": list(self.prepare_chunk_ids),
-            "prepare_snapshot_payload": self.prepare_snapshot_payload,
+            "prepare_snapshot_payload": _unfreeze_jsonish(self.prepare_snapshot_payload),
             "prepare_snapshot_payload_sha256": self.prepare_snapshot_payload_sha256,
             "prepare_store_version": self.prepare_store_version,
             "publication_boundary_ok": self.publication_boundary_ok,
@@ -329,6 +445,12 @@ class Card4ProvisionalEvidence:
             raise ContractValidationError("synthetic_fixture must be boolean")
         if not isinstance(self.state, Card4EvidenceState):
             raise ContractValidationError("Card 4 evidence state is invalid")
+        # Policy firewall before digest checks so production PASS cannot hide
+        # behind a stale payload hash after flipping synthetic_fixture.
+        if self.state is Card4EvidenceState.PASS and not self.synthetic_fixture:
+            raise ContractValidationError(
+                "production Card 4 PASS is blocked; synthetic_fixture required"
+            )
         _require_nonempty_str("session_id", self.session_id)
         _require_nonempty_str("encoder_version", self.encoder_version)
         if self.validator_id != CARD4_VALIDATOR_ID:
@@ -345,6 +467,14 @@ class Card4ProvisionalEvidence:
             _require_nonempty_str("study_id", self.study_id)
         if self.model_state_sha256 is not None:
             require_sha256("model_state_sha256", self.model_state_sha256)
+        for block in self.blocks:
+            block.assert_seal_intact()
+            _assert_block_envelope_identity_bind(
+                block,
+                session_id=self.session_id,
+                encoder_version=self.encoder_version,
+                encode_source_policy=self.encode_source_policy,
+            )
         require_sha256("payload_sha256", self.payload_sha256)
         expected_payload = sha256_hex(canonical_json_bytes(self.payload_without_digests()))
         if expected_payload != self.payload_sha256:
@@ -364,12 +494,11 @@ class Card4ProvisionalEvidence:
                     "pass/fail Card 4 evidence requires an artifact digest"
                 )
             require_sha256("artifact_sha256", self.artifact_sha256)
-            expected_artifact = _artifact_digest(
-                self.payload_sha256, synthetic_fixture=self.synthetic_fixture
-            )
-            if self.artifact_sha256 != expected_artifact:
+            # Prospective E8: artifact identity == payload identity SHA256(J(payload)).
+            # Exact stored-file identity is intentionally out of scope here.
+            if self.artifact_sha256 != self.payload_sha256:
                 raise ContractValidationError(
-                    "artifact_sha256 does not match derived artifact identity"
+                    "artifact_sha256 must equal payload_sha256 (E8 payload identity)"
                 )
         if self.state is Card4EvidenceState.PASS:
             if not self.synthetic_fixture:
@@ -386,6 +515,8 @@ class Card4ProvisionalEvidence:
             raise ContractValidationError("FAIL requires nonempty failure_reasons")
 
     def payload_without_digests(self) -> dict[str, Any]:
+        for block in self.blocks:
+            block.assert_seal_intact()
         return {
             "arm": self.arm,
             "blocks": [block.primitive() for block in self.blocks],
@@ -412,19 +543,21 @@ class Card4ProvisionalEvidence:
         }
 
     def canonical_bytes(self) -> bytes:
-        return canonical_json_bytes(self.primitive())
-
-
-def _artifact_digest(payload_sha256: str, *, synthetic_fixture: bool) -> str:
-    return sha256_hex(
-        canonical_json_bytes(
-            {
-                "payload_sha256": payload_sha256,
-                "schema": CARD4_PROVISIONAL_SCHEMA,
-                "synthetic_fixture": synthetic_fixture,
-            }
-        )
-    )
+        raw = canonical_json_bytes(self.primitive())
+        # Fail closed if nested mutation somehow desynchronized digests.
+        recomputed = sha256_hex(canonical_json_bytes(self.payload_without_digests()))
+        if recomputed != self.payload_sha256:
+            raise ContractValidationError(
+                "canonical bytes disagree with sealed payload_sha256 after mutation"
+            )
+        if (
+            self.artifact_sha256 is not None
+            and self.artifact_sha256 != self.payload_sha256
+        ):
+            raise ContractValidationError(
+                "artifact_sha256 must remain equal to payload_sha256"
+            )
+        return raw
 
 
 def build_card4_provisional_evidence(
@@ -444,6 +577,13 @@ def build_card4_provisional_evidence(
 
     block_tuple = tuple(blocks)
     reason_tuple = tuple(failure_reasons)
+    for block in block_tuple:
+        _assert_block_envelope_identity_bind(
+            block,
+            session_id=session_id,
+            encoder_version=encoder_version,
+            encode_source_policy="pre_fusion",
+        )
     payload = {
         "arm": arm,
         "blocks": [block.primitive() for block in block_tuple],
@@ -462,10 +602,9 @@ def build_card4_provisional_evidence(
         "validator_id": CARD4_VALIDATOR_ID,
     }
     payload_sha256 = sha256_hex(canonical_json_bytes(payload))
+    # E8-aligned: non-missing artifact identity is payload identity.
     artifact_sha256 = (
-        None
-        if state is Card4EvidenceState.MISSING
-        else _artifact_digest(payload_sha256, synthetic_fixture=synthetic_fixture)
+        None if state is Card4EvidenceState.MISSING else payload_sha256
     )
     evidence = Card4ProvisionalEvidence(
         gate=CARD4_GATE,
@@ -565,7 +704,7 @@ def attest_prepare_snapshot(
 def build_block_attestation_after_publish(
     *,
     block_index: int,
-    prepare_snapshot_payload: dict[str, Any],
+    prepare_snapshot_payload: Mapping[str, Any],
     prepare_snapshot_payload_sha256: str,
     prepare_chunk_ids: Sequence[int],
     shortlist_ids: Sequence[int],
@@ -574,6 +713,25 @@ def build_block_attestation_after_publish(
     published_store_version: int,
     encode_source: str = "pre_fusion",
 ) -> Card4BlockAttestation:
+    """Build a block attestation from prepare seal + caller-declared publish claims.
+
+    Observed by this helper
+    -----------------------
+    * Structural publication-order relation among
+      ``prepare_store_version`` / ``published_store_version`` / ``block_index``.
+    * Sealed prepare payload digest integrity and prefix/id constraints enforced
+      by ``Card4BlockAttestation``.
+
+    Caller-declared (not independently observed here)
+    -------------------------------------------------
+    * ``published_store_version`` is supplied by the caller; this helper does not
+      read a live store after publish.
+    * ``encode_source`` is a declared policy claim. Supplying
+      ``encode_source=\"pre_fusion\"`` does **not** prove the integrated model
+      actually encoded from ``pre_fusion``. Production-grade integrated trace
+      binding remains a separate authorization.
+    """
+
     assert_publication_order(
         prepare_store_version=block_index,
         published_store_version=published_store_version,

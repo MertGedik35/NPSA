@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-import torch
 
 from npsa.experiments.mreh_isolation.analysis_schema import (
     CorrectnessEvidence,
@@ -65,7 +64,9 @@ def test_schema_round_trip_and_canonical_bytes() -> None:
     module = make_module()
     store = make_store(module)
     block, _, payload = _attest_empty_then_one_block(module, store)
-    assert block.prepare_snapshot_payload == payload
+    assert canonical_json_bytes(block.prepare_snapshot_payload) == canonical_json_bytes(
+        payload
+    )
     assert block.prepare_snapshot_payload_sha256 == sha256_hex(
         canonical_json_bytes(payload)
     )
@@ -86,15 +87,8 @@ def test_schema_round_trip_and_canonical_bytes() -> None:
     assert evidence.payload_sha256 == sha256_hex(
         canonical_json_bytes(evidence.payload_without_digests())
     )
-    assert evidence.artifact_sha256 == sha256_hex(
-        canonical_json_bytes(
-            {
-                "payload_sha256": evidence.payload_sha256,
-                "schema": CARD4_PROVISIONAL_SCHEMA,
-                "synthetic_fixture": True,
-            }
-        )
-    )
+    # E8-aligned provisional identity: artifact == payload; no wrapper hash.
+    assert evidence.artifact_sha256 == evidence.payload_sha256
 
 
 def test_digest_reconstruction_and_mutable_snapshot_aliasing() -> None:
@@ -282,6 +276,7 @@ def test_fail_evidence_requires_reasons_and_digest() -> None:
     )
     assert evidence.state is Card4EvidenceState.FAIL
     assert evidence.artifact_sha256 is not None
+    assert evidence.artifact_sha256 == evidence.payload_sha256
     with pytest.raises(ContractValidationError, match="failure_reasons"):
         build_card4_provisional_evidence(
             state=Card4EvidenceState.FAIL,
@@ -340,3 +335,102 @@ def test_sealed_payload_cross_binds_content_hashes() -> None:
             published_store_version=published.root.store_version,
         )
     assert hashes == (payload["records"][0]["content_hash"],)
+
+
+def test_cross_envelope_session_or_encoder_substitution_rejected() -> None:
+    module = make_module()
+    store = make_store(module)
+    block, _, _ = _attest_empty_then_one_block(module, store)
+    with pytest.raises(ContractValidationError, match="session_id disagrees"):
+        build_card4_provisional_evidence(
+            state=Card4EvidenceState.PASS,
+            synthetic_fixture=True,
+            session_id="session-b",
+            encoder_version=ENCODER_VERSION,
+            blocks=(block,),
+        )
+    with pytest.raises(ContractValidationError, match="encoder_version disagrees"):
+        build_card4_provisional_evidence(
+            state=Card4EvidenceState.PASS,
+            synthetic_fixture=True,
+            session_id="session-a",
+            encoder_version="encoder-v2",
+            blocks=(block,),
+        )
+
+
+def test_nested_payload_mutation_cannot_rewrite_sealed_evidence() -> None:
+    module = make_module()
+    store = make_store(module)
+    prepare = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    payload, digest, hashes = attest_prepare_snapshot(
+        prepare,
+        block_index=0,
+        expected_session_id="session-a",
+        expected_encoder_version=ENCODER_VERSION,
+        routing_block_size=BLOCK_SIZE,
+        shortlist_ids=(),
+        selected_chunk_ids=(),
+    )
+    append_record(module, store)
+    published = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    block = build_block_attestation_after_publish(
+        block_index=0,
+        prepare_snapshot_payload=payload,
+        prepare_snapshot_payload_sha256=digest,
+        prepare_chunk_ids=(),
+        shortlist_ids=(),
+        selected_chunk_ids=(),
+        exact_record_content_hashes=hashes,
+        published_store_version=published.root.store_version,
+    )
+    evidence = build_card4_provisional_evidence(
+        state=Card4EvidenceState.PASS,
+        synthetic_fixture=True,
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        blocks=(block,),
+    )
+    before = evidence.canonical_bytes()
+    # Mutate the original caller dictionary and nested lists.
+    payload["session_id"] = "session-mutated"
+    payload["chunk_ids"] = [99]
+    payload["token_span"] = [[1, 2]]
+    # Mutate primitive() return values (must be detached copies).
+    exported_block = block.primitive()
+    exported_block["prepare_snapshot_payload"]["session_id"] = "session-exported"
+    exported_block["prepare_snapshot_payload"]["records"] = [{"tampered": True}]
+    exported_evidence = evidence.primitive()
+    exported_evidence["blocks"][0]["prepare_snapshot_payload"]["encoder_version"] = (
+        "encoder-mutated"
+    )
+    exported_evidence["session_id"] = "session-exported-envelope"
+    after = evidence.canonical_bytes()
+    assert after == before
+    assert evidence.payload_sha256 == sha256_hex(
+        canonical_json_bytes(evidence.payload_without_digests())
+    )
+    assert evidence.artifact_sha256 == evidence.payload_sha256
+    # MappingProxy freeze rejects in-place assignment on sealed payload.
+    with pytest.raises(TypeError):
+        block.prepare_snapshot_payload["session_id"] = "should-fail"  # type: ignore[index]
+
+
+def test_synthetic_pass_cannot_be_presented_as_production() -> None:
+    module = make_module()
+    store = make_store(module)
+    block, _, _ = _attest_empty_then_one_block(module, store)
+    synthetic = build_card4_provisional_evidence(
+        state=Card4EvidenceState.PASS,
+        synthetic_fixture=True,
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        blocks=(block,),
+    )
+    fields = {
+        field: getattr(synthetic, field) for field in synthetic.__dataclass_fields__
+    }
+    with pytest.raises(ContractValidationError, match="production Card 4 PASS"):
+        type(synthetic)(**{**fields, "synthetic_fixture": False})
+    with pytest.raises(ContractValidationError, match="cannot inject production"):
+        refuse_correctness_evidence_production_pass_injection()
