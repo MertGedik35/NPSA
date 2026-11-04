@@ -1,17 +1,18 @@
 # G0-MREH Production Evidence and Dataset Episode-Binding Contract Design
 
-**Status:** NORMATIVE DESIGN PROPOSAL — UNDER REVIEW  
-**Proposal ID:** `npsa-g0-mreh-production-evidence-design-2026-11-04`  
-**Baseline `main`:** `a130361db97faeb3174b7b6642762b323d479c1b`  
-**Active normative contract (unchanged by this proposal):** `0.1.3-draft`  
+**Status:** NORMATIVE DESIGN PROPOSAL — UNDER REVIEW
+**Proposal ID:** `npsa-g0-mreh-production-evidence-design-2026-11-04`
+**Baseline `main`:** `a130361db97faeb3174b7b6642762b323d479c1b`
+**Active normative contract (unchanged by this proposal):** `0.1.3-draft`
 **Proposed prospective contract vehicle:** `0.1.4-draft` (prospective
-provenance/evidence erratum; Section 8–9 scientific predicates unchanged; see §10)  
+provenance/evidence erratum; Section 8–9 scientific predicates unchanged; see §10)
 **Authorization:** SCOPED GO — design documentation only. No production validator
 implementation, no active-contract edit, no scientific execution.
-**Design review status:** Prior Cursor Task reviews = ACCEPT WITH FIXES; this
-revision corrects a confirmed post-result hash-dependency cycle via a separate
-verification attestation (§3.3, §5). Not human peer review; not implementation
-approval. PR #14 merge is not authorized by this design work.
+**Design review status:** Prior Cursor Task reviews = ACCEPT WITH FIXES; cycle
+fix via post-result attestation (§3.3); this revision separates payload-identity
+vs file digests and defines attestation uniqueness via a publication registry
+(§3.3.2–3.3.4). Not human peer review; not implementation approval. PR #14 merge
+is not authorized by this design work.
 
 This document is not evidence of MREH mechanism benefit. It proposes the missing
 cryptographic provenance schemas required before production scientific acceptance
@@ -111,7 +112,7 @@ memorization, seen_composition, unseen_binding, heldout_composition
 
 ### 3.1 Production dataset episode-binding schema
 
-**Schema name:** `npsa-g0-mreh-dataset-episode-binding-v1`  
+**Schema name:** `npsa-g0-mreh-dataset-episode-binding-v1`
 **File suggestion:** `dataset_episode_binding.json` — on-disk bytes are
 `J(envelope) || LF` (contract §7.7). The trailing LF is **outside** the hashed
 payload. Optional sidecar digest files are also excluded from the hashed
@@ -167,7 +168,7 @@ Authoritative source of episode bytes:
 ```
 
 Required splits for a complete registered dataset: `train`,
-`seen_composition`, `unseen_binding`, `heldout_composition`.  
+`seen_composition`, `unseen_binding`, `heldout_composition`.
 `memorization` is **not** a separate generated split file; it is a deterministic
 projection of `train` (contract §5.4 / §6.1).
 
@@ -183,8 +184,8 @@ For each split file:
    matches the dataset manifest descriptor (sorting rule remains the existing
    WP1/contract rule).
 
-**Authoritative source for episode content:** the split JSONL file bytes.  
-**Authoritative source for `episode_sha256`:** resealed `J({metadata, token_ids})`.  
+**Authoritative source for episode content:** the split JSONL file bytes.
+**Authoritative source for `episode_sha256`:** resealed `J({metadata, token_ids})`.
 Caller-supplied digests without those bytes are rejected.
 
 `file_sha256` and `episode_line_sha256` are **binding-layer provenance digests**.
@@ -282,7 +283,7 @@ digests, but **not** `binding_sha256` itself.
 
 ### 3.2 Section 9 production audit evidence schemas
 
-**Bundle schema:** `npsa-g0-mreh-section9-evidence-bundle-v1`  
+**Bundle schema:** `npsa-g0-mreh-section9-evidence-bundle-v1`
 **Per-gate artifact schema prefix:** `npsa-g0-mreh-section9-gate-<gate_id>-v1`
 
 #### 3.2.1 Bundle envelope
@@ -371,7 +372,7 @@ after independent verification succeeds.
 
 Every non-missing gate artifact uses the same envelope pattern as binding:
 
-On-disk file = `J({"artifact_sha256": "...", "payload": {...}}) || LF`.  
+On-disk file = `J({"artifact_sha256": "...", "payload": {...}}) || LF`.
 `artifact_sha256 = SHA256(J(payload))` — digest is **outside** the hashed
 payload; trailing LF is outside the hashed envelope object as with §7.7 stored
 JSON. Do **not** hash opaque whole-file bytes without a declared envelope, and
@@ -443,7 +444,7 @@ schema under `0.1.4-draft`.
 
 #### 3.3.2 Attestation schema
 
-**Schema:** `npsa-g0-mreh-verification-attestation-v1`  
+**Schema:** `npsa-g0-mreh-verification-attestation-v1`
 **File suggestion:** `verification_attestation.json` = `J(envelope) || LF`
 
 ```json
@@ -462,13 +463,73 @@ schema under `0.1.4-draft`.
     "result_manifest_sha256": "...",
     "section9_evidence_bundle_sha256": "...",
     "artifact_inventory": [
-      {"role": "dataset_episode_binding", "relative_path": "...", "sha256": "..."},
-      {"role": "section9_evidence_bundle", "relative_path": "...", "sha256": "..."},
-      {"role": "section9_gate", "gate": "<gate_id>", "relative_path": "...", "sha256": "..."}
+      {
+        "role": "dataset_episode_binding",
+        "relative_path": "...",
+        "sha256": "<payload identity = SHA256(J(payload))>",
+        "file_sha256": "<optional; SHA256(exact stored file bytes)>"
+      },
+      {
+        "role": "section9_evidence_bundle",
+        "relative_path": "...",
+        "sha256": "<payload identity>",
+        "file_sha256": "<optional>"
+      },
+      {
+        "role": "section9_gate",
+        "gate": "<gate_id>",
+        "relative_path": "...",
+        "sha256": "<payload identity>",
+        "file_sha256": "<optional>"
+      }
     ]
   }
 }
 ```
+
+**Forbidden in the hashed attestation payload:** any
+`registry_record_sha256`, `publication_registry_record` object, or other
+registry digest. The registry is strictly **downstream** of the attestation
+(§3.3.3 step 10 / §5.2). Verifiers look up uniqueness by
+`publication_key = study_id + "|" + result_manifest_sha256` in the authoritative
+registry; they do not reconstruct uniqueness from a digest embedded inside the
+attestation. An optional non-hashed operator hint file is allowed only if it is
+excluded from attestation identity.
+
+`artifact_inventory[].sha256` is **always** the canonical **payload identity**
+`SHA256(J(payload))`. It must never be redefined as a whole-file digest.
+Optional `file_sha256` is a separately named complete-file digest
+(`SHA256(exact stored bytes including envelope + LF)`). Overloading `sha256`
+to mean file bytes is forbidden.
+
+##### Inventory verification procedure (binding, gates, bundle)
+
+For every inventory row:
+
+1. Read exact stored file bytes at `relative_path`.
+2. Require framing: UTF-8 JSON object envelope + **exactly one** trailing LF
+   (`J(envelope) || LF`); reject CRLF, missing LF, extra trailing bytes, or
+   non-canonical JSON whitespace inside `J(...)`.
+3. Parse envelope keys exactly `{<artifact>_sha256, payload}` (artifact-specific
+   sibling digest name as in §3.1 / §3.2 / this section).
+4. Reconstruct `identity = SHA256(J(payload))`.
+5. Require `identity == envelope.<name>_sha256 == inventory.sha256`, where
+   `<name>_sha256` is the artifact’s registered sibling field
+   (`binding_sha256` for the dataset-episode-binding envelope — alias of
+   `dataset_episode_binding_sha256` in headers —
+   `artifact_sha256` for gates, `evidence_bundle_sha256` for the bundle).
+6. Require `identity` equals the corresponding attestation/bundle header
+   reference (`dataset_episode_binding_sha256`,
+   `section9_evidence_bundle_sha256`, or `bundle.gates[gate].artifact_sha256`).
+7. If `file_sha256` is present, require
+   `file_sha256 == SHA256(exact stored file bytes)` **and** still require steps
+   2–6. `file_sha256` alone never establishes identity.
+8. Require exact coverage of all non-missing gates (no missing/extra gate rows).
+
+Negative design case (required fixture): payload identity digest is correct in
+headers, but stored bytes violate canonical framing (e.g. missing LF, double LF,
+unsorted keys inside stored envelope) ⇒ **reject**, even if a caller-supplied
+`sha256` string matches `SHA256(J(payload))`.
 
 Rules:
 
@@ -480,25 +541,24 @@ Rules:
 3. Binding and Section 9 artifacts are **not** members of per-run checksum
    manifests and **not** fields of `result_manifest` payload.
 4. Production completeness for scientific acceptance requires a verified
-   attestation whose cited digests independently reconstruct.
-5. At most one production attestation may be accepted for a given
-   `(study_id, result_manifest_sha256)`. Replacement after first publication is
-   rejected; retain prior bytes and emit a terminal refusal record
-   (`npsa-g0-mreh-verification-attestation-refusal-v1` minimal envelope:
-   `study_id`, `result_manifest_sha256`, `prior_attestation_sha256`, `reason`)
-   instead of rewriting.
+   attestation whose cited digests independently reconstruct **and** a verified
+   authoritative publication-registry record for the attestation (§3.3.4).
+   Missing attestation **or** missing/unavailable registry proof ⇒ cannot be
+   scientific PASS (BLOCKED / reject).
+5. At most one production attestation may be **accepted** for a given
+   `(study_id, result_manifest_sha256)`. Uniqueness is **not** proved by the
+   attestation JSON alone, a directory listing, or a caller-supplied claim; it
+   is enforced by the publication registry (§3.3.4). Competing later attempts
+   produce refusal records without rewriting the first accepted record.
 6. Mixed `study_id` / `environment_sha256` / `execution_authorization_sha256` /
    `contract_version` / `experiment_commit` / `synthetic_fixture` across
    attestation, bundle, gates, binding, result, and runs ⇒ reject.
    Any child with `synthetic_fixture=true` cannot be accepted under a
    production (`synthetic_fixture=false`) attestation.
-7. **Inventory ↔ header equality (mandatory):** for every
-   `artifact_inventory` row, (a) recompute `sha256` from exact path bytes;
-   (b) require equality with the corresponding header field
-   (`dataset_episode_binding_sha256` or `section9_evidence_bundle_sha256`) or,
-   for `role=section9_gate`, with `bundle.gates[gate].artifact_sha256`;
-   (c) require exact coverage of all non-missing gates (no missing/extra gate
-   rows). Detached inventory paths that disagree with header digests ⇒ reject.
+7. Inventory verification follows the payload-identity procedure above
+   (never whole-file-bytes reinterpretation of `sha256`).
+8. Attestation, bundle, gate, and result payloads must **never** contain
+   `registry_record_sha256` or any other registry digest (acyclic rule).
 
 #### 3.3.3 Publication order (topological)
 
@@ -513,29 +573,72 @@ Rules:
 7. Section 9 gate artifacts           [cite finalized inputs from 1–6 only]
 8. section9 evidence bundle           [cites gate digests + result + binding]
 9. verification attestation           [cites result + binding + bundle]
+10. attestation publication-registry record
+    [unique key; first-accept-wins; cites attestation payload identity]
 ```
 
-Steps 6–9 are proposed `0.1.4-draft` artifacts. Steps 1–5 remain normative
+Steps 6–10 are proposed `0.1.4-draft` artifacts. Steps 1–5 remain normative
 `0.1.3-draft` WP4.
+
+#### 3.3.4 Attestation uniqueness — publication trust boundary
+
+A self-contained attestation object can prove integrity of the artifacts it
+cites. It **cannot** prove that no other attestation exists for the same study
+result. Uniqueness is therefore an **operational publication** property, not a
+pure cryptographic property of the attestation payload.
+
+**Proposed mechanism (design only; not implemented here):** an authoritative,
+append-only **attestation publication registry**
+`npsa-g0-mreh-attestation-publication-registry-v1`.
+
+| Element | Definition |
+|---|---|
+| Authorized publisher | An ACL principal authorized to publish under the study’s `ExecutionAuthorization` **record** (the record whose digest equals `execution_authorization_sha256`). Possession of the digest *string* alone is not a capability. Registry writes outside that write-capable authorization are rejected. |
+| Publication key | Exact string `study_id + "\|" + result_manifest_sha256` |
+| Common record keys | Exact set for every status: `schema`, `publication_key`, `study_id`, `result_manifest_sha256`, `verification_attestation_sha256`, `execution_authorization_sha256`, `experiment_commit`, `environment_sha256`, `synthetic_fixture`, `status`. Unknown keys ⇒ reject. |
+| `status=accepted` keys | Common keys only (no prior-* fields). |
+| `status=refused_duplicate` keys | Common keys plus exact `prior_registry_record_sha256`, `prior_attestation_sha256`. `verification_attestation_sha256` is the **rejected** attempt. |
+| `status=refused_identity_mismatch` keys | Common keys plus exact `mismatch_field` (string). |
+| Record identity | `registry_record_sha256 = SHA256(J(payload))`; stored as envelope + LF; **never** embedded in attestation/bundle/gate/result payloads |
+| Atomic first publication | For a given `publication_key`, the first successfully committed `status=accepted` record wins. Implementation may use create-exclusive object storage / compare-and-swap / append-only log with monotonic sequence; the design requires **first-accept-wins**, not last-write-wins. |
+| Competing attestations | A second payload for the same key does **not** replace the first. Append a `refused_duplicate` record. Retain both attestation byte blobs and both registry records. |
+| Verifier check | Independently: (1) reconstruct attestation + inventory per §3.3.2; (2) look up registry by `publication_key` (not via a digest inside the attestation); (3) require exactly one `accepted` record; (4) require `registry.verification_attestation_sha256 ==` reconstructed attestation identity; (5) require auth/commit/env/synthetic agreement. |
+| Replacement | Forbidden for production. No mutation of an `accepted` record’s payload. |
+| Registry unavailable / empty | Production scientific acceptance is **BLOCKED**. Directory listing of attestation files, caller assertions, or “only one file present” are **not** uniqueness proofs. |
+| Cryptography vs authorization | Payload digests prove *what* was attested. The registry + write-capable authorization prove *which* attestation is the accepted publication for that study/result. Compromise of the registry is an access-control failure; schema alone cannot heal it. |
+
+Synthetic fixtures may use an in-memory registry double flagged
+`synthetic_fixture=true`; it cannot authorize production PASS.
 
 ---
 
 ## 4. Canonical serialization and hash algorithms
 
-| Digest | Bytes covered |
-|---|---|
-| Episode content `episode_sha256` | `J({metadata, token_ids})` (existing) |
-| Episode line `episode_line_sha256` | exact JSONL line including terminating LF |
-| Split file `file_sha256` | entire split JSONL file bytes |
-| Domain binding | `J({domain, records})` |
-| Root binding (`dataset_episode_binding_sha256`; envelope field may be labeled `binding_sha256`) | `J(binding payload)` |
-| Per-run checksum | `J(payload_without_hash)` (existing WP1/WP4) |
-| Result manifest | `J(result payload)` (existing WP4; digest outside envelope) |
-| Gate artifact | `J(gate payload)` (digest outside envelope; file = `J(envelope)\|\|LF`) |
-| Evidence bundle | `J(bundle payload)` (same envelope/LF convention) |
-| Verification attestation | `J(attestation payload)` (same envelope/LF convention) |
+| Digest | Bytes covered | Notes |
+|---|---|---|
+| Episode content `episode_sha256` | `J({metadata, token_ids})` (existing) | content identity |
+| Episode line `episode_line_sha256` | exact JSONL line including terminating LF | line/file-class digest |
+| Split file `file_sha256` | entire split JSONL file bytes | file-class digest |
+| Domain binding | `J({domain, records})` | payload identity |
+| Root binding (`dataset_episode_binding_sha256`) | `J(binding payload)` | payload identity; envelope sibling may be labeled `binding_sha256` |
+| Per-run checksum | `J(payload_without_hash)` (existing WP1/WP4) | payload identity |
+| Result manifest | `J(result payload)` | payload identity; digest outside envelope |
+| Gate / bundle / attestation identity | `J(payload)` | **canonical DAG identity** |
+| Optional inventory `file_sha256` | exact stored `J(envelope)\|\|LF` bytes | never substitutes for identity `sha256` |
+| Registry record | `J(registry payload)` | payload identity |
+
+**Uniform reconstructive rule for envelope artifacts (binding, gates, bundle,
+attestation, registry records):**
+
+```text
+stored_bytes = J(envelope) || LF
+envelope = { "<name>_sha256": identity, "payload": payload }
+identity = SHA256(J(payload))
+require identity == envelope["<name>_sha256"]
+```
 
 Hash algorithm: SHA-256 only. No truncated digests. No non-canonical JSON.
+Never silently treat identity `sha256` as `SHA256(stored_bytes)`.
 
 ---
 
@@ -606,9 +709,20 @@ Legend: **N** = normative under `0.1.3-draft`; **P** = proposed under
       dataset_episode_binding_sha256,
       section9_evidence_bundle_sha256,
       study_id, auth, commit, env, dataset_manifest_sha256,
-      artifact_inventory[].sha256
+      artifact_inventory[].sha256   // payload identities only
     } --(J)--> [P] verification_attestation_sha256
+
+[P] registry.payload {
+      publication_key, study_id, result_manifest_sha256,
+      verification_attestation_sha256, auth, commit, env, status, …
+    } --(J)--> [P] registry_record_sha256
+    FORBIDDEN: attestation/bundle/gate/result payloads citing registry digests
 ```
+
+**Identity consistency:** every `*.sha256` edge above that names a binding,
+gate, bundle, attestation, or registry artifact means
+`SHA256(J(payload))` after canonical envelope+LF parse — not
+`SHA256(stored_file_bytes)` unless the field is explicitly named `file_sha256`.
 
 Validation reconstruction steps:
 
@@ -621,7 +735,9 @@ Validation reconstruction steps:
 | store → binding | §3.1 verification procedure |
 | finalized inputs → gate | gate verifier card re-execution |
 | gates → bundle | §3.2.1 bundle verification |
-| result+binding+bundle → attestation | §3.3.2 equality + inventory path digests |
+| inventory paths → payload identities | §3.3.2 envelope parse + `SHA256(J(payload))` |
+| result+binding+bundle → attestation | §3.3.2 header/inventory payload-identity equality |
+| attestation → registry accepted record | §3.3.4 verifier check |
 
 ### 5.2 Forbidden edges
 
@@ -631,6 +747,8 @@ Validation reconstruction steps:
 - bundle → attestation digest
 - child → parent digest in the WP4 chain (contract §7.7.4)
 - synthetic_fixture=true artifacts → production attestation acceptance
+- attestation/bundle/gate/result → registry digest (registry is downstream only)
+- identity `sha256` field ← whole-file bytes (use `file_sha256` if needed)
 
 ### 5.3 Checksum membership semantics (resolved)
 
@@ -640,19 +758,24 @@ Validation reconstruction steps:
 | dataset_episode_binding | **no** | **no** | attestation + bundle/gate inputs |
 | Section 9 gate artifacts | **no** | **no** | bundle + attestation inventory |
 | Section 9 evidence bundle | **no** | **no** | attestation |
-| verification attestation | **no** | **no** | terminal verification root |
+| verification attestation | **no** | **no** | registry + terminal cryptographic root of evidence |
+| publication registry record | **no** | **no** | operational uniqueness authority (§3.3.4) |
 
-**Computed first:** WP4 chain through `result_manifest_sha256`.  
-**Computed last:** `verification_attestation_sha256`.  
-**Completeness:** independent reconstruction of attestation children; missing
-attestation or any cited child ⇒ production acceptance blocked (MISSING or
-FAIL per gate aggregate).  
+**Computed first:** WP4 chain through `result_manifest_sha256`.
+**Computed last (crypto evidence):** `verification_attestation_sha256`.
+**Computed last (acceptance authority):** accepted registry record for the
+publication key.
+**Completeness:** independent reconstruction of attestation children **and**
+verified registry acceptance; missing attestation, missing registry proof, or
+unavailable registry ⇒ production acceptance blocked (cannot be PASS).
+Known FAIL gate evidence still takes precedence over MISSING (FAIL≻MISSING).
 **Study-wide vs per-run:** per-run evidence appears as `scoped_children` inside
 study-wide gate artifacts and/or inventory rows; run bytes remain under WP4
-checksums.  
-**Freeze / failure retention:** never rewrite result or checksum bytes after
-publication; failed attestation attempts append refusal records and retain
-prior immutable bytes (§7.5 / §10).
+checksums.
+**Freeze / failure retention:** never rewrite result, checksum, accepted
+attestation, or accepted registry record bytes after publication; refused
+duplicates append refusal/registry records and retain prior immutable bytes
+(§7.5 / §10).
 
 ---
 
@@ -683,7 +806,13 @@ FOR each gate in CORRECTNESS_GATES:
   v
 LOAD verification_attestation
   |-- missing => production acceptance BLOCKED
-  |-- inventory digests / identity mismatch => REJECT
+  |-- inventory: parse envelope+LF; identity=SHA256(J(payload));
+  |   mismatch vs header/bundle or bad framing => REJECT
+  v
+VERIFY publication registry for key study_id|result_manifest_sha256
+  |-- unavailable / no accepted record => BLOCKED (not PASS)
+  |-- accepted digest != attestation identity => REJECT
+  |-- duplicate later records => ignore for acceptance; retain as refuse audit
   v
 IF any FAIL -> FAILED_CORRECTNESS (precedence over MISSING)
 ELSE IF any MISSING -> BLOCKED_MISSING_CORRECTNESS_EVIDENCE
@@ -691,8 +820,9 @@ ELSE -> correctness eligible -> interpretability + Section 8 stats
 ```
 
 Immutable retention: on FAIL/REJECT, preserve input bytes and write a terminal
-failure / refusal record; do not rewrite result, checksum, binding, or prior
-evidence after outcomes are visible (contract §7.5 / §10).
+failure / refusal / registry refuse record; do not rewrite result, checksum,
+binding, accepted attestation, or accepted registry record after outcomes are
+visible (contract §7.5 / §10).
 
 ---
 
@@ -873,6 +1003,16 @@ Hand-authored compact fixtures must cover:
 15. Evidence listed as per-run checksum / result-manifest child → reject (cycle).
 16. Attestation missing while gates claim PASS → production BLOCKED.
 17. Attestation / bundle / result identity mix → reject.
+18. Payload identity correct but stored file framing invalid (missing/extra LF,
+    non-canonical envelope JSON) → reject.
+19. Inventory `sha256` set to `SHA256(stored_file_bytes)` while payload identity
+    differs → reject (forbidden overload).
+20. Second attestation for same `(study_id, result_manifest_sha256)` without
+    registry first-accept record → BLOCKED/reject; first accepted retained.
+21. Caller uniqueness claim / directory listing without registry → not PASS.
+22. Registry unavailable → production BLOCKED.
+23. Attestation payload embeds `registry_record_sha256` / registry object →
+    reject (cycle).
 
 Each fixture should be ≤ a few episodes where possible, except where 512-domain
 cardinality is essential (may use reduced synthetic schema flagged
@@ -900,8 +1040,9 @@ cardinality is essential (may use reduced synthetic schema flagged
 | 7 | Parent-digest ban (no `evidence_bundle_sha256` / attestation inside gates) | **REQUIRED BEFORE DOCUMENTATION MERGE** | Must remain explicit |
 | 11 | Single production attestation per `(study_id, result_manifest_sha256)` + inventory↔header equality + synthetic_fixture cross-check | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 |
 | 12 | Binding may be published before or after `result_manifest`, but before gates that cite it | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.3 |
-| 13 | Inventory path digests must equal header/bundle gate digests | **REQUIRED BEFORE DOCUMENTATION MERGE** | Third-review HIGH fix |
+| 13 | Inventory / header / bundle identities are payload digests `SHA256(J(payload))` after envelope+LF parse; optional `file_sha256` is separate | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 / §4 |
 | 14 | Production `validator.source_commit == experiment_commit` (or frozen allowlist + tree proof) | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Reconstructible verifier pin |
+| 15 | Attestation uniqueness via authoritative first-accept registry; JSON alone is not uniqueness proof; missing registry ⇒ no PASS; attestation must not embed registry digests | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 rule 8 / §3.3.4 |
 
 #### B. Unresolved decisions (do not silently invent)
 
@@ -930,14 +1071,18 @@ acyclic §7.7.4 / gates citing `result_manifest_sha256`.
 | Cross-study evidence reuse | Blocked by study_id/auth/commit headers |
 | Synthetic escalation | Blocked by `synthetic_fixture` separation |
 | Digest cycles | Blocked by envelope-outside-payload + post-result attestation DAG |
-| Post-outcome evidence swap | Blocked by immutable result + single-attestation rule |
+| Post-outcome evidence swap | Blocked by immutable result + registry first-accept-wins |
 | Checksum/result back-reference to evidence | Explicitly forbidden (§3.3 / §5.3) |
+| Payload vs file hash confusion | Separated: identity `sha256` vs optional `file_sha256` |
+| Unverifiable uniqueness claims | Rejected; registry required (§3.3.4) |
 
-Residual risk: a malicious actor with write access to the evidence store and the
-ability to regenerate consistent bytes for a *different* unauthorized dataset
-could still create a parallel study identity. That is outside cryptographic
-binding and is an access-control / authorization concern already covered by
-`ExecutionAuthorization` gates — not solvable by schema alone.
+Residual risk: a malicious actor with write access to the evidence store **or**
+the publication registry, and the ability to regenerate consistent bytes for a
+*different* unauthorized dataset, could still create a parallel study identity
+or corrupt uniqueness enforcement. That is outside cryptographic binding and is
+an access-control / authorization concern already covered by
+`ExecutionAuthorization` and registry ACL assumptions — not solvable by schema
+alone.
 
 ---
 
@@ -971,7 +1116,7 @@ Reviewers should answer:
 
 ### 16.1 Recorded Cursor Task review (ACCEPT WITH FIXES)
 
-Reviewer identity: Cursor Task agent (fresh context), methodology review only.  
+Reviewer identity: Cursor Task agent (fresh context), methodology review only.
 Not human peer review. Not Codex. Not an implementation approval.
 
 | Severity | Finding | Resolution in this revision |
@@ -1026,6 +1171,32 @@ Documentation-merge readiness (reviewer’s assessment, **not** authorization):
 conditionally ready after these fixes; normative freeze and validators remain
 blocked by §13.2 B.
 
+### 16.4 Fourth Cursor Task review — payload identity vs uniqueness
+
+Reviewer identity: Cursor Task agent (`9cf89bc2-5c4b-4a1b-8f3d-3fdcb349634c`),
+fresh context, read-only. Not human peer review. Not merge authorization.
+
+**Verdict: ACCEPT WITH FIXES.**
+
+| Severity | Finding | Resolution in this revision |
+|---|---|---|
+| HIGH | Attestation payload embedded `registry_record_sha256` → attestation↔registry cycle | Removed from hashed attestation; registry lookup by `publication_key` only; rule 8 + fixture 23 |
+| MEDIUM | “Holder of digest” as authorized publisher | Reworded to write-capable ACL principal under `ExecutionAuthorization` record |
+| MEDIUM | Refuse-record key sets underspecified | Exact keys per `accepted` / `refused_duplicate` / `refused_identity_mismatch` |
+| MEDIUM | Rules omitted attestation↛registry forbid | Added rule 8 |
+| LOW | `binding_sha256` vs `dataset_episode_binding_sha256` alias | Documented in inventory step 5 |
+| LOW | Missing registry-in-attestation fixture | Added fixture 23 |
+
+Explicit reviewer answers after fixes intended by this revision:
+
+- Payload-identity semantics: consistent (`sha256` = `SHA256(J(payload))`; optional `file_sha256` separate).
+- Uniqueness: cryptographic integrity ≠ operational registry authority.
+- DAG: acyclic when attestation does not cite registry digests.
+- §13.2 B: remains explicitly open.
+
+Documentation-merge readiness (reviewer): conditional after HIGH fix —
+**not** merge authorization.
+
 ---
 
 ## 17. Recommendation for future GO / NO-GO
@@ -1033,7 +1204,7 @@ blocked by §13.2 B.
 | Item | Recommendation |
 |---|---|
 | Continue design review of PR #14 | GO |
-| Documentation-only merge of corrected proposal | **Conditional GO recommendation** after cycle/attestation + §13.2 A preserve-items; **merge itself is NOT authorized by this task** |
+| Documentation-only merge of corrected proposal | **Conditional GO recommendation** after payload/file digest split, registry uniqueness boundary, and attestation↛registry acyclicity; **merge itself is NOT authorized by this task** |
 | Implement `0.1.4-draft` normative text | Separate normative-contract GO after §13.2 B freeze decisions |
 | Implement production validators | Separate implementation GO after `0.1.4-draft` freeze |
 | Scientific preflight / data / train / eval / analysis | NO-GO |
