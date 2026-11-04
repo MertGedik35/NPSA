@@ -2,9 +2,9 @@
 
 > **DRAFT — Pending independent scientific review. No experiment execution authorized.**
 
-Contract version: `0.1.2-draft`<br>
-Contract date: 2026-11-03<br>
-Repository baseline: `b6dcb89fef93299107fd390dd3de5829bca43a91` (`main`)<br>
+Contract version: `0.1.3-draft`<br>
+Contract date: 2026-11-04<br>
+Repository baseline: `ff84fad16678786ba4348aa0dff40c2a33e1babe` (`main`)<br>
 Scope: preregistration and runner-execution contract for a future G0 experiment; this amendment authorizes no implementation or execution.
 
 Version `0.1.1-draft` is a provenance-identity erratum to `0.1-draft`.
@@ -24,6 +24,14 @@ serialization erratum. The other rules close reproducibility and integrity
 ambiguities without changing the registered hypotheses, dataset distribution,
 model arms, equations, update budget, optimizer, endpoints or statistical
 decision rules.
+
+Version `0.1.3-draft` is a prospective statistical-reproducibility erratum. It
+freezes the paired-seed descriptive standard deviation as the float64 sample
+standard deviation (`ddof=1`) and freezes the exact NumPy bootstrap-index draw,
+contrast order and byte-level reference fixtures before any scientific outcome
+exists. It changes no hypothesis, inferential unit, contrast, confidence level,
+sign-flip test, multiplicity correction, practical-effect threshold,
+classification gate, dataset, model arm, training budget or architecture.
 
 ## 1. Purpose and claim boundary
 
@@ -631,7 +639,7 @@ Before model or arm construction, define the arm-independent study key
 
 ```text
 {
-  "contract_version": "0.1.2-draft",
+  "contract_version": "0.1.3-draft",
   "dataset_manifest_sha256": lowercase_sha256,
   "execution_authorization_sha256": lowercase_sha256,
   "experiment_commit": lowercase_40_hex_git_sha,
@@ -651,7 +659,7 @@ Define the exact run-key payload:
   "arm": "A" | "B" | "C",
   "arm_manifest_sha256": lowercase_sha256,
   "batch_schedule_sha256": lowercase_sha256,
-  "contract_version": "0.1.2-draft",
+  "contract_version": "0.1.3-draft",
   "dataset_manifest_sha256": lowercase_sha256,
   "environment_sha256": lowercase_sha256,
   "execution_authorization_sha256": lowercase_sha256,
@@ -905,8 +913,73 @@ For each of the four registered contrasts (A–B and A–C in each primary domai
 
 The procedures are fixed as follows:
 
-1. Convert each seed/domain/arm accuracy to its integer number correct out of 512. A paired difference is the A count minus the control count.
-2. For the bootstrap, initialize NumPy `Generator(PCG64(314159))` once and generate a `(10000, 10)` matrix of seed indices uniformly with replacement from `0..9`, in the fixed contrast order A–B/unseen, A–C/unseen, A–B/held-out, A–C/held-out. Compute the mean proportional paired difference for each row. The interval is the 2.5th and 97.5th percentiles using NumPy's `method="linear"`. This is a percentile interval; no basic, studentized or BCa transformation is used.
+1. Convert each seed/domain/arm accuracy to its integer number correct out of 512. A paired difference is the A count minus the control count. The reported descriptive standard deviation is exactly the sample standard deviation of the ten proportional paired-seed differences:
+
+   ```python
+   np.std(
+       np.asarray(paired_differences, dtype=np.float64),
+       ddof=1,
+       dtype=np.float64,
+   )
+   ```
+
+   There are exactly ten observations, one per paired seed, and
+   `paired_differences[s] = (correct_A[s] - correct_control[s]) / 512`.
+   `ddof=1` is used because these ten registered seed bundles are treated as
+   the paired sample supporting inference about the scoped stochastic training
+   procedure; `ddof=0` would instead report the dispersion of these ten values
+   as a closed population. This statistic is descriptive only. It does not
+   replace or modify the registered paired bootstrap interval or exact
+   sign-flip test, and episode-level standard deviation is prohibited.
+   The synthetic regression vector
+   `[-5,-3,-1,0,1,2,4,6,8,10] / 512` yields
+   `0x1.3360b2acd9f15p-7` with the registered `ddof=1`; the non-normative
+   `ddof=0` comparison is `0x1.239aa74b276b2p-7`.
+2. For the bootstrap, initialize exactly one generator:
+
+   ```python
+   rng = np.random.Generator(np.random.PCG64(314159))
+   ```
+
+   For each contrast, sequentially in the fixed order A–B/unseen,
+   A–C/unseen, A–B/held-out, A–C/held-out, draw exactly:
+
+   ```python
+   indices = rng.integers(
+       0,
+       10,
+       size=(10000, 10),
+       dtype=np.int64,
+       endpoint=False,
+   )
+   ```
+
+   The same generator instance is reused without reseeding. `choice`, global
+   NumPy RNG functions, uniform floating-point draws converted to indices,
+   separate per-contrast generators and alternate integer-sampling calls are
+   prohibited. Compute the mean proportional paired difference for each row.
+   The interval is the 2.5th and 97.5th percentiles using NumPy's
+   `method="linear"`. This is a percentile interval; no basic, studentized or
+   BCa transformation is used.
+
+   Each index-matrix digest covers exactly the following bytes, with no header,
+   shape metadata or trailing newline:
+
+   ```python
+   matrix_bytes = np.asarray(indices, dtype="<i8", order="C").tobytes(order="C")
+   matrix_sha256 = hashlib.sha256(matrix_bytes).hexdigest()
+   ```
+
+   The preimage is exactly 100,000 C-order little-endian signed 64-bit integers
+   (800,000 bytes). NumPy 2.3.5 and the independently verified project runtime
+   NumPy 2.5.4 produce the same registered fixtures:
+
+   | Contrast | First row | Matrix SHA-256 |
+   |---|---|---|
+   | A–B / unseen binding | `8,9,9,3,2,6,6,8,4,1` | `dae4b3852d2ee6a7c39fe9f1b59596f9f3be84af1c6b42cbcef2fb3d175539d5` |
+   | A–C / unseen binding | `4,4,9,7,4,9,0,8,1,0` | `5f763bb5acfe8655d8e1281f1ba53ef9d1c5d758f4af06f254328aa0bda2aabf` |
+   | A–B / held-out composition | `5,1,6,8,8,1,7,0,0,0` | `376197661cbca4a4ecc29a58f5727f64a7893ece05b060926bafac4c2bf306a2` |
+   | A–C / held-out composition | `0,1,0,7,9,1,7,2,5,7` | `86905cb76fe3dee74c42ee62a1da2fd677bef48d91e37c5fd90632c44e9e5b7a` |
 3. For the exact sign-flip test, use the integer paired count differences and the absolute sum as the statistic (equivalent to the absolute mean because all domains contain 512 episodes). Enumerate all `2^10` sign assignments. The two-sided p-value is the number of assignments whose absolute signed sum is greater than or equal to the observed absolute sum, divided by `2^10`. Equality is included; zero differences retain both sign assignments. No randomization or floating tolerance is used.
 4. For Holm adjustment, sort the four raw p-values ascending, breaking exact ties by the fixed contrast order above. Set each ordered adjusted p-value to the running maximum of `(4-rank+1) * p`, capped at one, and map it back to its contrast. The registered test uses strict `adjusted p < 0.05`.
 
@@ -973,10 +1046,11 @@ A stopped run is not silently repaired. The cause and partial results must be re
 
 ## 11. Required implementation artifacts
 
-WP1-WP3 are merged and verified and provide the versioned generator/schema,
-data-integrity validators and A/B/C constructors/audits. Remaining WP4 runner
-implementation is not authorized by this draft. If separately authorized after
-independent review, the complete experiment-support stack shall provide:
+WP1-WP4 are merged and verified and provide the versioned generator/schema,
+data-integrity validators, A/B/C constructors/audits and fail-closed runner
+support. Remaining WP5 paired-analysis implementation is not authorized by
+this erratum. If separately authorized after independent review, the complete
+experiment-support stack shall provide:
 
 1. a versioned deterministic generator with canonical serialization;
 2. committed manifest summaries and externally reproducible hash files, without committing large transient tensors;
@@ -997,24 +1071,26 @@ No new energy, loss, selector, graph topology, persistent store tier, training a
 3. **CPU float64 feasibility — resolved as a pre-execution operational gate:** Section 7.2 freezes a label-free preflight and resource ceilings. Feasibility is not claimed before that preflight actually passes.
 4. **Active-capacity asymmetry — accepted and claim-limiting:** the experiment remains an intervention study on the implemented reference. It cannot support capacity-normalized, efficiency or unique-causation claims.
 5. **Ten-seed precision — accepted:** ten paired seeds may still yield broad intervals. The contract reports interval width and permits an `inconclusive` result; it does not add seeds after inspecting effect direction.
-6. **WP4 runner decisions — pending independent acceptance:** Sections
+6. **WP4 runner decisions — accepted and implemented as support code:** Sections
    7.3-7.9 freeze the material without-replacement batch schedule and the exact
    encoder, interruption, evaluation, schema and CPU determinism rules. The
-   sampling and numerical-profile choices can affect outcomes and are not
-   represented as scientifically neutral.
+   reviewed support code is merged; no preflight or scientific execution has
+   occurred.
+7. **WP5 statistical reproducibility — pending independent acceptance:**
+   Section 8.2 now freezes sample standard deviation and exact bootstrap index
+   matrices prospectively. These clarifications do not change any inferential
+   or classification gate.
 
 ## 13. Authorization state
 
-This is a documentation-only draft. It does not authorize WP4 runner code,
+This documentation-only erratum does not authorize WP5 analysis code,
 shape-only preflight execution, dataset generation, model training, scientific
-evaluation, WP5-WP6, G1 work or performance optimization.
+evaluation, WP6, G1 work or performance optimization.
 
-**Subject to independent acceptance of the scientifically consequential
-sampling decision, current recommendation is GO for a future, separately
-authorized WP4 implementation of only the runner and fail-closed logging in
-Sections 7.3-7.9. Support code may be reviewed and merged after its synthetic
-software-correctness tests without executing the preflight. The Section 7.2
-shape-only preflight is a later, separately authorized gate. Outcome-bearing
-manifest generation, training and evaluation remain NO-GO until WP4 is
-independently reviewed, the preflight passes, every Section 5.4 manifest audit
-passes and a separate execution GO is recorded.**
+**Subject to independent acceptance of the exact statistical clarification,
+the current recommendation is GO for merging only version `0.1.3-draft` and its
+mechanical WP4 identity compatibility. WP5 support implementation requires a
+later separate authorization. The Section 7.2 shape-only preflight remains a
+separately authorized gate. Outcome-bearing manifest generation, training and
+evaluation remain NO-GO until the preflight passes, every Section 5.4 manifest
+audit passes and a separate execution GO is recorded.**

@@ -21,7 +21,7 @@ from .run_provenance import (
 )
 
 
-CONTRACT_VERSION = "0.1.2-draft"
+CONTRACT_VERSION = "0.1.3-draft"
 STUDY_KEY_SCHEMA = "npsa-g0-mreh-study-key-v1"
 RUN_KEY_SCHEMA = "npsa-g0-mreh-run-key-v1"
 RESULT_ID_SCHEMA = "npsa-g0-mreh-result-id-v1"
