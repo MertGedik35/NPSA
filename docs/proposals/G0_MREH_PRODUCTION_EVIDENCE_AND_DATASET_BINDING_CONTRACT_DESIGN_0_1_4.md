@@ -75,9 +75,9 @@ equations, or implementing the validators in this PR.
 
 | Existing capability | Gap |
 |---|---|
-| Run/result checksum manifests over exact artifact bytes | Do not yet require a verified episode-binding child |
+| Run/result checksum manifests over exact artifact bytes | Must **not** absorb binding/Section 9 as checksum children (cycle); post-result attestation binds them instead (§3.3) |
 | Prediction records carry `episode_id`, `episode_sha256`, `target` | No mandatory reconstruction against a production binding root |
-| Environment / authorization / study IDs | No Section 9 evidence envelope that binds those identities |
+| Environment / authorization / study IDs | No Section 9 evidence envelope / attestation that binds those identities |
 
 ### 2.3 Analysis stack (WP5)
 
@@ -391,15 +391,15 @@ Every non-missing gate artifact payload begins with:
 | `execution_authorization_sha256` | must match bundle |
 | `experiment_commit` | must match bundle |
 | `environment_sha256` | must match bundle (mandatory in gate payload for `per_run` / `per_arm_seed` scopes; recommended for all scopes) |
-| `validator` | `{ "module": "...", "symbol": "...", "source_commit": "..." }` |
+| `validator` | `{ "module": "...", "symbol": "...", "source_commit": "..." }` with production rule `source_commit == experiment_commit` (or an explicit frozen allowlist entry plus tree-byte proof); verification re-executes that commit’s module |
 | `inputs` | gate-specific declared inputs (digests/paths only; no parent self-digest) |
 | `result` | gate-specific structured outcome |
 | `scoped_children` | optional array when `scope` ≠ `study_wide`; each child carries arm/seed/run identity + local `state` |
 
 Gate `inputs` may cite finalized WP4 digests (`result_manifest_sha256`,
 per-run `checksum_manifest_sha256`, metrics/prediction digests, arm/env
-digests) and the binding digest. Gate `inputs` must **never** cite
-`evidence_bundle_sha256` or `verification_attestation_sha256`.
+digests) and `dataset_episode_binding_sha256`. Gate `inputs` must **never**
+cite `evidence_bundle_sha256` or `verification_attestation_sha256`.
 
 ### 3.3 Post-result verification attestation (acyclic publication)
 
@@ -472,8 +472,9 @@ schema under `0.1.4-draft`.
 
 Rules:
 
-1. Attestation is computed **after** `result_manifest_sha256`, binding digest,
-   and `evidence_bundle_sha256` are finalized.
+1. Attestation is computed **after** `result_manifest_sha256`,
+   `dataset_episode_binding_sha256`, and `section9_evidence_bundle_sha256` are
+   finalized.
 2. Attestation may reference those digests; **none** of those artifacts may
    reference `verification_attestation_sha256`.
 3. Binding and Section 9 artifacts are **not** members of per-run checksum
@@ -482,11 +483,22 @@ Rules:
    attestation whose cited digests independently reconstruct.
 5. At most one production attestation may be accepted for a given
    `(study_id, result_manifest_sha256)`. Replacement after first publication is
-   rejected; retain prior bytes and emit a terminal failure / supersession
-   refusal record instead of rewriting.
+   rejected; retain prior bytes and emit a terminal refusal record
+   (`npsa-g0-mreh-verification-attestation-refusal-v1` minimal envelope:
+   `study_id`, `result_manifest_sha256`, `prior_attestation_sha256`, `reason`)
+   instead of rewriting.
 6. Mixed `study_id` / `environment_sha256` / `execution_authorization_sha256` /
-   `contract_version` / `experiment_commit` across attestation, bundle, gates,
-   result, and runs ⇒ reject.
+   `contract_version` / `experiment_commit` / `synthetic_fixture` across
+   attestation, bundle, gates, binding, result, and runs ⇒ reject.
+   Any child with `synthetic_fixture=true` cannot be accepted under a
+   production (`synthetic_fixture=false`) attestation.
+7. **Inventory ↔ header equality (mandatory):** for every
+   `artifact_inventory` row, (a) recompute `sha256` from exact path bytes;
+   (b) require equality with the corresponding header field
+   (`dataset_episode_binding_sha256` or `section9_evidence_bundle_sha256`) or,
+   for `role=section9_gate`, with `bundle.gates[gate].artifact_sha256`;
+   (c) require exact coverage of all non-missing gates (no missing/extra gate
+   rows). Detached inventory paths that disagree with header digests ⇒ reject.
 
 #### 3.3.3 Publication order (topological)
 
@@ -516,7 +528,7 @@ Steps 6–9 are proposed `0.1.4-draft` artifacts. Steps 1–5 remain normative
 | Episode line `episode_line_sha256` | exact JSONL line including terminating LF |
 | Split file `file_sha256` | entire split JSONL file bytes |
 | Domain binding | `J({domain, records})` |
-| Root binding | `J(binding payload)` |
+| Root binding (`dataset_episode_binding_sha256`; envelope field may be labeled `binding_sha256`) | `J(binding payload)` |
 | Per-run checksum | `J(payload_without_hash)` (existing WP1/WP4) |
 | Result manifest | `J(result payload)` (existing WP4; digest outside envelope) |
 | Gate artifact | `J(gate payload)` (digest outside envelope; file = `J(envelope)\|\|LF`) |
@@ -576,8 +588,9 @@ Legend: **N** = normative under `0.1.3-draft`; **P** = proposed under
     (reconstructed from episode store bytes; NOT a result_manifest child)
 
 [P] gate.payload.inputs may cite:
-      result_manifest_sha256, checksum_manifest_sha256, binding_sha256,
-      dataset/arm/env digests, metrics/prediction digests
+      result_manifest_sha256, checksum_manifest_sha256,
+      dataset_episode_binding_sha256, dataset/arm/env digests,
+      metrics/prediction digests
     --(J)--> [P] gate.artifact_sha256
     FORBIDDEN in gate.payload: evidence_bundle_sha256, verification_attestation_sha256
 
@@ -877,28 +890,34 @@ cardinality is essential (may use reduced synthetic schema flagged
   per-run artifacts; pre-training gates alone never imply positive MREH benefit.
 - Memorization fit gates remain interpretability, not Section 9 correctness.
 
-### 13.2 Outstanding decisions — classified
+### 13.2 Decision classifications
+
+#### A. Resolved / must-preserve constraints (not open scientific choices)
+
+| # | Constraint | Classification | Notes |
+|---|---|---|---|
+| 6 | Binding/Section 9 are **not** WP4 checksum or result-manifest children; attestation is the terminal binder | **RESOLVED** | Closes cycle vs §7.7.4 |
+| 7 | Parent-digest ban (no `evidence_bundle_sha256` / attestation inside gates) | **REQUIRED BEFORE DOCUMENTATION MERGE** | Must remain explicit |
+| 11 | Single production attestation per `(study_id, result_manifest_sha256)` + inventory↔header equality + synthetic_fixture cross-check | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 |
+| 12 | Binding may be published before or after `result_manifest`, but before gates that cite it | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.3 |
+| 13 | Inventory path digests must equal header/bundle gate digests | **REQUIRED BEFORE DOCUMENTATION MERGE** | Third-review HIGH fix |
+| 14 | Production `validator.source_commit == experiment_commit` (or frozen allowlist + tree proof) | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Reconstructible verifier pin |
+
+#### B. Unresolved decisions (do not silently invent)
 
 | # | Decision | Classification | Notes |
 |---|---|---|---|
-| 1 | Single JSONL per split vs sharded episode layout | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Proposal default = one JSONL/split; sharding would change `episode_store` fields. May remain open in the *proposal*, not in the freeze. |
-| 2 | `repository_test_suite` full junit vs canonical summary digest | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Recommend summary+command digest; not a documentation-merge blocker. |
-| 3 | Minimum causal/prefix audit sample coverage | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Scientifically consequential; do not silently pick density. |
-| 4 | Study-wide gates embedding `environment_sha256` vs bundle-only inherit | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Bundle/result env equality already mandatory; breadth still open. |
-| 5 | Complete 12-gate verifier cards | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Also soft-required before freeze if freeze claims implementability; cards may be an appendix to `0.1.4`. |
-| 6 | Checksum membership of binding/evidence | **RESOLVED IN THIS REVISION** | Not checksum/result children; bound by attestation (§3.3 / §5.3). Was an internal contradiction with acyclicity. |
-| 7 | Parent-digest ban (`evidence_bundle_sha256` / attestation inside gates) | **REQUIRED BEFORE DOCUMENTATION MERGE** | Must stay explicit in the proposal; otherwise cycle regresses. |
-| 8 | Memorization `split=train` source vs `split=memorization` predictions | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Identity-on-`(episode_id, episode_sha256, target)` proposed; freeze must state it. |
-| 9 | Atomic WP5 digest-slot cutover tests | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Design rule stated; tests are implementation-gated. |
-| 10 | Canonical source-line → evaluation episode_id mapping | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Binding uses ascending episode_id + source_line_index; confirm vs generator ID assignment. |
-| 11 | Trust assumptions for attestation store / single-attestation rule | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 items 5–6 must remain in the reviewed proposal. |
-| 12 | Whether binding may be published before result_manifest | **REQUIRED BEFORE DOCUMENTATION MERGE** | Allowed (§3.3.3 step 6); must not be read as requiring post-result-only binding. |
+| 1 | Single JSONL per split vs sharded episode layout | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Default in proposal = one JSONL/split |
+| 2 | `repository_test_suite` full junit vs canonical summary digest | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Recommend summary+command digest |
+| 3 | Minimum causal/prefix audit sample coverage | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Scientifically consequential |
+| 4 | Study-wide env embed vs bundle-only inherit | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Choose exactly one rule; do not leave as "recommended" |
+| 5 | Complete 12-gate verifier cards | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Priority cards before freeze if freeze claims implementability |
+| 8 | Memorization source `split=train` vs prediction `split=memorization` | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Proposed identity-on-`(episode_id, episode_sha256, target)` |
+| 9 | Atomic WP5 digest-slot cutover tests | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Design rule stated |
+| 10 | Source-line → evaluation `episode_id` mapping vs generator IDs | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Confirm against WP1 generator |
 
-**Internal contradictions closed by this revision:** item 6 (checksum membership)
-versus acyclic §7.7.4 / gate references to `result_manifest_sha256`.
-
-**May remain explicitly open in a proposal document:** items 1–5, 8, 10 detail
-choices — but not past their classification gate above.
+**Internal contradiction closed:** former checksum-membership requirement vs
+acyclic §7.7.4 / gates citing `result_manifest_sha256`.
 
 ---
 
@@ -985,7 +1004,27 @@ fresh context, read-only. Not human peer review. Not an implementation approval.
 
 ### 16.3 Third Cursor Task review — provenance DAG / cycle correction
 
-*(Filled after the fresh independent review of this revision.)*
+Reviewer identity: Cursor Task agent (`a69bd369-1e82-44f0-8a92-d89dd303c343`),
+fresh context, read-only. Not human peer review. Not merge authorization.
+
+**Verdict: ACCEPT WITH FIXES.** Explicit: confirmed cycle is fixed; proposed
+digest DAG is **acyclic**.
+
+| Severity | Finding | Resolution in this revision |
+|---|---|---|
+| HIGH | Attestation inventory vs header/gate digest equality underspecified | §3.3.2 rule 7 + §13.2 A#13 |
+| HIGH | Unfrozen operational evidence density / verifier cards (freeze scope) | Kept in §13.2 B; not silently closed |
+| MEDIUM | §2.2 still implied binding might become a checksum child | Rewritten to forbid child membership |
+| MEDIUM | `synthetic_fixture` cross-artifact not in attestation rule 6 | Added to rule 6 |
+| MEDIUM | Study-wide env embed still “recommended” | Left as freeze decision §13.2 B#4 (must pick one) |
+| MEDIUM | `validator.source_commit` not pinned to experiment commit | Added production pin rule |
+| MEDIUM | §13.2 mixed open decisions with preserve-items | Split into A/B tables |
+| LOW | `binding_sha256` vs `dataset_episode_binding_sha256` naming | Canonical name documented in §4/§5 |
+| LOW | Refusal-record schema missing | Minimal refusal envelope added |
+
+Documentation-merge readiness (reviewer’s assessment, **not** authorization):
+conditionally ready after these fixes; normative freeze and validators remain
+blocked by §13.2 B.
 
 ---
 
@@ -994,8 +1033,8 @@ fresh context, read-only. Not human peer review. Not an implementation approval.
 | Item | Recommendation |
 |---|---|
 | Continue design review of PR #14 | GO |
-| Documentation-only merge of corrected proposal | **Conditional** — after §13.2 items 7, 11, 12 remain explicit and cycle/attestation text is accepted; **not authorized by this task** |
-| Implement `0.1.4-draft` normative text | Separate normative-contract GO after freeze decisions (§13.2) |
+| Documentation-only merge of corrected proposal | **Conditional GO recommendation** after cycle/attestation + §13.2 A preserve-items; **merge itself is NOT authorized by this task** |
+| Implement `0.1.4-draft` normative text | Separate normative-contract GO after §13.2 B freeze decisions |
 | Implement production validators | Separate implementation GO after `0.1.4-draft` freeze |
 | Scientific preflight / data / train / eval / analysis | NO-GO |
 
