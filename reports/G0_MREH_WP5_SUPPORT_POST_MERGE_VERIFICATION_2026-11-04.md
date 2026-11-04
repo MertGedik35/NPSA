@@ -5,12 +5,14 @@ Repository: `MertGedik35/NPSA`
 Pull request: <https://github.com/MertGedik35/NPSA/pull/13>  
 Reviewed PR HEAD: `4147c42666761f44a08cc7ec05cc48919fc49289`  
 Squash merge commit: `979889e077938a44f4014a64cf5ebab1dd90316b`  
-Final `main` SHA before this report commit: `979889e077938a44f4014a64cf5ebab1dd90316b`  
+Squash merge placed on `main` at: `979889e077938a44f4014a64cf5ebab1dd90316b`  
 Expected pre-merge baseline `main`: `fc605132b297403c39849f5b8401e2d6b51bbee7`  
 Normative contract: `0.1.3-draft`
 
 This report is a documentation-only post-merge record. Its containing commit is
-intentionally distinct from the squash merge commit above.
+intentionally distinct from the squash merge commit above. After this file is
+committed, the resulting report-commit SHA is the final handoff `main` SHA and
+must not be confused with the squash commit.
 
 ## Scope and decision
 
