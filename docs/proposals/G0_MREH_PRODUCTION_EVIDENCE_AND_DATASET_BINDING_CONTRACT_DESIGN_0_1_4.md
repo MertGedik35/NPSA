@@ -1,0 +1,771 @@
+# G0-MREH Production Evidence and Dataset Episode-Binding Contract Design
+
+**Status:** NORMATIVE DESIGN PROPOSAL — UNDER REVIEW  
+**Proposal ID:** `npsa-g0-mreh-production-evidence-design-2026-11-04`  
+**Baseline `main`:** `a130361db97faeb3174b7b6642762b323d479c1b`  
+**Active normative contract (unchanged by this proposal):** `0.1.3-draft`  
+**Proposed prospective contract vehicle:** `0.1.4-draft` (prospective
+provenance/evidence erratum; Section 8–9 scientific predicates unchanged; see §10)  
+**Authorization:** SCOPED GO — design documentation only. No production validator
+implementation, no active-contract edit, no scientific execution.
+**Design review status:** Two independent Cursor Task methodology reviews =
+ACCEPT WITH FIXES; actionable corrections incorporated in §§3, 6, 13, 16
+(not human peer review; not implementation approval).
+
+This document is not evidence of MREH mechanism benefit. It proposes the missing
+cryptographic provenance schemas required before production scientific acceptance
+can become fail-closed and independently reconstructible.
+
+---
+
+## 1. Problem statement
+
+WP5 support code can classify a completed study only when Section 9 correctness
+evidence is present and reconstructible. Under `0.1.3-draft` and the merged WP5
+implementation:
+
+1. Production `CorrectnessEvidence` entries with `state=pass` are rejected until a
+   normative audit-artifact schema exists.
+2. Production `DatasetEpisodeBinding` objects are rejected until a source-byte
+   binding schema exists.
+3. Therefore a real completed study cannot yet be scientifically accepted, even
+   if all statistical machinery is correct.
+
+The current WP5 `DatasetEpisodeBinding` accepts caller-supplied
+`(episode_id, episode_sha256, target)` triples and a detached
+`binding_artifact_sha256`. That is adequate for synthetic software tests, but it
+cannot certify that prediction targets belong to the registered dataset’s exact
+serialized episode bytes. Likewise, a bare SHA-256 string beside a Section 9 gate
+cannot establish PASS.
+
+**Design goal:** define production schemas such that:
+
+- every claimed episode identity reconstructs from exact stored episode bytes;
+- every Section 9 PASS/FAIL reconstructs from exact audit-evidence bytes;
+- all digests remain acyclic and bound to dataset, study, authorization,
+  experiment commit and (where applicable) run/result identities;
+- synthetic fixtures remain permanently distinguishable from production.
+
+**Non-goals:** changing statistical thresholds, arm definitions, budgets,
+equations, or implementing the validators in this PR.
+
+---
+
+## 2. Current implementation gaps
+
+### 2.1 Dataset / episode stack (WP1–WP2)
+
+| Existing capability | Gap for production binding |
+|---|---|
+| Canonical episode sealing (`token_sha256`, `metadata_sha256`, `episode_sha256`) | Binding layer does not require reloading those exact bytes |
+| Split and dataset manifests with acyclic digests (contract §6.4) | No evaluation-domain projection artifact that cites exact episode source paths/bytes |
+| Memorization selection from train by ascending episode SHA-256 | No production binding that proves the 512 memorization IDs are that exact subset |
+| Balance / overlap / shortcut audits | Audit outputs are not yet a versioned PASS evidence schema |
+
+### 2.2 Runner / provenance stack (WP4)
+
+| Existing capability | Gap |
+|---|---|
+| Run/result checksum manifests over exact artifact bytes | Do not yet require a verified episode-binding child |
+| Prediction records carry `episode_id`, `episode_sha256`, `target` | No mandatory reconstruction against a production binding root |
+| Environment / authorization / study IDs | No Section 9 evidence envelope that binds those identities |
+
+### 2.3 Analysis stack (WP5)
+
+| Existing capability | Gap |
+|---|---|
+| Ordered `CORRECTNESS_GATES` (12 gates) | Production PASS blocked by design |
+| `DatasetEpisodeBinding` shape for four domains × 512 | Production blocked; synthetic path still digest-string based |
+| FAIL-before-MISSING classification | Must be preserved when production evidence is introduced |
+
+---
+
+## 3. Explicit field-level schemas
+
+### 3.0 Shared conventions
+
+- `J(x)` = UTF-8 JSON with sorted object keys, compact separators, decimal
+  integers, no insignificant whitespace, **no trailing LF** (contract §6.4).
+- JSONL stored records = `J(x) || LF` (exactly one LF).
+- Digests = lowercase hex SHA-256 of stated bytes.
+- Acyclic rule: parent payload may contain child digests; child payload must
+  never contain parent digests.
+- `synthetic_fixture` is mandatory boolean. Production requires `false`.
+- `contract_version` in production artifacts must equal the **active** contract
+  under which the study identity was formed (see §10 for migration).
+
+Registered evaluation-domain order (immutable):
+
+```text
+memorization, seen_composition, unseen_binding, heldout_composition
+```
+
+### 3.1 Production dataset episode-binding schema
+
+**Schema name:** `npsa-g0-mreh-dataset-episode-binding-v1`  
+**File suggestion:** `dataset_episode_binding.json` — on-disk bytes are
+`J(envelope) || LF` (contract §7.7). The trailing LF is **outside** the hashed
+payload. Optional sidecar digest files are also excluded from the hashed
+payload.
+
+#### 3.1.1 Envelope
+
+```json
+{
+  "binding_sha256": "<sha256 of J(payload)>",
+  "payload": { "...": "see 3.1.2" }
+}
+```
+
+`binding_sha256` is **outside** the hashed payload. Digests never include the
+trailing file LF.
+
+#### 3.1.2 Payload keys (exact set)
+
+| Key | Type | Constraint |
+|---|---|---|
+| `schema` | string | exactly `npsa-g0-mreh-dataset-episode-binding-v1` |
+| `contract_version` | string | active contract version |
+| `synthetic_fixture` | bool | production: `false` |
+| `dataset_manifest_sha256` | sha256 | must equal the study’s dataset digest |
+| `dataset_seed` | int | must match dataset manifest |
+| `generator_version` | string | must match dataset manifest |
+| `source_commit` | git sha1 | dataset generation commit |
+| `episode_store` | object | see 3.1.3 |
+| `domains` | array[4] | exact registered domain order |
+| `memorization_selection` | object | see 3.1.5 |
+
+Unknown keys: reject. Duplicate domain names: reject.
+
+#### 3.1.3 Episode store descriptor
+
+Authoritative source of episode bytes:
+
+```json
+{
+  "layout": "split_jsonl_shards",
+  "root_relative": "dataset/episodes",
+  "splits": [
+    {
+      "split": "train",
+      "relative_path": "dataset/episodes/train.jsonl",
+      "episode_count": 2048,
+      "file_sha256": "<sha256 of exact file bytes>",
+      "ordered_episode_sha256": ["...", "..."]
+    }
+  ]
+}
+```
+
+Required splits for a complete registered dataset: `train`,
+`seen_composition`, `unseen_binding`, `heldout_composition`.  
+`memorization` is **not** a separate generated split file; it is a deterministic
+projection of `train` (contract §5.4 / §6.1).
+
+For each split file:
+
+1. Read exact bytes; recompute `file_sha256`.
+2. Parse JSONL lines; each line must be canonical `serialize_episode` output.
+3. Re-seal each episode; require recomputed `episode_sha256` equals sealed hash.
+4. Require `ordered_episode_sha256` equals the sequence of sealed digests in file
+   order.
+5. Require split-manifest reconstruction:
+   `split_manifest_sha256 = SHA256(J({"episode_hashes": sorted(episode_sha256), "split": split}))`
+   matches the dataset manifest descriptor (sorting rule remains the existing
+   WP1/contract rule).
+
+**Authoritative source for episode content:** the split JSONL file bytes.  
+**Authoritative source for `episode_sha256`:** resealed `J({metadata, token_ids})`.  
+Caller-supplied digests without those bytes are rejected.
+
+`file_sha256` and `episode_line_sha256` are **binding-layer provenance digests**.
+They are not inserted into the §6.4 dataset-manifest identity payload; dataset
+identity continues to depend only on sealed episode content digests and the
+existing split/dataset manifest construction.
+
+#### 3.1.4 Domain projection records
+
+Each `domains[i]` object:
+
+| Key | Type | Constraint |
+|---|---|---|
+| `domain` | string | registered name at index `i` |
+| `episode_count` | int | exactly `512` |
+| `domain_binding_sha256` | sha256 | digest of `J(domain_records_payload)` |
+| `records` | array[512] | ascending `episode_id` |
+
+Each record (exact keys):
+
+| Key | Type | Constraint |
+|---|---|---|
+| `episode_id` | int | non-negative; unique within domain; ascending |
+| `split` | string | source split (`train` for memorization; else domain split) |
+| `source_relative_path` | string | must match episode-store path for that split |
+| `source_line_index` | int | 0-based index in that JSONL file |
+| `episode_line_sha256` | sha256 | SHA-256 of exact JSONL line bytes including LF |
+| `episode_sha256` | sha256 | resealed content digest (no LF) |
+| `token_sha256` | sha256 | must match resealed episode |
+| `metadata_sha256` | sha256 | must match resealed episode |
+| `target` | int | scored answer **token ID** in `[ENTITY_MIN, ENTITY_MAX] = [18, 65]` (`E0..E47`). Must equal the **derived** `EpisodeSpec.target` / answer entity at `TARGET_POSITION` after reseal (metadata has no literal `target` field; derive from `query_family` / entity slots as in WP1 `schema.py`). Same field prediction records use. Optional documentation-only derived index: `entity_index = target - 18` ∈ `0..47` — not stored unless a future erratum adds it explicitly. Intentional `0.1.4` tightening vs WP5 synthetic `0..VOCAB_SIZE-1` range: production binding rejects non-entity targets |
+
+`domain_records_payload` (hashed for `domain_binding_sha256`) contains only:
+
+```json
+{
+  "domain": "...",
+  "records": [ /* 512 records in order */ ]
+}
+```
+
+Verification against the episode store (mandatory):
+
+For each record `r` at domain-array index `i`:
+
+1. `r.episode_sha256 == episode_store.splits[r.split].ordered_episode_sha256[r.source_line_index]`
+2. resealed bytes at that line match `r.episode_sha256`, `token_sha256`, `metadata_sha256`, and derived `target`
+3. `r.episode_line_sha256` equals SHA-256 of that exact JSONL line including LF
+
+Verification against predictions (WP5 loader extension, future implementation):
+
+For domain `D`, prediction file `predictions/D.jsonl` step groups must satisfy,
+for the first 512 rows of each checkpoint group and for identity binding checks:
+
+`(episode_id, episode_sha256, target)` equals the binding record.
+
+#### 3.1.5 Memorization selection block
+
+Align with WP1 `MemorizationSelection` / `select_memorization_episodes` (preferred;
+do not invent a flat unordered hash list):
+
+```json
+{
+  "algorithm": "train-family-sha256-prefix-v1",
+  "source_split": "train",
+  "direct_count": 256,
+  "composition_count": 256,
+  "direct_episode_hashes": ["...", "..."],
+  "composition_episode_hashes": ["...", "..."]
+}
+```
+
+Constraints:
+
+1. Each family list length is exactly 256.
+2. Each family list is strictly ascending by episode SHA-256 hex (WP1 rule).
+3. Reconstruct via `select_memorization_episodes(train_episodes, per_family=256)`
+   and require exact equality of both family tuples.
+4. Emit memorization domain `records` in ascending `episode_id` order (not SHA
+   order). Source `split=train`; prediction rows use `split=memorization`.
+5. Identity matching is on `(episode_id, episode_sha256, target)`, not the split
+   string. Contract prose “two-hop” ≡ code `QueryFamily.COMPOSITION`.
+
+Mismatch ⇒ FAIL closed.
+
+#### 3.1.6 Root binding digest
+
+```text
+binding_sha256 = SHA256(J(payload))
+```
+
+where `payload` includes all §3.1.2 keys and nested objects, including already
+computed per-domain `domain_binding_sha256` values and episode-store file
+digests, but **not** `binding_sha256` itself.
+
+### 3.2 Section 9 production audit evidence schemas
+
+**Bundle schema:** `npsa-g0-mreh-section9-evidence-bundle-v1`  
+**Per-gate artifact schema prefix:** `npsa-g0-mreh-section9-gate-<gate_id>-v1`
+
+#### 3.2.1 Bundle envelope
+
+```json
+{
+  "evidence_bundle_sha256": "<sha256 of J(payload)>",
+  "payload": {
+    "schema": "npsa-g0-mreh-section9-evidence-bundle-v1",
+    "contract_version": "...",
+    "synthetic_fixture": false,
+    "study_id": "...",
+    "dataset_manifest_sha256": "...",
+    "execution_authorization_sha256": "...",
+    "experiment_commit": "...",
+    "environment_sha256": "...",
+    "dataset_episode_binding_sha256": "...",
+    "gates": [ /* exactly CORRECTNESS_GATES order */ ]
+  }
+}
+```
+
+Each `gates[]` entry (exact keys):
+
+| Key | Type | Constraint |
+|---|---|---|
+| `gate` | string | exact `CORRECTNESS_GATES` member at that index |
+| `state` | string | `pass` \| `fail` \| `missing` |
+| `scope` | string | `study_wide` \| `per_arm` \| `per_run` \| `per_arm_seed` |
+| `artifact_sha256` | sha256\|null | null iff `missing`; else digest of gate artifact bytes |
+| `artifact_relative_path` | string\|null | null iff `missing` |
+
+Bundle verification:
+
+1. Gate order equals `CORRECTNESS_GATES`.
+2. Reconstruct `study_id` via `build_study_id(...)`.
+3. Require `bundle.environment_sha256 == result_manifest.environment_sha256`
+   (and, for per-run child artifacts that embed env, equality with that run’s
+   environment digest). `study_id` does **not** bind environment; this check is
+   mandatory at the Section 9 layer.
+4. For non-missing gates, load artifact, recompute digest from the declared
+   preimage (§3.2.2), parse gate schema, re-run verification procedure.
+5. Scope aggregation into the single bundle `state` per gate:
+   - if any scoped child is `fail` ⇒ gate `fail`;
+   - else if any scoped child is `missing` ⇒ gate `missing`;
+   - else all scoped children `pass` ⇒ gate `pass`.
+6. Study aggregate: any gate `fail` ⇒ FAILED; else any `missing` ⇒ BLOCKED;
+   else all `pass` ⇒ correctness eligible.
+7. Preserve FAIL-before-MISSING.
+
+##### WP5 digest-slot supersession (normative for `0.1.4-draft`)
+
+Under merged WP5 (`0.1.3-draft` support code), two transitional equalities exist
+for synthetic/blocked production paths:
+
+- `dataset_determinism_balance_disjointness.artifact_sha256 == binding_artifact_sha256`
+- `artifact_and_provenance_integrity.artifact_sha256 == result_manifest_sha256`
+
+Under this proposal those equalities are **superseded** for production via an
+**atomic cutover** (no dual-meaning acceptance window):
+
+- Each gate `artifact_sha256` is the digest of that gate’s **own** evidence
+  artifact payload bytes (§3.2.2).
+- The dataset-episode-binding digest and result-manifest digest appear as
+  **child inputs** inside the corresponding gate artifact `inputs` / `result`
+  objects (and in the Section 9 bundle headers), never as a substitute for the
+  gate artifact digest itself.
+- Gate artifacts must not embed `evidence_bundle_sha256` or any parent digest
+  (acyclic rule).
+- Production (`synthetic_fixture=false`) **forbids** the old equality.
+- Synthetic fixtures may retain the older equality convention only while
+  `synthetic_fixture=true`.
+- Required negative tests: production PASS cannot use binding/result digests as
+  gate digests.
+
+Mapping into WP5 `CorrectnessEvidence`:
+`gates[i].artifact_sha256 := section9_bundle.gates[i].artifact_sha256`
+after independent verification succeeds.
+
+#### 3.2.2 Common gate-artifact header and byte preimage
+
+Every non-missing gate artifact uses the same envelope pattern as binding:
+
+On-disk file = `J({"artifact_sha256": "...", "payload": {...}}) || LF`.  
+`artifact_sha256 = SHA256(J(payload))` — digest is **outside** the hashed
+payload; trailing LF is outside the hashed envelope object as with §7.7 stored
+JSON. Do **not** hash opaque whole-file bytes without a declared envelope, and
+do not include the digest field inside `J(payload)`.
+
+Every non-missing gate artifact payload begins with:
+
+| Key | Requirement |
+|---|---|
+| `schema` | gate-specific schema id |
+| `gate` | must match bundle entry |
+| `state` | `pass` or `fail` only |
+| `synthetic_fixture` | must be `false` for production |
+| `contract_version` | active version |
+| `study_id` | must match bundle |
+| `dataset_manifest_sha256` | must match bundle |
+| `execution_authorization_sha256` | must match bundle |
+| `experiment_commit` | must match bundle |
+| `environment_sha256` | must match bundle (mandatory in gate payload for `per_run` / `per_arm_seed` scopes; recommended for all scopes) |
+| `validator` | `{ "module": "...", "symbol": "...", "source_commit": "..." }` |
+| `inputs` | gate-specific declared inputs (digests/paths only; no parent self-digest) |
+| `result` | gate-specific structured outcome |
+| `scoped_children` | optional array when `scope` ≠ `study_wide`; each child carries arm/seed/run identity + local `state` |
+
+---
+
+## 4. Canonical serialization and hash algorithms
+
+| Digest | Bytes covered |
+|---|---|
+| Episode content `episode_sha256` | `J({metadata, token_ids})` (existing) |
+| Episode line `episode_line_sha256` | exact JSONL line including terminating LF |
+| Split file `file_sha256` | entire split JSONL file bytes |
+| Domain binding | `J({domain, records})` |
+| Root binding | `J(binding payload)` |
+| Gate artifact | `J(gate payload)` (digest outside envelope; file = `J(envelope)\|\|LF`) |
+| Evidence bundle | `J(bundle payload)` (same envelope/LF convention) |
+
+Hash algorithm: SHA-256 only. No truncated digests. No non-canonical JSON.
+
+---
+
+## 5. Artifact dependency graph
+
+```text
+episode JSONL bytes
+  -> episode_sha256 / episode_line_sha256 / file_sha256
+  -> split_manifest_sha256
+  -> dataset_manifest_sha256
+  -> dataset_episode_binding_sha256
+       \-> prediction identity checks (per run)
+       \-> Section 9 gate inputs (dataset gates)
+
+dataset_manifest + authorization + experiment_commit
+  -> study_id
+
+study_id + environment + arm + schedules + runs
+  -> result_manifest_sha256
+
+Section 9 gate artifacts (child digests)
+  -> section9 evidence bundle
+  -> WP5 CorrectnessEvidence.artifact_sha256 slots
+  -> scientific classification eligibility
+```
+
+**Forbidden edges:** episode → binding self-digest; gate artifact → bundle
+self-digest; binding → study_id (study references binding digest, not vice
+versa); synthetic binding/evidence → production study acceptance.
+
+---
+
+## 6. Verification state machine
+
+```text
+LOAD result_manifest
+  |-- status != completed => REJECT (incomplete study)
+  v
+VERIFY dataset_manifest bytes/digest
+  v
+VERIFY dataset_episode_binding against episode store bytes
+  |-- any mismatch => REJECT / FAIL dataset binding gate
+  v
+VERIFY environment, arm, schedules, 30 runs (existing WP4/WP5)
+  |-- includes encoder/commit identity checks already merged
+  v
+LOAD section9 evidence bundle
+  |-- missing bundle => all gates MISSING => BLOCKED
+  |-- environment_sha256 mismatch vs result_manifest => REJECT
+  v
+FOR each gate in CORRECTNESS_GATES:
+  MISSING -> record missing
+  PASS/FAIL -> load artifact envelope, recompute J(payload) digest,
+               independently verify, aggregate scoped_children
+  v
+IF any FAIL -> FAILED_CORRECTNESS (precedence over MISSING)
+ELSE IF any MISSING -> BLOCKED_MISSING_CORRECTNESS_EVIDENCE
+ELSE -> correctness eligible -> interpretability + Section 8 stats
+```
+
+Immutable retention: on FAIL/REJECT, preserve input bytes and write a terminal
+failure record; do not rewrite evidence after outcomes are visible (contract
+§7.5 / §10).
+
+---
+
+## 7. Section 9 gate-to-evidence mapping
+
+| Gate | Scope | Existing / required validator | Can run without scientific training? | PASS evidence must include |
+|---|---|---|---|---|
+| `repository_test_suite` | study_wide | `pytest` on `experiment_commit` | yes | junit/canonical report digest, command, python/torch/numpy versions, pass counts, source commit |
+| `dataset_determinism_balance_disjointness` | study_wide | WP2 balance, overlap, shortcut; determinism regen | yes | dataset digest, binding digest, balance/overlap/shortcut report digests, regen equality proof |
+| `prefix_invariance_future_token_leakage` | study_wide (+ optional per-template samples) | `audit_integrated_causality` / prefix tests | yes (fixture or registered non-outcome samples) | audited episode digests, encoder/version policy, pass/fail matrix |
+| `kia_current_block_exact_record_encoder_version` | study_wide | store/causal audits | yes (same) | store snapshot digests, publication boundary checks |
+| `abc_intervention_integrity` | per_arm / study_wide | `intervention_audit` / arm fingerprints | yes (arm construction only) | pre/post fingerprints for all seeds, config digests |
+| `graph_output_disabled_integrity` | per_arm (B) | arm B graph-output proofs | yes | B-specific zero-influence checks bound to arm manifest |
+| `relation_edges_disabled_integrity` | per_arm (C) | arm C relation-energy proofs | yes | C-specific zero energy/grad checks bound to arm manifest |
+| `ordinary_chunkwise_reference_equivalence` | study_wide | integrated reference comparison tests | yes | tolerance, compared commit, max abs diff |
+| `numerical_finiteness` | per_run | metrics finiteness flags / scan | **no** (requires run metrics) | per-run metrics digest + assertion all finite |
+| `registered_budget_and_evaluation_completion` | per_run | WP4 manifests/metrics | **no** | 600 updates, 7 eval steps × 4 domains, checkpoint present |
+| `artifact_and_provenance_integrity` | study_wide | WP4 checksums + binding + bundle | partial before runs; complete after | result digest, binding digest, env/arm digests |
+| `training_evaluation_contamination_absence` | study_wide | schedule + split membership audit | yes for schedule plan; complete with run logs | proof eval domains’ non-memorization episodes ∉ train batches |
+
+**Rule:** a gate that cannot be reconstructed from declared inputs and bytes
+cannot be PASS. Free-text or boolean-only artifacts are rejected.
+
+**Implementation-GO freeze requirement:** before coding validators, each gate
+must publish a minimum machine-readable verifier card:
+
+1. declared input digests/paths;
+2. deterministic verifier `(module, symbol, source_commit)`;
+3. accept/fail predicate;
+4. canonical `result` object key set.
+
+Priority freeze order: dataset_determinism_balance_disjointness;
+training_evaluation_contamination_absence;
+registered_budget_and_evaluation_completion; numerical_finiteness;
+artifact_and_provenance_integrity; then remaining gates.
+
+---
+
+## 8. Episode-to-prediction binding mapping
+
+```text
+For domain D in REGISTERED_EVALUATION_DOMAINS:
+  binding_records = binding.domains[D].records  # 512, ascending episode_id
+  For each evaluation step in REGISTERED_EVALUATION_STEPS:
+    predictions = predictions[D] grouped by step (512 rows)
+    Require:
+      predictions[i].episode_id     == binding_records[i].episode_id
+      predictions[i].episode_sha256 == binding_records[i].episode_sha256
+      predictions[i].target         == binding_records[i].target
+      predictions[i].split          == D
+    Recompute metric aggregates from predictions (existing WP4 rules)
+```
+
+Authoritative target source: derived `EpisodeSpec.target` after reseal of the
+episode JSONL line cited by the binding record — **not** the prediction file
+alone and not a caller-supplied digest string.
+
+---
+
+## 9. Fail-closed and adversarial cases
+
+| Attack / fault | Required rejection |
+|---|---|
+| Substituted episode bytes, same `episode_id` | `episode_line_sha256` / reseal mismatch |
+| Forged target with matching digest claim | reseal metadata target ≠ record target |
+| Wrong split/domain projection | domain/split membership or memorization algorithm mismatch |
+| Missing episode in domain | count ≠ 512 or ID set incomplete |
+| Wrong dataset manifest | binding `dataset_manifest_sha256` mismatch |
+| Detached digest-only binding (no source bytes) | production binding rejected |
+| Reused gate artifact from another study | `study_id` / auth / commit header mismatch |
+| Incorrect source commit in evidence | header vs study experiment_commit mismatch |
+| Mixed authorization | bundle vs run authorization mismatch |
+| Forged PASS (random sha256) | artifact path missing or bytes don’t verify |
+| Missing audit artifact | state must be `missing` (not silent PASS) |
+| Mixed FAIL + MISSING | classification `FAILED_CORRECTNESS` |
+| Hash-consistent but semantically invalid result | gate `result` re-execution fails predicate |
+| Synthetic binding/evidence on production study | `synthetic_fixture` provenance disagree / blocked |
+| Selective rerun evidence replacement post-outcome | new study identity required; old evidence not transferable |
+| Cyclic digest (payload contains own digest) | schema reject |
+
+---
+
+## 10. Normative version strategy
+
+### Recommendation: prospective `0.1.4-draft` provenance/evidence erratum
+
+This is **not** a typographical erratum. It is a prospective contract version that
+adds production evidence/binding schemas while leaving Section 8 inferential
+rules and Section 9 scientific predicates unchanged.
+
+**Rationale**
+
+- `study_id` / run IDs already incorporate `contract_version` (`build_study_id`).
+- Unlocking production PASS/bindings is an identity-relevant provenance change,
+  not a statistical-methodology change.
+- A same-version silent schema addendum would allow ambiguous interpretation of
+  whether `0.1.3-draft` studies may claim production PASS.
+
+**`0.1.4-draft` must explicitly state**
+
+1. Section 8 statistical rules remain bit-identical to `0.1.3-draft`.
+2. Section 9 scientific predicates remain unchanged; only evidence *representation*
+   and verification are specified.
+3. No G0 equation, arm, budget, seed list or contrast changes.
+4. Studies minted under `0.1.3-draft` remain valid historical software artifacts
+   but cannot be production-accepted under `0.1.4-draft` without reminting
+   identities (no scientific outcomes currently exist to migrate).
+5. Completed studies must list the binding artifact and Section 9 evidence bundle
+   as checksum-manifest children when claiming production completeness.
+
+### Alternative considered and not preferred
+
+A separately versioned addendum that leaves `CONTRACT_VERSION == 0.1.3-draft`
+would still need an evidence-schema version inside study identity to avoid
+ambiguous PASS. That duplicates version channels. Prefer a single prospective
+contract version.
+
+### Effects on WP1–WP5 (implementation later)
+
+| Area | Effect |
+|---|---|
+| WP1 manifests | unchanged core episode/split digests; add binding projection consumer |
+| WP2 audits | emit versioned gate artifacts |
+| WP3 arms | emit intervention gate artifacts |
+| WP4 runner | require binding + evidence bundle paths in completed studies |
+| WP5 analysis | replace production blocks with reconstructive loaders; keep synthetic path |
+| Historical reports | remain immutable; cite `0.1.3-draft` as then-active |
+
+**This design PR does not edit the active contract file.**
+
+---
+
+## 11. Migration and implementation plan (future authorization only)
+
+1. Normative review/merge of `0.1.4-draft` text (separate GO).
+2. Implement binding builder that reads episode JSONL bytes only.
+3. Implement Section 9 gate artifact writers for pre-training gates.
+4. Implement post-training gate writers for finiteness/budget/provenance.
+5. Extend WP5 loader: production PASS/bindings allowed **only** via reconstructive
+   verification of these schemas.
+6. Add synthetic positive/negative tests from §12.
+7. Do **not** enable scientific execution in the same authorization.
+
+---
+
+## 12. Required future synthetic design fixtures (not implemented here)
+
+Hand-authored compact fixtures must cover:
+
+1. Valid exact-byte episode provenance → binding PASS.
+2. Substituted episode bytes → reject.
+3. Forged target → reject.
+4. Wrong split/domain → reject.
+5. Missing episode → reject.
+6. Wrong dataset manifest → reject.
+7. Reused audit evidence (foreign `study_id`) → reject.
+8. Incorrect source commit → reject.
+9. Mixed authorization → reject.
+10. Forged PASS digest without artifact bytes → reject.
+11. Missing audit artifact → MISSING (not PASS).
+12. Mixed FAIL+MISSING → `FAILED_CORRECTNESS`.
+13. Hash-consistent semantically invalid gate result → FAIL.
+14. Synthetic-to-production provenance substitution → reject.
+
+Each fixture should be ≤ a few episodes where possible, except where 512-domain
+cardinality is essential (may use reduced synthetic schema flagged
+`synthetic_fixture=true` and never production-accepted).
+
+---
+
+## 13. Scientific limitations and outstanding design decisions
+
+### 13.1 Limitations
+
+- Schemas enable trustworthy *eligibility* for Section 8 classification; they do
+  not create mechanism evidence.
+- Several gates still require future authorized training runs to emit complete
+  per-run artifacts; pre-training gates alone never imply positive MREH benefit.
+- Memorization fit gates remain interpretability, not Section 9 correctness.
+
+### 13.2 Outstanding decisions (do not silently invent)
+
+1. **Exact on-disk layout** of registered episode shards for the full dataset
+   (single JSONL per split vs sharded). Proposal defaults to one JSONL per split;
+   confirm before `0.1.4-draft` freeze.
+2. **Whether `repository_test_suite` PASS requires embedding full junit XML or
+   only a canonical summary digest** — recommend canonical summary + command
+   transcript digest to avoid oversized evidence.
+3. **Minimum episode sample count** for causal/prefix audits used as production
+   PASS (one-per-template vs denser). Must be frozen before implementation.
+4. **Environment embedding breadth** — bundle env match is mandatory (§3.2.1);
+   gate-payload `environment_sha256` is mandatory for `per_run` /
+   `per_arm_seed`. Confirm whether study-wide gates must also embed it or may
+   inherit solely via bundle equality.
+5. **Per-gate verifier cards** (inputs, symbol, predicate, `result` keys) for all
+   twelve gates — required before implementation GO.
+6. **Mandatory checksum-manifest membership** of binding + Section 9 bundle paths
+   in completed production studies.
+7. **Explicit prohibition** of embedding `evidence_bundle_sha256` inside gate
+   artifacts (parent digest ban) — proposed as normative; confirm freeze text.
+8. **Memorization split-string convention** (`split=train` in binding source
+   records vs `split=memorization` in predictions) — freeze as identity-on-
+   `(episode_id, episode_sha256, target)` only.
+9. **Atomic WP5 cutover tests** proving production cannot accept old digest-slot
+   equalities once `0.1.4-draft` loaders land.
+
+---
+
+## 14. Security and provenance assessment
+
+| Property | Assessment |
+|---|---|
+| Episode substitution resistance | Strong if loaders require reseal from file bytes |
+| Detached-digest forgery | Blocked by production schema rules |
+| Cross-study evidence reuse | Blocked by study_id/auth/commit headers |
+| Synthetic escalation | Blocked by `synthetic_fixture` separation |
+| Digest cycles | Blocked by envelope-outside-payload pattern |
+| Post-outcome evidence swap | Blocked by immutable study identity + stop policy |
+
+Residual risk: a malicious actor with write access to the evidence store and the
+ability to regenerate consistent bytes for a *different* unauthorized dataset
+could still create a parallel study identity. That is outside cryptographic
+binding and is an access-control / authorization concern already covered by
+`ExecutionAuthorization` gates — not solvable by schema alone.
+
+---
+
+## 15. Scientific consistency assessment
+
+Preserved without change by this proposal:
+
+- All G0 mathematical equations and operator contracts.
+- WP3 A/B/C definitions and fairness accounting.
+- Frozen 600-step budget and evaluation schedule.
+- Dataset distribution / split / shortcut rules.
+- Ten paired seeds and four primary contrasts.
+- Section 8 bootstrap, sign-flip, Holm, and classification thresholds.
+- Existing stop conditions (§10).
+
+No new statistical acceptance threshold is introduced.
+
+---
+
+## 16. Review checklist for AI-assisted methodology review
+
+Reviewers should answer:
+
+1. Does the binding schema force reconstruction from episode source bytes?
+2. Is the hash graph acyclic and aligned with §6.4?
+3. Can any path forge production PASS with only digest strings?
+4. Is FAIL-before-MISSING preserved?
+5. Does `0.1.4-draft` recommendation correctly avoid silent `0.1.3` reinterpretation?
+6. Are gate mappings complete for all 12 `CORRECTNESS_GATES`?
+7. Which outstanding decisions in §13.2 must be frozen before implementation GO?
+
+### 16.1 Recorded Cursor Task review (ACCEPT WITH FIXES)
+
+Reviewer identity: Cursor Task agent (fresh context), methodology review only.  
+Not human peer review. Not Codex. Not an implementation approval.
+
+| Severity | Finding | Resolution in this revision |
+|---|---|---|
+| HIGH | `target` documented as `0..47` entity index | Corrected to answer token ID `18..65` |
+| HIGH | WP5 gate digest == binding/result equality conflicted with composite gate artifacts | Added explicit supersession: gate digest = gate artifact bytes; binding/result are child inputs |
+| MEDIUM | Gate verifier/`result` schemas not frozen | Added implementation-GO freeze requirement and priority order |
+| MEDIUM | Freeze checklist incomplete | Expanded §13.2 |
+| LOW | “mechanical erratum” wording | Renamed to provenance/evidence erratum |
+| LOW | `two_hop` vs `composition` naming | Documented equivalence |
+| LOW | Hash-graph clarity for `file_sha256` | Clarified binding-layer-only provenance |
+
+Residual before normative freeze: outstanding decisions §13.2 items 1–9.
+
+### 16.2 Second Cursor Task methodology review (ACCEPT WITH FIXES)
+
+Reviewer identity: Cursor Task agent (`14bebac6-cb7d-4db8-830e-5688f948a662`),
+fresh context, read-only. Not human peer review. Not an implementation approval.
+
+| Severity | Finding | Resolution in this revision |
+|---|---|---|
+| HIGH | Gate `artifact_sha256` preimage / trailing-LF ambiguity | Frozen envelope: `SHA256(J(payload))`; on-disk `J(envelope)\|\|LF` |
+| HIGH | Memorization flat hash list ≠ WP1 dual-family lists | Aligned to `direct_episode_hashes` + `composition_episode_hashes` |
+| HIGH | Bundle verification omitted environment equality | Mandatory `bundle.environment_sha256 == result_manifest.environment_sha256` |
+| HIGH | WP5 digest-slot dual-path cutover underspecified | Atomic cutover + production forbids old equality + required negative tests |
+| MEDIUM | Scoped multi-arm/run aggregation unspecified | FAIL > MISSING > PASS over `scoped_children` |
+| MEDIUM | Binding on-disk LF underspecified vs §7.7 | Stated `J(envelope)\|\|LF` with LF outside hash |
+| MEDIUM | Missing `records[i]` ↔ `ordered_episode_sha256[line]` equality | Added to §3.1.4 verification |
+| MEDIUM | Production `target∈[18,65]` vs WP5 vocab range | Documented intentional `0.1.4` tightening |
+| LOW | Metadata has no literal `target` field | Clarified derived `EpisodeSpec.target` |
+| LOW | Prior AI review is not peer review / GO | Reaffirmed |
+
+Residual freeze blockers before normative-contract / validator GO: §13.2 items
+1–9 and completed twelve-gate verifier cards.
+
+This is AI-assisted technical/scientific-methodology design review input, not
+human peer review and not an implementation approval.
+
+---
+
+## 17. Recommendation for future GO / NO-GO
+
+| Item | Recommendation |
+|---|---|
+| Accept this design for review | GO (this PR) |
+| Merge design PR after review corrections | Separate documentation merge GO |
+| Implement `0.1.4-draft` normative text | Separate normative-contract GO |
+| Implement production validators | Separate implementation GO after `0.1.4-draft` freeze |
+| Scientific preflight / data / train / eval / analysis | NO-GO until evidence stack is implemented **and** separately authorized |
+
+**Stop condition for this task:** reviewable design proposal only.
