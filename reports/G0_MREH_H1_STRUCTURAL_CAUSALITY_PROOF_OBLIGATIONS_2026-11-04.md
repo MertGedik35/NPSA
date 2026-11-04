@@ -2,7 +2,8 @@
 
 **Status:** DOCUMENTATION-ONLY PROOF INVESTIGATION — **NOT A FREEZE / NOT ACTIVATION**  
 **Document ID:** `npsa-g0-mreh-h1-proof-obligations-2026-11-04`  
-**Verified `main` tip (PR #18 squash):** `a753953361048adc4d2b4e8dd686776266d956f5`  
+**PR #18 squash:** `a753953361048adc4d2b4e8dd686776266d956f5`  
+**Verified `main` tip (post-merge report):** `4b739478788edec656fb95f89791aed6f8b01ec6`  
 **Prior baseline:** `09fa0972886f26137b411826472c551c58cc6997`  
 **Active contract:** `0.1.3-draft`  
 **Authorization:** CONDITIONAL GO — Phase 2 H1 proof after PR #18 merge.  
