@@ -12,6 +12,7 @@ from npsa.experiments.mreh_isolation.card4_observer_bound_evidence import (
     Card4IntegratedEvidenceObserver,
     aggregate_card4_states,
     assert_observer_matches_session_trace,
+    expected_block_indices_from_session_trace,
     refuse_correctness_evidence_production_pass_injection,
 )
 from npsa.experiments.mreh_isolation.card4_provisional_evidence import (
@@ -29,6 +30,10 @@ from integrated_helpers import make_integrated_model
 
 
 ENCODER_VERSION = "encoder-v1"
+
+
+def _expected_from_output(output) -> tuple[int, ...]:
+    return expected_block_indices_from_session_trace(len(output.session_traces[0].blocks))
 
 
 def _run_observed(*, synthetic_fixture: bool = True, arm: str | None = "A"):
@@ -55,7 +60,10 @@ def _run_observed(*, synthetic_fixture: bool = True, arm: str | None = "A"):
 
 def test_observer_captures_prepare_before_publish_and_publish_after() -> None:
     _, store, observer, output = _run_observed()
-    evidence = observer.materialize_provisional_evidence()
+    expected = _expected_from_output(output)
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=expected
+    )
     assert evidence.state is Card4EvidenceState.PASS
     assert evidence.synthetic_fixture is True
     assert len(evidence.blocks) == 4
@@ -131,19 +139,19 @@ def test_disabled_observer_output_state_equivalence() -> None:
     snap_b = store_b.snapshot(expected_encoder_version=ENCODER_VERSION)
     assert snap_a.root.store_version == snap_b.root.store_version
     assert list(snap_a.root.chunk_ids.tolist()) == list(snap_b.root.chunk_ids.tolist())
-    evidence = observer.materialize_provisional_evidence()
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(out_b)
+    )
     assert evidence.state is Card4EvidenceState.PASS
 
 
 def test_current_future_visibility_and_wrong_identity_bindings() -> None:
     model = make_integrated_model(seed=9101, block_size=2, width=3, k=2)
-    tokens = torch.arange(4, dtype=torch.int64).unsqueeze(0) % 17
     store = model.create_store(session_id="session-a", encoder_version=ENCODER_VERSION)
     observer = Card4IntegratedEvidenceObserver(
         routing_block_size=model.config.routing_block_size,
         synthetic_fixture=True,
     )
-    # Inject a malicious prepare observation claiming the wrong session.
     snap = store.snapshot(expected_encoder_version=ENCODER_VERSION)
     observer.observe_prepare(
         session_id="session-b",
@@ -153,7 +161,7 @@ def test_current_future_visibility_and_wrong_identity_bindings() -> None:
         snapshot=snap,
         shortlist_ids=(),
     )
-    evidence = observer.materialize_provisional_evidence()
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=(0,))
     assert evidence.state is Card4EvidenceState.FAIL
     assert any("prepare observation failed" in reason for reason in evidence.failure_reasons)
 
@@ -169,10 +177,9 @@ def test_current_future_visibility_and_wrong_identity_bindings() -> None:
         snapshot=snap,
         shortlist_ids=(),
     )
-    evidence2 = observer2.materialize_provisional_evidence()
+    evidence2 = observer2.materialize_provisional_evidence(expected_block_indices=(0,))
     assert evidence2.state is Card4EvidenceState.FAIL
 
-    # Future chunk visibility in routing ids.
     observer3 = Card4IntegratedEvidenceObserver(
         routing_block_size=model.config.routing_block_size,
         synthetic_fixture=True,
@@ -185,8 +192,152 @@ def test_current_future_visibility_and_wrong_identity_bindings() -> None:
         snapshot=snap,
         shortlist_ids=(0,),
     )
-    evidence3 = observer3.materialize_provisional_evidence()
+    evidence3 = observer3.materialize_provisional_evidence(expected_block_indices=(0,))
     assert evidence3.state is Card4EvidenceState.FAIL
+
+
+def test_encode_without_prepare_is_fail_not_missing() -> None:
+    observer = Card4IntegratedEvidenceObserver(routing_block_size=2, synthetic_fixture=True)
+    pre_fusion = torch.zeros((2, 6), dtype=torch.float64)
+    fused = torch.ones((2, 6), dtype=torch.float64)
+    observer.observe_encode(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=0,
+        selected_chunk_ids=(),
+        encode_input=pre_fusion,
+        pre_fusion_hidden=pre_fusion,
+        fused_hidden=fused,
+    )
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=())
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert evidence.session_id == "session-a"
+    assert evidence.encoder_version == ENCODER_VERSION
+    assert any("encode observed without prepare" in reason for reason in evidence.failure_reasons)
+
+
+def test_publish_without_prepare_is_fail_not_missing() -> None:
+    model = make_integrated_model(seed=9101, block_size=2, width=3, k=2)
+    store = model.create_store(session_id="session-a", encoder_version=ENCODER_VERSION)
+    snap = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    observer = Card4IntegratedEvidenceObserver(
+        routing_block_size=model.config.routing_block_size,
+        synthetic_fixture=True,
+    )
+    observer.observe_publish(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=0,
+        published=snap,
+    )
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=())
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert evidence.session_id == "session-a"
+    assert any("publish observed without prepare" in reason for reason in evidence.failure_reasons)
+
+
+def test_publish_without_encode_and_duplicate_events_fail() -> None:
+    model = make_integrated_model(seed=9101, block_size=2, width=3, k=2)
+    store = model.create_store(session_id="session-a", encoder_version=ENCODER_VERSION)
+    snap = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    observer = Card4IntegratedEvidenceObserver(
+        routing_block_size=model.config.routing_block_size,
+        synthetic_fixture=True,
+    )
+    observer.observe_prepare(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=0,
+        snapshot=snap,
+        shortlist_ids=(),
+    )
+    observer.observe_publish(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=0,
+        published=snap,
+    )
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=(0,))
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert any("publish observed without encode" in reason for reason in evidence.failure_reasons)
+
+    # Duplicate prepare must FAIL and must not erase the earlier prepare seal.
+    observer.observe_prepare(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=0,
+        snapshot=snap,
+        shortlist_ids=(),
+    )
+    evidence2 = observer.materialize_provisional_evidence(expected_block_indices=(0,))
+    assert evidence2.state is Card4EvidenceState.FAIL
+    assert any("duplicate prepare" in reason for reason in evidence2.failure_reasons)
+
+
+def test_chunk_id_must_equal_block_index() -> None:
+    model = make_integrated_model(seed=9101, block_size=2, width=3, k=2)
+    store = model.create_store(session_id="session-a", encoder_version=ENCODER_VERSION)
+    snap = store.snapshot(expected_encoder_version=ENCODER_VERSION)
+    observer = Card4IntegratedEvidenceObserver(
+        routing_block_size=model.config.routing_block_size,
+        synthetic_fixture=True,
+    )
+    observer.observe_prepare(
+        session_id="session-a",
+        encoder_version=ENCODER_VERSION,
+        block_index=0,
+        chunk_id=1,
+        snapshot=snap,
+        shortlist_ids=(),
+    )
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=(0,))
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert any("chunk_id must equal block_index" in reason for reason in evidence.failure_reasons)
+
+
+def test_partial_observed_blocks_cannot_pass_without_expected_boundary() -> None:
+    _, _, observer, output = _run_observed()
+    # Declaring only a subset of the completed diagnostic session must FAIL.
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=(0, 1))
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert any(
+        "expected_block_indices include blocks without a complete observed chain"
+        in reason
+        or "observed complete blocks are not a subset" in reason
+        for reason in evidence.failure_reasons
+    )
+    # Full explicit boundary from the executed session may PASS synthetically.
+    full = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
+    assert full.state is Card4EvidenceState.PASS
+
+
+def test_unused_observer_is_missing_while_failures_are_fail() -> None:
+    unused = Card4IntegratedEvidenceObserver(routing_block_size=2, synthetic_fixture=True)
+    missing = unused.materialize_provisional_evidence(expected_block_indices=())
+    assert missing.state is Card4EvidenceState.MISSING
+    assert not missing.failure_reasons
+
+    failed = Card4IntegratedEvidenceObserver(routing_block_size=2, synthetic_fixture=True)
+    failed.observe_encode(
+        session_id="session-x",
+        encoder_version="encoder-x",
+        block_index=0,
+        chunk_id=0,
+        selected_chunk_ids=(),
+        encode_input=torch.zeros(1, 2),
+        pre_fusion_hidden=torch.zeros(1, 2),
+        fused_hidden=torch.ones(1, 2),
+    )
+    evidence = failed.materialize_provisional_evidence(expected_block_indices=())
+    assert evidence.state is Card4EvidenceState.FAIL
+    assert evidence.failure_reasons
 
 
 def test_encode_input_must_match_observed_pre_fusion_identity() -> None:
@@ -218,21 +369,22 @@ def test_encode_input_must_match_observed_pre_fusion_identity() -> None:
         pre_fusion_hidden=pre_fusion,
         fused_hidden=fused,
     )
-    evidence = observer.materialize_provisional_evidence()
+    evidence = observer.materialize_provisional_evidence(expected_block_indices=(0,))
     assert evidence.state is Card4EvidenceState.FAIL
     assert any("does not match pre_fusion_hidden" in reason for reason in evidence.failure_reasons)
 
 
 def test_tampering_after_observation_and_declared_mismatch() -> None:
     _, _, observer, output = _run_observed()
-    evidence = observer.materialize_provisional_evidence()
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
     before = evidence.canonical_bytes()
     exported = evidence.primitive()
     exported["blocks"][0]["prepare_snapshot_payload"]["session_id"] = "mutated"
     exported["blocks"][0]["published_store_version"] = 99
     assert evidence.canonical_bytes() == before
 
-    # Declared-versus-observed mismatch against session trace.
     with pytest.raises(ContractValidationError, match="publish store version"):
         assert_observer_matches_session_trace(
             observer=observer,
@@ -247,8 +399,10 @@ def test_tampering_after_observation_and_declared_mismatch() -> None:
 
 
 def test_missing_arm_identity_stays_null_not_invented() -> None:
-    _, _, observer, _ = _run_observed(arm=None)
-    evidence = observer.materialize_provisional_evidence()
+    _, _, observer, output = _run_observed(arm=None)
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
     assert evidence.state is Card4EvidenceState.PASS
     assert evidence.arm is None
     assert evidence.model_state_sha256 is None
@@ -263,8 +417,10 @@ def test_fail_before_missing_and_synthetic_only_pass() -> None:
         (Card4EvidenceState.MISSING, Card4EvidenceState.FAIL)
     ) is Card4EvidenceState.FAIL
 
-    _, _, observer, _ = _run_observed(synthetic_fixture=False)
-    evidence = observer.materialize_provisional_evidence()
+    _, _, observer, output = _run_observed(synthetic_fixture=False)
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
     assert evidence.state is Card4EvidenceState.FAIL
     assert any("production Card 4 PASS unavailable" in reason for reason in evidence.failure_reasons)
     with pytest.raises(ContractValidationError, match="production Card 4 PASS"):
@@ -278,8 +434,10 @@ def test_fail_before_missing_and_synthetic_only_pass() -> None:
 
 
 def test_production_pass_firewall_and_wp5_rejection() -> None:
-    _, _, observer, _ = _run_observed(synthetic_fixture=True)
-    evidence = observer.materialize_provisional_evidence()
+    _, _, observer, output = _run_observed(synthetic_fixture=True)
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
     assert evidence.state is Card4EvidenceState.PASS
     fields = {name: getattr(evidence, name) for name in evidence.__dataclass_fields__}
     with pytest.raises(ContractValidationError, match="production Card 4 PASS"):
@@ -298,13 +456,14 @@ def test_production_pass_firewall_and_wp5_rejection() -> None:
 
 
 def test_observer_bound_artifact_digest_reconstruction() -> None:
-    _, _, observer, _ = _run_observed()
-    evidence = observer.materialize_provisional_evidence()
+    _, _, observer, output = _run_observed()
+    evidence = observer.materialize_provisional_evidence(
+        expected_block_indices=_expected_from_output(output)
+    )
     assert evidence.artifact_sha256 == evidence.payload_sha256
     assert evidence.payload_sha256 == sha256_hex(
         canonical_json_bytes(evidence.payload_without_digests())
     )
-    # Nested copy via primitive() cannot rewrite sealed digests.
     payload_copy = evidence.blocks[0].primitive()["prepare_snapshot_payload"]
     payload_copy["session_id"] = "tampered"
     assert evidence.blocks[0].prepare_snapshot_payload_sha256 == sha256_hex(
