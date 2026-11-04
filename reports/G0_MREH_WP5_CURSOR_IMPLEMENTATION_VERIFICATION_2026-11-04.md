@@ -4,10 +4,11 @@ Date: 2026-11-04
 Repository: `MertGedik35/NPSA`  
 Branch: `cursor/g0-mreh-isolation-wp5`  
 Authoritative baseline: `fc605132b297403c39849f5b8401e2d6b51bbee7`  
-Implementation commit: `be2f333dba8935d789d1a4e8c07c243ff5349880`  
+Implementation commit: see latest PR #13 HEAD after encoder-identity regressions  
 Normative contract: `0.1.3-draft`  
 Predecessor Codex branch: `codex/g0-mreh-isolation-wp5` @ `2fcd4c5df97dfc4d491be065f2e0a8d4e9cba105`  
-Predecessor open PR: <https://github.com/MertGedik35/NPSA/pull/12>
+Predecessor open PR: <https://github.com/MertGedik35/NPSA/pull/12> (superseded; close without merge)  
+Current implementation PR: <https://github.com/MertGedik35/NPSA/pull/13>
 
 This report records the Cursor handoff reconciliation of the existing Codex WP5
 support-code implementation. No registered dataset, preflight, model training,
@@ -59,9 +60,11 @@ git diff --check
 git status --short
 ```
 
-Result after the Cursor reconciliation commit: **357 passed, 0 failed, 0 skipped**.
-Historical baseline remains green (328). Codex WP5 added 27 tests; this branch
-adds 2 further fail-closed regressions (355 → 357).
+Latest full-suite result after encoder/commit identity regressions:
+**360 passed, 0 failed, 0 skipped** in 264.74s.
+Historical baseline remains green (328). Codex WP5 added 27 tests; Cursor
+fail-closed reconciliation added 2; encoder/commit identity regressions added 3
+(355 → 357 → 360).
 
 ## Exact statistical references reconfirmed
 
@@ -79,19 +82,18 @@ Descriptive `ddof=1` fixture:
 
 1. Pre-fix Cursor review of Codex HEAD: **ACCEPT WITH FIXES**.
 2. Post-commit Cursor review of `be2f333`: **ACCEPT**.
-3. Resolved actionable items: study-id binding, production PASS/binding
-   blocking, FAIL-before-MISSING priority, encoder/checkpoint/commit identity
-   checks, forged-study-id deserialize rejection, and related synthetic tests.
-4. Remaining low/non-blocking notes: dedicated unit tests for the three new
-   encoder/commit checks are residual coverage only; experiment-card status
-   text still describes WP5 as unimplemented (process drift, not a logic
-   defect). Those were not treated as merge-blocking defects.
+3. Final Cursor Task review after encoder/commit identity regressions:
+   **ACCEPT**.
+4. Cursor Bugbot on the uncommitted regression-test diff: **no bugs**.
+5. GitHub Codex review on PR #13: **failed** due to usage limits; not a
+   completed review and not claimed as passed.
+6. All seven PR #12 Codex P1/P2 findings are resolved on PR #13, including
+   dedicated semantic regressions for step-zero encoder, final encoder, and
+   environment/run experiment-commit mismatch.
 
 This is AI-assisted software review, not independent human scientific peer
 review and not Codex review impersonation. Statistical software correctness is
-not evidence of MREH benefit. Cursor Agent Review deeper IDE mode was not
-separately available as a distinct product surface in this session; review was
-performed via a fresh Cursor Task agent context.
+not evidence of MREH benefit.
 
 ## Explicit remaining normative ambiguities
 
