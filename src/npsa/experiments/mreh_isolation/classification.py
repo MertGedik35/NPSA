@@ -61,16 +61,16 @@ def classify_registered_study(
     if any(item.holm_adjusted_p is None for item in statistics):
         raise ContractValidationError("classification requires Holm-adjusted p-values")
 
-    if correctness_evidence.any_missing:
+    if correctness_evidence.any_fail:
         return ScientificClassification(
-            OverallClassification.BLOCKED_MISSING_CORRECTNESS_EVIDENCE,
+            OverallClassification.FAILED_CORRECTNESS,
             None,
             _empty_contrast_labels(),
             correctness_evidence.synthetic_fixture,
         )
-    if correctness_evidence.any_fail or not correctness_evidence.all_pass:
+    if correctness_evidence.any_missing or not correctness_evidence.all_pass:
         return ScientificClassification(
-            OverallClassification.FAILED_CORRECTNESS,
+            OverallClassification.BLOCKED_MISSING_CORRECTNESS_EVIDENCE,
             None,
             _empty_contrast_labels(),
             correctness_evidence.synthetic_fixture,

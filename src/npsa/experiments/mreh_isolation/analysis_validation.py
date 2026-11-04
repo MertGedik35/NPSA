@@ -27,6 +27,7 @@ from .runner_config import (
     CONTRACT_VERSION,
     REGISTERED_EVALUATION_DOMAINS,
     deserialize_wp4_run_manifest,
+    parse_encoder_version_value,
 )
 from .runner_logging import (
     EvaluationMetricRecord,
@@ -97,6 +98,10 @@ class DatasetEpisodeBinding:
             )
         if not isinstance(self.synthetic_fixture, bool):
             raise ContractValidationError("synthetic_fixture must be boolean")
+        if not self.synthetic_fixture:
+            raise ContractValidationError(
+                "production episode bindings are blocked until their source-byte schema is normative"
+            )
 
     def domain(self, name: str) -> DomainEpisodeBinding:
         for item in self.domains:
@@ -274,8 +279,26 @@ def _validate_run_bundle(
         )
     }:
         raise ContractValidationError("metrics identity differs from run manifest")
+    fingerprint = _arm_fingerprint(
+        arm_manifest.payload, run_manifest.paired_run_seed, run_manifest.arm_id
+    )
+    step_zero_versions = {
+        item.encoder_version
+        for item in metrics
+        if isinstance(item, EvaluationMetricRecord) and item.step == 0
+    }
+    if len(step_zero_versions) != 1:
+        raise ContractValidationError("step-zero metrics do not share one encoder version")
+    _, _, _, initial_state_sha256 = parse_encoder_version_value(
+        next(iter(step_zero_versions))
+    )
+    if initial_state_sha256 != fingerprint["post_state_sha256"]:
+        raise ContractValidationError(
+            "step-zero encoder state differs from registered arm initialization"
+        )
 
     final_counts = []
+    final_encoder_versions = set()
     for domain in REGISTERED_EVALUATION_DOMAINS:
         prediction_path = f"predictions/{domain}.jsonl"
         predictions = deserialize_prediction_records(bundle.artifacts[prediction_path])
@@ -290,6 +313,7 @@ def _validate_run_bundle(
         if len(final) != 1:
             raise ContractValidationError("run lacks one final evaluation per domain")
         final_counts.append((domain, final[0].correct_count))
+        final_encoder_versions.add(final[0].encoder_version)
 
     checkpoint = deserialize_checkpoint_metadata(
         bundle.artifacts["checkpoint/metadata.json"]
@@ -301,6 +325,10 @@ def _validate_run_bundle(
         or checkpoint.arm != run_manifest.arm_id
     ):
         raise ContractValidationError("checkpoint identity differs from run manifest")
+    if final_encoder_versions != {checkpoint.encoder_version}:
+        raise ContractValidationError(
+            "final evaluation encoder version differs from checkpoint"
+        )
     terminal = tuple(item for item in metrics if isinstance(item, TerminalMetricRecord))
     if len(terminal) != 1 or (
         terminal[0].checkpoint_sha256 != checkpoint.checkpoint_metadata_sha256
@@ -328,9 +356,6 @@ def _validate_run_bundle(
             "checkpoint model-state fingerprint does not match tensor children"
         )
 
-    fingerprint = _arm_fingerprint(
-        arm_manifest.payload, run_manifest.paired_run_seed, run_manifest.arm_id
-    )
     if (
         checkpoint.model_configuration_sha256
         != fingerprint["post_configuration_sha256"]
@@ -448,6 +473,11 @@ def validate_completed_study_artifacts(
         raise ContractValidationError(
             "completed study mixes authorization or experiment identities"
         )
+    experiment_commit = next(iter(experiment_commits))
+    if environment_manifest.payload["experiment_commit"] != experiment_commit:
+        raise ContractValidationError(
+            "environment and run manifests use different experiment commits"
+        )
 
     counts = FinalCountTable(
         tuple(rows), synthetic_fixture=bundle.dataset_binding.synthetic_fixture
@@ -457,7 +487,7 @@ def validate_completed_study_artifacts(
         result_manifest_sha256=result_manifest.result_manifest_sha256,
         dataset_manifest_sha256=result_manifest.dataset_manifest_sha256,
         execution_authorization_sha256=next(iter(authorization_ids)),
-        experiment_commit=next(iter(experiment_commits)),
+        experiment_commit=experiment_commit,
         final_counts=counts,
         correctness_evidence=bundle.correctness_evidence,
     )

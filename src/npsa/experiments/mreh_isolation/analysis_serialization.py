@@ -32,7 +32,13 @@ from .artifact_validation import (
     require_git_sha,
     require_sha256,
 )
-from .runner_config import CONTRACT_VERSION, REGISTERED_EVALUATION_DOMAINS
+from .classification import classify_registered_study
+from .paired_statistics import analyze_paired_counts
+from .runner_config import (
+    CONTRACT_VERSION,
+    REGISTERED_EVALUATION_DOMAINS,
+    build_study_id,
+)
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS
 from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
 
@@ -278,9 +284,6 @@ def build_registered_analysis(
 ) -> AnalysisOutputs:
     """Run only the frozen WP5 analysis over already validated inputs."""
 
-    from .classification import classify_registered_study
-    from .paired_statistics import analyze_paired_counts
-
     statistics = analyze_paired_counts(study.final_counts)
     classification = classify_registered_study(
         statistics,
@@ -355,6 +358,17 @@ def _validate_analysis_payload(payload: object) -> None:
         "study_id"
     ].startswith("g0-mreh-iso/study-v1/"):
         raise ContractValidationError("analysis study ID is invalid")
+    expected_study_id = build_study_id(
+        dataset_manifest_sha256=input_value["dataset_manifest_sha256"],
+        execution_authorization_sha256=input_value[
+            "execution_authorization_sha256"
+        ],
+        experiment_commit=input_value["experiment_commit"],
+    )
+    if input_value["study_id"] != expected_study_id:
+        raise ContractValidationError(
+            "analysis study identity does not match dataset/authorization/commit provenance"
+        )
     require_sha256("paired_effects_sha256", item["paired_effects_sha256"])
     if item["seed_order"] != list(REGISTERED_PAIRED_RUN_SEEDS) or item[
         "contrast_order"
@@ -544,8 +558,6 @@ def _validate_analysis_payload(payload: object) -> None:
     correctness = CorrectnessEvidence(
         tuple(evidence_rows), synthetic_fixture=item["synthetic_fixture"]
     )
-    from .classification import classify_registered_study
-    from .paired_statistics import analyze_paired_counts
 
     expected_statistics = analyze_paired_counts(count_table)
     expected_contrasts = [_contrast_payload(value) for value in expected_statistics]

@@ -13,7 +13,11 @@ from fractions import Fraction
 from typing import Mapping
 
 from .artifact_validation import require_git_sha, require_sha256
-from .runner_config import CONTRACT_VERSION, REGISTERED_EVALUATION_DOMAINS
+from .runner_config import (
+    CONTRACT_VERSION,
+    REGISTERED_EVALUATION_DOMAINS,
+    build_study_id,
+)
 from .schema import ContractValidationError, REGISTERED_PAIRED_RUN_SEEDS
 
 
@@ -110,6 +114,12 @@ class CorrectnessEvidence:
             )
         if not isinstance(self.synthetic_fixture, bool):
             raise ContractValidationError("synthetic_fixture must be boolean")
+        if not self.synthetic_fixture and any(
+            item.state is EvidenceState.PASS for item in self.gates
+        ):
+            raise ContractValidationError(
+                "production PASS evidence is blocked until its artifact schema is normative"
+            )
 
     @property
     def all_pass(self) -> bool:
@@ -339,6 +349,15 @@ class ValidatedStudyInput:
         require_git_sha("experiment_commit", self.experiment_commit)
         if self.contract_version != CONTRACT_VERSION:
             raise ContractValidationError("analysis input contract version is stale")
+        expected_study_id = build_study_id(
+            dataset_manifest_sha256=self.dataset_manifest_sha256,
+            execution_authorization_sha256=self.execution_authorization_sha256,
+            experiment_commit=self.experiment_commit,
+        )
+        if self.study_id != expected_study_id:
+            raise ContractValidationError(
+                "study identity does not match dataset/authorization/commit provenance"
+            )
         if self.final_counts.synthetic_fixture != self.correctness_evidence.synthetic_fixture:
             raise ContractValidationError(
                 "count and correctness evidence synthetic provenance disagree"

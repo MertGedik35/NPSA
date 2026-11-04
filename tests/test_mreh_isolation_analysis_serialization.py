@@ -23,6 +23,7 @@ from npsa.experiments.mreh_isolation.classification import (
 from npsa.experiments.mreh_isolation.paired_statistics import analyze_paired_counts
 from npsa.experiments.mreh_isolation.runner_config import (
     REGISTERED_EVALUATION_DOMAINS,
+    build_study_id,
 )
 from npsa.experiments.mreh_isolation.schema import (
     ContractValidationError,
@@ -49,12 +50,19 @@ def _analysis_inputs():
                 values[(seed, arm, domain)] = value
     counts = FinalCountTable.synthetic(values)
     evidence = CorrectnessEvidence.synthetic_all_pass()
+    dataset_manifest_sha256 = "3" * 64
+    execution_authorization_sha256 = "4" * 64
+    experiment_commit = "5" * 40
     study = ValidatedStudyInput(
-        study_id="g0-mreh-iso/study-v1/" + "1" * 64,
+        study_id=build_study_id(
+            dataset_manifest_sha256=dataset_manifest_sha256,
+            execution_authorization_sha256=execution_authorization_sha256,
+            experiment_commit=experiment_commit,
+        ),
         result_manifest_sha256="2" * 64,
-        dataset_manifest_sha256="3" * 64,
-        execution_authorization_sha256="4" * 64,
-        experiment_commit="5" * 40,
+        dataset_manifest_sha256=dataset_manifest_sha256,
+        execution_authorization_sha256=execution_authorization_sha256,
+        experiment_commit=experiment_commit,
         final_counts=counts,
         correctness_evidence=evidence,
     )
@@ -164,4 +172,15 @@ def test_analysis_summary_recomputes_statistics_classification_and_child_digest(
     value["payload"]["paired_effects_sha256"] = "f" * 64
     value["analysis_sha256"] = sha256_hex(canonical_json_bytes(value["payload"]))
     with pytest.raises(ContractValidationError, match="paired-effects digest"):
+        deserialize_analysis_artifact(canonical_json_line(value))
+
+
+def test_analysis_summary_rejects_forged_study_identity() -> None:
+    _, _, _, _, artifact = _analysis_inputs()
+    value = json.loads(serialize_analysis_artifact(artifact))
+    value["payload"]["input"]["study_id"] = "g0-mreh-iso/study-v1/" + "0" * 64
+    value["analysis_sha256"] = sha256_hex(canonical_json_bytes(value["payload"]))
+    with pytest.raises(
+        ContractValidationError, match="study identity does not match"
+    ):
         deserialize_analysis_artifact(canonical_json_line(value))

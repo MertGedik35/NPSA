@@ -142,6 +142,18 @@ def test_missing_or_failed_correctness_never_becomes_ordinary_inconclusive() -> 
     )
     assert failed.overall is OverallClassification.FAILED_CORRECTNESS
 
+    mixed_gates = list(evidence.gates)
+    mixed_gates[0] = GateEvidence(mixed_gates[0].gate, EvidenceState.FAIL, "b" * 64)
+    mixed_gates[1] = GateEvidence(mixed_gates[1].gate, EvidenceState.MISSING, None)
+    mixed = classify_registered_study(
+        statistics,
+        counts=counts,
+        correctness_evidence=CorrectnessEvidence(
+            tuple(mixed_gates), synthetic_fixture=True
+        ),
+    )
+    assert mixed.overall is OverallClassification.FAILED_CORRECTNESS
+
 
 def test_fit_failure_is_scoped_inconclusive_without_budget_extension() -> None:
     seed = REGISTERED_PAIRED_RUN_SEEDS[-1]

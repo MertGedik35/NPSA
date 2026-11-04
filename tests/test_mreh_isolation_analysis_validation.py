@@ -50,7 +50,7 @@ H64 = "a" * 64
 
 
 def _dataset_binding(
-    *, digest: str = H64, synthetic_fixture: bool = False
+    *, digest: str = H64, synthetic_fixture: bool = True
 ) -> DatasetEpisodeBinding:
     domains = tuple(
         DomainEpisodeBinding(
@@ -158,7 +158,7 @@ def test_loader_rejects_failed_study_instead_of_returning_inconclusive() -> None
         schedules={},
         runs={},
         dataset_binding=_dataset_binding(),
-        correctness_evidence=CorrectnessEvidence.missing(),
+        correctness_evidence=CorrectnessEvidence.missing(synthetic_fixture=True),
     )
     with pytest.raises(ContractValidationError, match="completed top-level"):
         validate_completed_study_artifacts(bundle)
@@ -173,13 +173,18 @@ def test_loader_rejects_wrong_dataset_binding_before_trusting_run_summaries() ->
         schedules={},
         runs={},
         dataset_binding=_dataset_binding(digest="d" * 64),
-        correctness_evidence=CorrectnessEvidence.missing(),
+        correctness_evidence=CorrectnessEvidence.missing(synthetic_fixture=True),
     )
     with pytest.raises(ContractValidationError, match="wrong manifest"):
         validate_completed_study_artifacts(bundle)
 
 
 def test_synthetic_evidence_cannot_be_mixed_with_production_binding() -> None:
+    with pytest.raises(
+        ContractValidationError, match="production episode bindings are blocked"
+    ):
+        _dataset_binding(synthetic_fixture=False)
+
     with pytest.raises(ContractValidationError, match="synthetic provenance"):
         CompletedStudyArtifactBundle(
             result_manifest_bytes=_failure_manifest_bytes(),
@@ -188,8 +193,21 @@ def test_synthetic_evidence_cannot_be_mixed_with_production_binding() -> None:
             failures_bytes=b"synthetic failure\n",
             schedules={},
             runs={},
-            dataset_binding=_dataset_binding(synthetic_fixture=False),
-            correctness_evidence=CorrectnessEvidence.synthetic_all_pass(),
+            dataset_binding=_dataset_binding(synthetic_fixture=True),
+            correctness_evidence=CorrectnessEvidence.missing(synthetic_fixture=False),
+        )
+
+
+def test_production_pass_evidence_is_blocked_without_normative_schema() -> None:
+    with pytest.raises(
+        ContractValidationError, match="production PASS evidence is blocked"
+    ):
+        CorrectnessEvidence(
+            tuple(
+                GateEvidence(gate, EvidenceState.PASS, "a" * 64)
+                for gate in CORRECTNESS_GATES
+            ),
+            synthetic_fixture=False,
         )
 
 
