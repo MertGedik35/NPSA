@@ -2,9 +2,9 @@
 
 > **DRAFT — Pending independent scientific review. No experiment execution authorized.**
 
-Card version: `0.1.2-draft`<br>
-Card date: 2026-11-03<br>
-Design baseline: `b6dcb89fef93299107fd390dd3de5829bca43a91` (`main`)<br>
+Card version: `0.1.3-draft`<br>
+Card date: 2026-11-04<br>
+Design baseline: `ff84fad16678786ba4348aa0dff40c2a33e1babe` (`main`)<br>
 Normative design contract: `docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md`
 
 Version `0.1.1-draft` incorporates only the contract Section 6.4
@@ -22,21 +22,30 @@ format clarification; they require explicit independent review. No outcome
 was inspected and no hypothesis, dataset distribution, arm, equation, update
 budget, optimizer, endpoint or statistical rule changed.
 
+Version `0.1.3-draft` incorporates the prospective statistical-reproducibility
+erratum. It freezes the seed-level descriptive standard deviation as float64
+sample standard deviation (`ddof=1`) and freezes the exact sequential NumPy
+bootstrap-index call and four byte-level matrix fixtures before any outcome
+exists. It changes no hypothesis, contrast, inferential unit, confidence level,
+sign-flip test, Holm procedure, practical threshold, classification rule,
+dataset, model arm, budget or architecture.
+
 ## 1. Registration state
 
 This card freezes a proposed experiment configuration for review. It records
-**planned** scientific values only. WP1-WP3 support infrastructure has been
-merged and verified, but the WP4 runner has not been implemented. No
+**planned** scientific values only. WP1-WP4 support infrastructure has been
+merged and verified, but WP5 statistical support has not been implemented. No
 outcome-bearing dataset has been generated and no model has been trained or
 scientifically evaluated under this card.
 
 | Field | Planned | Actual |
 |---|---|---|
-| Independent scientific review of v0.1.2 | Required before WP4 implementation | Pending |
-| WP1-WP3 support implementation | Separately authorized milestones | Merged and verified |
-| WP4 implementation authorization | Separate explicit GO required | Not authorized |
+| Independent scientific review of v0.1.3 | Required before erratum merge and WP5 implementation | Pending |
+| WP1-WP4 support implementation | Separately authorized milestones | Merged and verified |
+| WP5 statistical clarification | Separate reviewed erratum | Under review |
+| WP5 implementation authorization | Separate explicit GO required | Not authorized |
 | Execution authorization | Separate explicit GO required | Not authorized |
-| WP4 runner branch/commit | To be recorded after separate authorization | None |
+| WP4 runner merge | Reviewed support milestone | `a911eea979594c73cb8fb5a544630c7d11707c25` |
 | Dataset manifests/hashes | To be created only after authorization | None |
 | Runs completed | 30 confirmatory runs after gates: 3 arms × 10 paired seeds | 0 |
 | G1/performance work | Prohibited | Not started |
@@ -325,9 +334,9 @@ records their scientific and operational consequences:
    digest for all 30 runs. Any environment difference requires a new preflight,
    review and execution authorization.
 
-WP4 support code may be reviewed and merged after synthetic correctness and
-fault-injection tests without running the preflight. Preflight execution is a
-later separately authorized gate. A passing preflight is mandatory before
+WP4 support code has been reviewed and merged after synthetic correctness and
+fault-injection tests without running the preflight. Preflight execution remains
+a later separately authorized gate. A passing preflight is mandatory before
 outcome-bearing manifest generation or experiment execution and is not claimed
 by this amendment.
 
@@ -407,10 +416,44 @@ The paired run seed is the unit of inference. Accuracy is stored first as intege
 
 The complete algorithm is binding:
 
-1. Use NumPy `Generator(PCG64(314159))` once to draw a `(10000, 10)` seed-index matrix with replacement for each contrast in this fixed order: A–B/unseen, A–C/unseen, A–B/held-out, A–C/held-out.
-2. Compute bootstrap means in proportional accuracy units and take percentiles 2.5 and 97.5 with `method="linear"`; do not use basic, studentized or BCa intervals.
-3. For the sign-flip test, enumerate all `2^10` signs on integer paired correct-count differences. The statistic is the absolute signed sum. Count ties in the tail (`>=` observed absolute sum), retain both signs for zero differences, and divide by `2^10`.
-4. Holm-adjust the four two-sided p-values in the fixed contrast order for tie breaking. Use the monotone running maximum of `(4-rank+1) * p`, cap at one, and require strict adjusted `p < 0.05`.
+1. Compute the reported descriptive standard deviation from exactly the ten
+   proportional paired-seed differences using
+   `np.std(np.asarray(differences, dtype=np.float64), ddof=1,
+   dtype=np.float64)`. One observation is one paired seed; episode-level
+   standard deviation is prohibited. `ddof=1` treats the ten registered seed
+   bundles as the paired sample for the scoped stochastic training procedure,
+   rather than as a closed population. This descriptive value does not replace
+   or alter bootstrap or sign-flip inference. The synthetic fixture
+   `[-5,-3,-1,0,1,2,4,6,8,10] / 512` yields
+   `0x1.3360b2acd9f15p-7`; the `ddof=0` comparison is
+   `0x1.239aa74b276b2p-7`.
+2. Create exactly one
+   `rng = np.random.Generator(np.random.PCG64(314159))`. For each contrast in
+   this fixed order—A–B/unseen, A–C/unseen, A–B/held-out,
+   A–C/held-out—call exactly
+   `rng.integers(0, 10, size=(10000, 10), dtype=np.int64,
+   endpoint=False)`. Reuse the same generator sequentially without reseeding.
+   NumPy `choice`, global RNG functions, uniform floats converted to indices,
+   separate generators and alternate integer-sampling calls are prohibited.
+3. Compute bootstrap means in proportional accuracy units and take percentiles 2.5 and 97.5 with `method="linear"`; do not use basic, studentized or BCa intervals.
+4. For the sign-flip test, enumerate all `2^10` signs on integer paired correct-count differences. The statistic is the absolute signed sum. Count ties in the tail (`>=` observed absolute sum), retain both signs for zero differences, and divide by `2^10`.
+5. Holm-adjust the four two-sided p-values in the fixed contrast order for tie breaking. Use the monotone running maximum of `(4-rank+1) * p`, cap at one, and require strict adjusted `p < 0.05`.
+
+Each bootstrap matrix is `(10000, 10)` with dtype `int64`. Its digest preimage
+is exactly
+`np.asarray(indices, dtype="<i8", order="C").tobytes(order="C")`: 100,000
+C-order little-endian signed 64-bit integers (800,000 bytes), with no header,
+shape metadata or trailing newline.
+
+| Contrast | First row | Matrix SHA-256 |
+|---|---|---|
+| A–B / unseen binding | `8,9,9,3,2,6,6,8,4,1` | `dae4b3852d2ee6a7c39fe9f1b59596f9f3be84af1c6b42cbcef2fb3d175539d5` |
+| A–C / unseen binding | `4,4,9,7,4,9,0,8,1,0` | `5f763bb5acfe8655d8e1281f1ba53ef9d1c5d758f4af06f254328aa0bda2aabf` |
+| A–B / held-out composition | `5,1,6,8,8,1,7,0,0,0` | `376197661cbca4a4ecc29a58f5727f64a7893ece05b060926bafac4c2bf306a2` |
+| A–C / held-out composition | `0,1,0,7,9,1,7,2,5,7` | `86905cb76fe3dee74c42ee62a1da2fd677bef48d91e37c5fd90632c44e9e5b7a` |
+
+These fixtures were independently reproduced with NumPy 2.3.5 and the project
+runtime NumPy 2.5.4 before becoming normative.
 
 ### 11.1 Correct execution
 
@@ -522,14 +565,17 @@ results, not only aggregate plots.
 4. **CPU feasibility:** not yet empirically established; the frozen non-outcome preflight is mandatory before execution. It is an operational execution gate, not an open statistical choice.
 5. **Precision:** ten paired seeds may still produce broad intervals. The registered response is an inconclusive classification, not post-hoc seed expansion.
 6. **Topology:** held-out composition uses the same fixed graph. Truly unseen graph topology remains outside scope and would require a new architecture contract.
-7. **Batch sampling:** shuffled without-replacement epochs are prospectively
-   accepted subject to v0.1.2 independent review. This can affect optimization
+7. **Batch sampling:** shuffled without-replacement epochs were prospectively
+   accepted following v0.1.2 independent review. This can affect optimization
    and outcomes; it was chosen before data generation to bound exposure-count
    imbalance and is not described as scientifically neutral.
 8. **Runner determinism:** the exact encoder clock, no-resume semantics,
    evaluation order/reduction, artifact schemas and one-thread CPU profile are
    frozen by contract Sections 7.4-7.8. Low-bit numerical and operational
    consequences are acknowledged; no post-outcome alternative is allowed.
+9. **Statistical reproducibility:** the `ddof=1` convention and exact bootstrap
+   index call/fixtures are frozen prospectively in v0.1.3 and remain subject to
+   independent methodology acceptance before WP5 implementation.
 
 ## 15. Planned commands — not authorized for execution
 
@@ -541,7 +587,7 @@ Names are placeholders for future reviewed entry points; they do not exist at th
 
 # future manifest generation, only after separate authorization
 .\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.generate `
-  --contract-version 0.1.2-draft --dataset-seed 20261102
+  --contract-version 0.1.3-draft --dataset-seed 20261102
 
 # future paired runs, only after separate authorization
 .\.venv\Scripts\python.exe -m npsa.experiments.mreh_isolation.run `
@@ -556,14 +602,12 @@ These commands document the intended interface only. Their presence is not autho
 
 ## 16. Current decision
 
-**Subject to independent acceptance of the scientifically consequential
-batch-sampling decision, recommended GO for a future, separately authorized
-implementation of only the WP4 runner and fail-closed logging contract. This
-card does not authorize WP4 implementation or preflight execution. WP4 support
-code may later be reviewed and merged before preflight; outcome-bearing
-manifest generation, training and evaluation remain NO-GO until independent
-implementation review, a separately authorized passing CPU preflight, passing
-shortcut/split/hash audits and a separate execution GO.** WP5-WP6, G1,
+**Subject to independent acceptance of version `0.1.3-draft`, recommended GO
+for merging only the statistical-reproducibility erratum and mechanical WP4
+identity compatibility. WP5 implementation and preflight execution require
+separate authorization. Outcome-bearing manifest generation, training and
+evaluation remain NO-GO until a separately authorized passing CPU preflight,
+passing shortcut/split/hash audits and a separate execution GO.** WP6, G1,
 performance optimization and architecture changes remain unauthorized.
 
 ## 17. Actual results — intentionally empty
