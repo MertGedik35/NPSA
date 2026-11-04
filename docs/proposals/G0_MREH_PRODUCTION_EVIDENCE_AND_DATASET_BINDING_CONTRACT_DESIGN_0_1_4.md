@@ -8,13 +8,22 @@
 provenance/evidence erratum; Section 8–9 scientific predicates unchanged; see §10)  
 **Authorization:** SCOPED GO — design documentation only. No production validator
 implementation, no active-contract edit, no scientific execution.
-**Design review status:** Two independent Cursor Task methodology reviews =
-ACCEPT WITH FIXES; actionable corrections incorporated in §§3, 6, 13, 16
-(not human peer review; not implementation approval).
+**Design review status:** Prior Cursor Task reviews = ACCEPT WITH FIXES; this
+revision corrects a confirmed post-result hash-dependency cycle via a separate
+verification attestation (§3.3, §5). Not human peer review; not implementation
+approval. PR #14 merge is not authorized by this design work.
 
 This document is not evidence of MREH mechanism benefit. It proposes the missing
 cryptographic provenance schemas required before production scientific acceptance
 can become fail-closed and independently reconstructible.
+
+**Critical correction (this revision):** requiring Section 9 evidence (or the
+binding) as a child of the existing per-run checksum manifest / top-level
+result manifest would create a cryptographic cycle, because
+`artifact_and_provenance_integrity` and the evidence bundle must *refer to*
+`result_manifest_sha256`. WP4 has no registered general-purpose top-level
+checksum that can absorb post-result evidence. Logical association ≠ digest
+membership. See §3.3 and §5.
 
 ---
 
@@ -290,11 +299,16 @@ digests, but **not** `binding_sha256` itself.
     "execution_authorization_sha256": "...",
     "experiment_commit": "...",
     "environment_sha256": "...",
+    "result_manifest_sha256": "...",
     "dataset_episode_binding_sha256": "...",
     "gates": [ /* exactly CORRECTNESS_GATES order */ ]
   }
 }
 ```
+
+`result_manifest_sha256` and `dataset_episode_binding_sha256` are **already
+finalized child inputs**. The bundle must not be listed inside the result
+manifest or any per-run checksum manifest (see §3.3 / §5).
 
 Each `gates[]` entry (exact keys):
 
@@ -382,6 +396,116 @@ Every non-missing gate artifact payload begins with:
 | `result` | gate-specific structured outcome |
 | `scoped_children` | optional array when `scope` ≠ `study_wide`; each child carries arm/seed/run identity + local `state` |
 
+Gate `inputs` may cite finalized WP4 digests (`result_manifest_sha256`,
+per-run `checksum_manifest_sha256`, metrics/prediction digests, arm/env
+digests) and the binding digest. Gate `inputs` must **never** cite
+`evidence_bundle_sha256` or `verification_attestation_sha256`.
+
+### 3.3 Post-result verification attestation (acyclic publication)
+
+#### 3.3.1 Confirmed cycle in the prior proposal text
+
+Under WP4 / contract §7.7.4 the only registered digest parents after run
+artifacts are:
+
+1. per-run `checksum_manifest` → child artifact path digests + `run_manifest_sha256`
+2. top-level `result_manifest` → per-run `checksum_manifest_sha256` values (+ dataset/env/arm/schedules/failures)
+
+There is **no** registered study-wide checksum inventory for later Section 9
+artifacts. The prior proposal text (§10 item 5 / §13.2.6) required completed
+studies to list the binding and Section 9 evidence bundle as checksum-manifest
+children. That rule is **rejected** because:
+
+```text
+result_manifest_sha256
+  ← (parent of) per-run checksum_manifest_sha256
+      ← (if evidence were a child) evidence_bundle_sha256
+          ← (parent of) gate artifact digests
+              ← artifact_and_provenance_integrity.inputs.result_manifest_sha256
+                  → CYCLE
+```
+
+Even without placing evidence inside the checksum, placing the evidence bundle
+digest into the result-manifest payload would require rewriting the already
+finalized result digest after gates that must cite that digest — the same
+cycle class.
+
+**Distinction:** directory co-location or a loader “knows these files belong
+together” is *logical association*. Cryptographic membership means a parent
+**payload field** contains a child digest that enters the parent’s SHA-256.
+Only the latter participates in the DAG.
+
+**Normative conflict:** forcing evidence into WP4 checksum/result children
+would contradict §7.7.2–7.7.4 (fixed result payload keys; acyclic publication
+order ending at `result_manifest`). Least-disruptive prospective correction:
+keep WP4 result publication unchanged; add a **post-result** attestation
+schema under `0.1.4-draft`.
+
+#### 3.3.2 Attestation schema
+
+**Schema:** `npsa-g0-mreh-verification-attestation-v1`  
+**File suggestion:** `verification_attestation.json` = `J(envelope) || LF`
+
+```json
+{
+  "verification_attestation_sha256": "<sha256 of J(payload)>",
+  "payload": {
+    "schema": "npsa-g0-mreh-verification-attestation-v1",
+    "contract_version": "...",
+    "synthetic_fixture": false,
+    "study_id": "...",
+    "execution_authorization_sha256": "...",
+    "experiment_commit": "...",
+    "environment_sha256": "...",
+    "dataset_manifest_sha256": "...",
+    "dataset_episode_binding_sha256": "...",
+    "result_manifest_sha256": "...",
+    "section9_evidence_bundle_sha256": "...",
+    "artifact_inventory": [
+      {"role": "dataset_episode_binding", "relative_path": "...", "sha256": "..."},
+      {"role": "section9_evidence_bundle", "relative_path": "...", "sha256": "..."},
+      {"role": "section9_gate", "gate": "<gate_id>", "relative_path": "...", "sha256": "..."}
+    ]
+  }
+}
+```
+
+Rules:
+
+1. Attestation is computed **after** `result_manifest_sha256`, binding digest,
+   and `evidence_bundle_sha256` are finalized.
+2. Attestation may reference those digests; **none** of those artifacts may
+   reference `verification_attestation_sha256`.
+3. Binding and Section 9 artifacts are **not** members of per-run checksum
+   manifests and **not** fields of `result_manifest` payload.
+4. Production completeness for scientific acceptance requires a verified
+   attestation whose cited digests independently reconstruct.
+5. At most one production attestation may be accepted for a given
+   `(study_id, result_manifest_sha256)`. Replacement after first publication is
+   rejected; retain prior bytes and emit a terminal failure / supersession
+   refusal record instead of rewriting.
+6. Mixed `study_id` / `environment_sha256` / `execution_authorization_sha256` /
+   `contract_version` / `experiment_commit` across attestation, bundle, gates,
+   result, and runs ⇒ reject.
+
+#### 3.3.3 Publication order (topological)
+
+```text
+1. episode JSONL bytes + split/dataset manifests
+2. study_id (dataset + authorization + experiment_commit + contract_version)
+3. environment / arm / batch_schedule digests
+4. per-run run_manifest → metrics/predictions/checkpoint → checksum_manifest
+5. top-level result_manifest          [WP4 terminal; IMMUTABLE thereafter]
+6. dataset_episode_binding            [after dataset; may precede or follow 5,
+                                       but must precede 7 when cited by gates]
+7. Section 9 gate artifacts           [cite finalized inputs from 1–6 only]
+8. section9 evidence bundle           [cites gate digests + result + binding]
+9. verification attestation           [cites result + binding + bundle]
+```
+
+Steps 6–9 are proposed `0.1.4-draft` artifacts. Steps 1–5 remain normative
+`0.1.3-draft` WP4.
+
 ---
 
 ## 4. Canonical serialization and hash algorithms
@@ -393,8 +517,11 @@ Every non-missing gate artifact payload begins with:
 | Split file `file_sha256` | entire split JSONL file bytes |
 | Domain binding | `J({domain, records})` |
 | Root binding | `J(binding payload)` |
+| Per-run checksum | `J(payload_without_hash)` (existing WP1/WP4) |
+| Result manifest | `J(result payload)` (existing WP4; digest outside envelope) |
 | Gate artifact | `J(gate payload)` (digest outside envelope; file = `J(envelope)\|\|LF`) |
 | Evidence bundle | `J(bundle payload)` (same envelope/LF convention) |
+| Verification attestation | `J(attestation payload)` (same envelope/LF convention) |
 
 Hash algorithm: SHA-256 only. No truncated digests. No non-canonical JSON.
 
@@ -402,30 +529,117 @@ Hash algorithm: SHA-256 only. No truncated digests. No non-canonical JSON.
 
 ## 5. Artifact dependency graph
 
+### 5.1 Field-level DAG (normative WP4 + proposed 0.1.4)
+
+Legend: **N** = normative under `0.1.3-draft`; **P** = proposed under
+`0.1.4-draft`. Edge = parent payload field contains child digest.
+
 ```text
-episode JSONL bytes
-  -> episode_sha256 / episode_line_sha256 / file_sha256
-  -> split_manifest_sha256
-  -> dataset_manifest_sha256
-  -> dataset_episode_binding_sha256
-       \-> prediction identity checks (per run)
-       \-> Section 9 gate inputs (dataset gates)
+[N] episode JSONL line bytes
+      --(reseal)--> [N] episode_sha256
+[N] ordered episode_sha256[] + split name
+      --(J)--> [N] split_manifest_sha256
+[N] split_manifest_sha256 map + dataset seed/generator
+      --(J)--> [N] dataset_manifest_sha256
 
-dataset_manifest + authorization + experiment_commit
-  -> study_id
+[N] dataset_manifest_sha256 + execution_authorization_sha256
+    + experiment_commit + contract_version
+      --(build_study_id)--> [N] study_id          (identity string, not a digest)
 
-study_id + environment + arm + schedules + runs
-  -> result_manifest_sha256
+[N] environment payload --(J)--> [N] environment_sha256
+[N] arm payload         --(J)--> [N] arm_manifest_sha256
+[N] schedule payload    --(J)--> [N] batch_schedule_sha256
 
-Section 9 gate artifacts (child digests)
-  -> section9 evidence bundle
-  -> WP5 CorrectnessEvidence.artifact_sha256 slots
-  -> scientific classification eligibility
+[N] run_manifest payload (embeds study_id, env, auth, commit, arm, schedule, …)
+      --(sibling hash)--> [N] run_manifest_sha256
+[N] metrics/predictions/checkpoint exact bytes
+      --(path digests)--> [N] checksum.artifacts[].sha256
+[N] checksum.payload_without_hash {run_manifest_sha256, artifacts[]}
+      --(J)--> [N] checksum_manifest_sha256
+
+[N] result.payload {
+      dataset_manifest_sha256,
+      environment_sha256,
+      arm_manifest_sha256,
+      schedules[].batch_schedule_sha256,
+      runs[].checksum_manifest_sha256,
+      failures_sha256, study_id, study_status, …
+    } --(J)--> [N] result_manifest_sha256
+    *** WP4 publication ends here. No back-edges allowed. ***
+
+[P] binding.payload {
+      dataset_manifest_sha256,
+      episode_store.splits[].file_sha256,
+      domains[].domain_binding_sha256,
+      memorization_selection.*_episode_hashes, …
+    } --(J)--> [P] dataset_episode_binding_sha256
+    (reconstructed from episode store bytes; NOT a result_manifest child)
+
+[P] gate.payload.inputs may cite:
+      result_manifest_sha256, checksum_manifest_sha256, binding_sha256,
+      dataset/arm/env digests, metrics/prediction digests
+    --(J)--> [P] gate.artifact_sha256
+    FORBIDDEN in gate.payload: evidence_bundle_sha256, verification_attestation_sha256
+
+[P] bundle.payload {
+      result_manifest_sha256,
+      dataset_episode_binding_sha256,
+      study_id, auth, commit, env,
+      gates[].artifact_sha256, …
+    } --(J)--> [P] evidence_bundle_sha256
+
+[P] attestation.payload {
+      result_manifest_sha256,
+      dataset_episode_binding_sha256,
+      section9_evidence_bundle_sha256,
+      study_id, auth, commit, env, dataset_manifest_sha256,
+      artifact_inventory[].sha256
+    } --(J)--> [P] verification_attestation_sha256
 ```
 
-**Forbidden edges:** episode → binding self-digest; gate artifact → bundle
-self-digest; binding → study_id (study references binding digest, not vice
-versa); synthetic binding/evidence → production study acceptance.
+Validation reconstruction steps:
+
+| Edge | Reconstructed by |
+|---|---|
+| episode → episode_sha256 | reseal `J({metadata,token_ids})` from JSONL bytes |
+| episodes → split/dataset | existing WP1 manifest builders |
+| run artifacts → checksum | `build_result_checksum_manifest` |
+| checksums → result | `build_result_manifest` / deserialize equality |
+| store → binding | §3.1 verification procedure |
+| finalized inputs → gate | gate verifier card re-execution |
+| gates → bundle | §3.2.1 bundle verification |
+| result+binding+bundle → attestation | §3.3.2 equality + inventory path digests |
+
+### 5.2 Forbidden edges
+
+- Any artifact → its own digest inside hashed payload
+- checksum/result → binding or Section 9 digests (**corrected**)
+- gate → evidence_bundle / attestation digests
+- bundle → attestation digest
+- child → parent digest in the WP4 chain (contract §7.7.4)
+- synthetic_fixture=true artifacts → production attestation acceptance
+
+### 5.3 Checksum membership semantics (resolved)
+
+| Artifact | Per-run checksum child? | Result-manifest field? | Where bound |
+|---|---|---|---|
+| metrics / predictions / checkpoint | **yes (N)** | via checksum digest | WP4 |
+| dataset_episode_binding | **no** | **no** | attestation + bundle/gate inputs |
+| Section 9 gate artifacts | **no** | **no** | bundle + attestation inventory |
+| Section 9 evidence bundle | **no** | **no** | attestation |
+| verification attestation | **no** | **no** | terminal verification root |
+
+**Computed first:** WP4 chain through `result_manifest_sha256`.  
+**Computed last:** `verification_attestation_sha256`.  
+**Completeness:** independent reconstruction of attestation children; missing
+attestation or any cited child ⇒ production acceptance blocked (MISSING or
+FAIL per gate aggregate).  
+**Study-wide vs per-run:** per-run evidence appears as `scoped_children` inside
+study-wide gate artifacts and/or inventory rows; run bytes remain under WP4
+checksums.  
+**Freeze / failure retention:** never rewrite result or checksum bytes after
+publication; failed attestation attempts append refusal records and retain
+prior immutable bytes (§7.5 / §10).
 
 ---
 
@@ -437,20 +651,26 @@ LOAD result_manifest
   v
 VERIFY dataset_manifest bytes/digest
   v
+VERIFY environment, arm, schedules, 30 runs (existing WP4/WP5)
+  |-- includes encoder/commit identity checks already merged
+  |-- result_manifest is IMMUTABLE input hereafter
+  v
 VERIFY dataset_episode_binding against episode store bytes
   |-- any mismatch => REJECT / FAIL dataset binding gate
   v
-VERIFY environment, arm, schedules, 30 runs (existing WP4/WP5)
-  |-- includes encoder/commit identity checks already merged
-  v
 LOAD section9 evidence bundle
   |-- missing bundle => all gates MISSING => BLOCKED
-  |-- environment_sha256 mismatch vs result_manifest => REJECT
+  |-- result_manifest_sha256 / environment / auth / commit mismatch => REJECT
   v
 FOR each gate in CORRECTNESS_GATES:
   MISSING -> record missing
   PASS/FAIL -> load artifact envelope, recompute J(payload) digest,
-               independently verify, aggregate scoped_children
+               independently verify against finalized inputs only,
+               aggregate scoped_children
+  v
+LOAD verification_attestation
+  |-- missing => production acceptance BLOCKED
+  |-- inventory digests / identity mismatch => REJECT
   v
 IF any FAIL -> FAILED_CORRECTNESS (precedence over MISSING)
 ELSE IF any MISSING -> BLOCKED_MISSING_CORRECTNESS_EVIDENCE
@@ -458,8 +678,8 @@ ELSE -> correctness eligible -> interpretability + Section 8 stats
 ```
 
 Immutable retention: on FAIL/REJECT, preserve input bytes and write a terminal
-failure record; do not rewrite evidence after outcomes are visible (contract
-§7.5 / §10).
+failure / refusal record; do not rewrite result, checksum, binding, or prior
+evidence after outcomes are visible (contract §7.5 / §10).
 
 ---
 
@@ -477,7 +697,7 @@ failure record; do not rewrite evidence after outcomes are visible (contract
 | `ordinary_chunkwise_reference_equivalence` | study_wide | integrated reference comparison tests | yes | tolerance, compared commit, max abs diff |
 | `numerical_finiteness` | per_run | metrics finiteness flags / scan | **no** (requires run metrics) | per-run metrics digest + assertion all finite |
 | `registered_budget_and_evaluation_completion` | per_run | WP4 manifests/metrics | **no** | 600 updates, 7 eval steps × 4 domains, checkpoint present |
-| `artifact_and_provenance_integrity` | study_wide | WP4 checksums + binding + bundle | partial before runs; complete after | result digest, binding digest, env/arm digests |
+| `artifact_and_provenance_integrity` | study_wide | WP4 checksums + binding (not the evidence bundle) | after result+binding finalized; before bundle | result digest, binding digest, env/arm/checksum digests as **inputs**; gate digest ≠ result digest |
 | `training_evaluation_contamination_absence` | study_wide | schedule + split membership audit | yes for schedule plan; complete with run logs | proof eval domains’ non-memorization episodes ∉ train batches |
 
 **Rule:** a gate that cannot be reconstructed from declared inputs and bytes
@@ -539,6 +759,9 @@ alone and not a caller-supplied digest string.
 | Synthetic binding/evidence on production study | `synthetic_fixture` provenance disagree / blocked |
 | Selective rerun evidence replacement post-outcome | new study identity required; old evidence not transferable |
 | Cyclic digest (payload contains own digest) | schema reject |
+| Evidence/binding inserted into result or per-run checksum | schema/publication reject (cycle class) |
+| Attestation cites foreign study/result | identity mismatch reject |
+| Second production attestation for same `(study_id, result_manifest_sha256)` | reject; retain first |
 
 ---
 
@@ -567,8 +790,13 @@ rules and Section 9 scientific predicates unchanged.
 4. Studies minted under `0.1.3-draft` remain valid historical software artifacts
    but cannot be production-accepted under `0.1.4-draft` without reminting
    identities (no scientific outcomes currently exist to migrate).
-5. Completed studies must list the binding artifact and Section 9 evidence bundle
-   as checksum-manifest children when claiming production completeness.
+5. Production completeness is established by a post-result
+   `verification_attestation` that cites finalized `result_manifest_sha256`,
+   `dataset_episode_binding_sha256`, and `section9_evidence_bundle_sha256`.
+   Binding and Section 9 artifacts must **not** become WP4 checksum or
+   result-manifest children.
+6. WP4 §7.7.2–7.7.4 publication ending at `result_manifest` remains intact;
+   `0.1.4-draft` extends the DAG strictly downstream of that digest.
 
 ### Alternative considered and not preferred
 
@@ -577,6 +805,10 @@ would still need an evidence-schema version inside study identity to avoid
 ambiguous PASS. That duplicates version channels. Prefer a single prospective
 contract version.
 
+Inserting a new general-purpose top-level checksum that rewrites or replaces
+`result_manifest` is also rejected: it would reopen WP4 identities and invite
+the same cycle class.
+
 ### Effects on WP1–WP5 (implementation later)
 
 | Area | Effect |
@@ -584,8 +816,8 @@ contract version.
 | WP1 manifests | unchanged core episode/split digests; add binding projection consumer |
 | WP2 audits | emit versioned gate artifacts |
 | WP3 arms | emit intervention gate artifacts |
-| WP4 runner | require binding + evidence bundle paths in completed studies |
-| WP5 analysis | replace production blocks with reconstructive loaders; keep synthetic path |
+| WP4 runner | unchanged result/checksum schemas; emit attestation only after result freeze |
+| WP5 analysis | replace production blocks with reconstructive loaders + attestation check |
 | Historical reports | remain immutable; cite `0.1.3-draft` as then-active |
 
 **This design PR does not edit the active contract file.**
@@ -596,12 +828,14 @@ contract version.
 
 1. Normative review/merge of `0.1.4-draft` text (separate GO).
 2. Implement binding builder that reads episode JSONL bytes only.
-3. Implement Section 9 gate artifact writers for pre-training gates.
-4. Implement post-training gate writers for finiteness/budget/provenance.
-5. Extend WP5 loader: production PASS/bindings allowed **only** via reconstructive
-   verification of these schemas.
-6. Add synthetic positive/negative tests from §12.
-7. Do **not** enable scientific execution in the same authorization.
+3. Finalize WP4 result_manifest first; never rewrite it for evidence membership.
+4. Implement Section 9 gate artifact writers for pre-training gates.
+5. Implement post-training gate writers for finiteness/budget/provenance.
+6. Implement evidence bundle + verification attestation writers.
+7. Extend WP5 loader: production PASS/bindings allowed **only** via reconstructive
+   verification ending at the attestation.
+8. Add synthetic positive/negative tests from §12 (including cycle-rejection cases).
+9. Do **not** enable scientific execution in the same authorization.
 
 ---
 
@@ -623,6 +857,9 @@ Hand-authored compact fixtures must cover:
 12. Mixed FAIL+MISSING → `FAILED_CORRECTNESS`.
 13. Hash-consistent semantically invalid gate result → FAIL.
 14. Synthetic-to-production provenance substitution → reject.
+15. Evidence listed as per-run checksum / result-manifest child → reject (cycle).
+16. Attestation missing while gates claim PASS → production BLOCKED.
+17. Attestation / bundle / result identity mix → reject.
 
 Each fixture should be ≤ a few episodes where possible, except where 512-domain
 cardinality is essential (may use reduced synthetic schema flagged
@@ -640,31 +877,28 @@ cardinality is essential (may use reduced synthetic schema flagged
   per-run artifacts; pre-training gates alone never imply positive MREH benefit.
 - Memorization fit gates remain interpretability, not Section 9 correctness.
 
-### 13.2 Outstanding decisions (do not silently invent)
+### 13.2 Outstanding decisions — classified
 
-1. **Exact on-disk layout** of registered episode shards for the full dataset
-   (single JSONL per split vs sharded). Proposal defaults to one JSONL per split;
-   confirm before `0.1.4-draft` freeze.
-2. **Whether `repository_test_suite` PASS requires embedding full junit XML or
-   only a canonical summary digest** — recommend canonical summary + command
-   transcript digest to avoid oversized evidence.
-3. **Minimum episode sample count** for causal/prefix audits used as production
-   PASS (one-per-template vs denser). Must be frozen before implementation.
-4. **Environment embedding breadth** — bundle env match is mandatory (§3.2.1);
-   gate-payload `environment_sha256` is mandatory for `per_run` /
-   `per_arm_seed`. Confirm whether study-wide gates must also embed it or may
-   inherit solely via bundle equality.
-5. **Per-gate verifier cards** (inputs, symbol, predicate, `result` keys) for all
-   twelve gates — required before implementation GO.
-6. **Mandatory checksum-manifest membership** of binding + Section 9 bundle paths
-   in completed production studies.
-7. **Explicit prohibition** of embedding `evidence_bundle_sha256` inside gate
-   artifacts (parent digest ban) — proposed as normative; confirm freeze text.
-8. **Memorization split-string convention** (`split=train` in binding source
-   records vs `split=memorization` in predictions) — freeze as identity-on-
-   `(episode_id, episode_sha256, target)` only.
-9. **Atomic WP5 cutover tests** proving production cannot accept old digest-slot
-   equalities once `0.1.4-draft` loaders land.
+| # | Decision | Classification | Notes |
+|---|---|---|---|
+| 1 | Single JSONL per split vs sharded episode layout | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Proposal default = one JSONL/split; sharding would change `episode_store` fields. May remain open in the *proposal*, not in the freeze. |
+| 2 | `repository_test_suite` full junit vs canonical summary digest | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Recommend summary+command digest; not a documentation-merge blocker. |
+| 3 | Minimum causal/prefix audit sample coverage | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Scientifically consequential; do not silently pick density. |
+| 4 | Study-wide gates embedding `environment_sha256` vs bundle-only inherit | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Bundle/result env equality already mandatory; breadth still open. |
+| 5 | Complete 12-gate verifier cards | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Also soft-required before freeze if freeze claims implementability; cards may be an appendix to `0.1.4`. |
+| 6 | Checksum membership of binding/evidence | **RESOLVED IN THIS REVISION** | Not checksum/result children; bound by attestation (§3.3 / §5.3). Was an internal contradiction with acyclicity. |
+| 7 | Parent-digest ban (`evidence_bundle_sha256` / attestation inside gates) | **REQUIRED BEFORE DOCUMENTATION MERGE** | Must stay explicit in the proposal; otherwise cycle regresses. |
+| 8 | Memorization `split=train` source vs `split=memorization` predictions | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Identity-on-`(episode_id, episode_sha256, target)` proposed; freeze must state it. |
+| 9 | Atomic WP5 digest-slot cutover tests | **REQUIRED BEFORE PRODUCTION VALIDATOR IMPLEMENTATION** | Design rule stated; tests are implementation-gated. |
+| 10 | Canonical source-line → evaluation episode_id mapping | **REQUIRED BEFORE NORMATIVE 0.1.4 FREEZE** | Binding uses ascending episode_id + source_line_index; confirm vs generator ID assignment. |
+| 11 | Trust assumptions for attestation store / single-attestation rule | **REQUIRED BEFORE DOCUMENTATION MERGE** | §3.3.2 items 5–6 must remain in the reviewed proposal. |
+| 12 | Whether binding may be published before result_manifest | **REQUIRED BEFORE DOCUMENTATION MERGE** | Allowed (§3.3.3 step 6); must not be read as requiring post-result-only binding. |
+
+**Internal contradictions closed by this revision:** item 6 (checksum membership)
+versus acyclic §7.7.4 / gate references to `result_manifest_sha256`.
+
+**May remain explicitly open in a proposal document:** items 1–5, 8, 10 detail
+choices — but not past their classification gate above.
 
 ---
 
@@ -676,8 +910,9 @@ cardinality is essential (may use reduced synthetic schema flagged
 | Detached-digest forgery | Blocked by production schema rules |
 | Cross-study evidence reuse | Blocked by study_id/auth/commit headers |
 | Synthetic escalation | Blocked by `synthetic_fixture` separation |
-| Digest cycles | Blocked by envelope-outside-payload pattern |
-| Post-outcome evidence swap | Blocked by immutable study identity + stop policy |
+| Digest cycles | Blocked by envelope-outside-payload + post-result attestation DAG |
+| Post-outcome evidence swap | Blocked by immutable result + single-attestation rule |
+| Checksum/result back-reference to evidence | Explicitly forbidden (§3.3 / §5.3) |
 
 Residual risk: a malicious actor with write access to the evidence store and the
 ability to regenerate consistent bytes for a *different* unauthorized dataset
@@ -730,8 +965,6 @@ Not human peer review. Not Codex. Not an implementation approval.
 | LOW | `two_hop` vs `composition` naming | Documented equivalence |
 | LOW | Hash-graph clarity for `file_sha256` | Clarified binding-layer-only provenance |
 
-Residual before normative freeze: outstanding decisions §13.2 items 1–9.
-
 ### 16.2 Second Cursor Task methodology review (ACCEPT WITH FIXES)
 
 Reviewer identity: Cursor Task agent (`14bebac6-cb7d-4db8-830e-5688f948a662`),
@@ -750,11 +983,9 @@ fresh context, read-only. Not human peer review. Not an implementation approval.
 | LOW | Metadata has no literal `target` field | Clarified derived `EpisodeSpec.target` |
 | LOW | Prior AI review is not peer review / GO | Reaffirmed |
 
-Residual freeze blockers before normative-contract / validator GO: §13.2 items
-1–9 and completed twelve-gate verifier cards.
+### 16.3 Third Cursor Task review — provenance DAG / cycle correction
 
-This is AI-assisted technical/scientific-methodology design review input, not
-human peer review and not an implementation approval.
+*(Filled after the fresh independent review of this revision.)*
 
 ---
 
@@ -762,10 +993,11 @@ human peer review and not an implementation approval.
 
 | Item | Recommendation |
 |---|---|
-| Accept this design for review | GO (this PR) |
-| Merge design PR after review corrections | Separate documentation merge GO |
-| Implement `0.1.4-draft` normative text | Separate normative-contract GO |
+| Continue design review of PR #14 | GO |
+| Documentation-only merge of corrected proposal | **Conditional** — after §13.2 items 7, 11, 12 remain explicit and cycle/attestation text is accepted; **not authorized by this task** |
+| Implement `0.1.4-draft` normative text | Separate normative-contract GO after freeze decisions (§13.2) |
 | Implement production validators | Separate implementation GO after `0.1.4-draft` freeze |
-| Scientific preflight / data / train / eval / analysis | NO-GO until evidence stack is implemented **and** separately authorized |
+| Scientific preflight / data / train / eval / analysis | NO-GO |
 
-**Stop condition for this task:** reviewable design proposal only.
+**Stop condition for this task:** corrected proposal + independent review only.
+**Do not merge PR #14 under this authorization.**
