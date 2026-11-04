@@ -17,8 +17,22 @@ from npsa.kia.routing import (
 )
 from npsa.kia.store import SessionStore, absolute_block_spans
 from npsa.model.config import IntegratedConfig
+from npsa.model.observation import BlockEvidenceObserver
 from npsa.model.stage import NPSAStage, StageResult, StageState
 from npsa.mreh.reference import DenseMREHReference
+
+
+def _unique_nonneg_ids(values: Tensor) -> tuple[int, ...]:
+    ordered: list[int] = []
+    seen: set[int] = set()
+    for raw in values.detach().to("cpu").reshape(-1).tolist():
+        value = int(raw)
+        if value < 0:
+            raise ValueError("observed routing ids must be nonnegative")
+        if value not in seen:
+            seen.add(value)
+            ordered.append(value)
+    return tuple(ordered)
 
 
 @dataclass(frozen=True)
@@ -139,6 +153,7 @@ class IntegratedNPSA(nn.Module):
         source_id: str = "g0-integrated",
         policy: RoutingPolicy = "kia",
         execution_chunk_size: int | None = None,
+        block_evidence_observer: BlockEvidenceObserver | None = None,
     ) -> IntegratedOutput:
         if token_ids.dtype != torch.int64 or token_ids.ndim != 2:
             raise TypeError("token_ids must be an int64 tensor with shape [batch, time]")
@@ -184,6 +199,7 @@ class IntegratedNPSA(nn.Module):
                 source_id=f"{source_id}:{index}",
                 policy=policy,
                 execution_chunk_size=execution_chunk_size,
+                block_evidence_observer=block_evidence_observer,
             )
             for index in range(batch_size)
         ]
@@ -221,6 +237,7 @@ class IntegratedNPSA(nn.Module):
         source_id: str,
         policy: RoutingPolicy,
         execution_chunk_size: int,
+        block_evidence_observer: BlockEvidenceObserver | None = None,
     ) -> tuple[
         Tensor,
         Tensor,
@@ -260,6 +277,15 @@ class IntegratedNPSA(nn.Module):
                 previous_hidden=previous_final,
                 policy=policy,
             )
+            if block_evidence_observer is not None:
+                block_evidence_observer.observe_prepare(
+                    session_id=session_id,
+                    encoder_version=encoder_version,
+                    block_index=chunk_id,
+                    chunk_id=chunk_id,
+                    snapshot=snapshot,
+                    shortlist_ids=_unique_nonneg_ids(prepared.shortlist_ids),
+                )
             hidden = embedded[start:stop]
             h0_parts.append(hidden)
             block_initial_states = (stage_states[0], stage_states[1])
@@ -304,7 +330,27 @@ class IntegratedNPSA(nn.Module):
             for name in self.mreh.graph.node_order:
                 graph_parts[name].append(states[name])
 
-            key, summary = self.kia.encode_completed_block(pre_fusion)
+            encode_input = pre_fusion
+            key, summary = self.kia.encode_completed_block(encode_input)
+            if block_evidence_observer is not None:
+                selected_chunk_ids = _unique_nonneg_ids(
+                    torch.cat(
+                        [
+                            stage_reads[0].selected_chunk_ids.reshape(-1),
+                            stage_reads[1].selected_chunk_ids.reshape(-1),
+                        ]
+                    )
+                )
+                block_evidence_observer.observe_encode(
+                    session_id=session_id,
+                    encoder_version=encoder_version,
+                    block_index=chunk_id,
+                    chunk_id=chunk_id,
+                    selected_chunk_ids=selected_chunk_ids,
+                    encode_input=encode_input,
+                    pre_fusion_hidden=pre_fusion,
+                    fused_hidden=fused,
+                )
             staged = store.stage_chunk(
                 base_version=snapshot.root.store_version,
                 chunk_id=chunk_id,
@@ -317,6 +363,14 @@ class IntegratedNPSA(nn.Module):
                 summary=summary,
             )
             published = store.publish(staged)
+            if block_evidence_observer is not None:
+                block_evidence_observer.observe_publish(
+                    session_id=session_id,
+                    encoder_version=encoder_version,
+                    block_index=chunk_id,
+                    chunk_id=chunk_id,
+                    published=published,
+                )
             access = prepared.access_bytes + stage_reads[0].access_bytes
             access = access + stage_reads[1].access_bytes
             block_traces.append(
