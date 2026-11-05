@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from math import isfinite
 from statistics import median
 from typing import Callable, Mapping, Sequence
 
@@ -103,11 +104,9 @@ class ArmPreflightTimings:
             raise ContractValidationError(
                 "preflight requires exactly 20 timed update measurements"
             )
-        if any(
-            not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0
-            for value in self.timed_update_seconds
-        ):
-            raise ContractValidationError("timed update seconds must be nonnegative numbers")
+        _require_finite_nonnegative_seconds(
+            self.timed_update_seconds, "timed update seconds"
+        )
         if set(self.domain_evaluation_seconds) != set(PREFLIGHT_DOMAINS):
             raise ContractValidationError(
                 "preflight requires timings for all four registered domains"
@@ -117,15 +116,9 @@ class ArmPreflightTimings:
                 raise ContractValidationError(
                     f"preflight domain {domain} requires exactly two evaluation timings"
                 )
-            if any(
-                not isinstance(value, (int, float))
-                or isinstance(value, bool)
-                or value < 0
-                for value in samples
-            ):
-                raise ContractValidationError(
-                    "evaluation seconds must be nonnegative numbers"
-                )
+            _require_finite_nonnegative_seconds(
+                samples, f"evaluation seconds for {domain}"
+            )
 
     @property
     def median_update_seconds(self) -> float:
@@ -184,6 +177,23 @@ class PreflightGateResult:
     environment_sha256: str | None
     reasons: tuple[str, ...]
     authoritative: bool
+
+
+def _require_finite_nonnegative_seconds(
+    values: Sequence[object], label: str
+) -> None:
+    for value in values:
+        if (
+            not isinstance(value, (int, float))
+            or isinstance(value, bool)
+            or not isfinite(float(value))
+            or float(value) < 0
+        ):
+            raise ContractValidationError(f"{label} must be finite nonnegative numbers")
+
+
+def _seconds_hex(values: Sequence[float]) -> list[str]:
+    return [float(value).hex() for value in values]
 
 
 def validate_preflight_runtime_config(config: PreflightRuntimeConfig) -> None:
@@ -524,10 +534,10 @@ def preflight_measurement_digest(bundle: PreflightMeasurementBundle) -> str:
             {
                 "arm": item.arm,
                 "domain_evaluation_seconds": {
-                    domain: list(samples)
+                    domain: _seconds_hex(samples)
                     for domain, samples in sorted(item.domain_evaluation_seconds.items())
                 },
-                "timed_update_seconds": list(item.timed_update_seconds),
+                "timed_update_seconds": _seconds_hex(item.timed_update_seconds),
             }
             for item in bundle.arms
         ],

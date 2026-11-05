@@ -21,6 +21,7 @@ from npsa.experiments.mreh_isolation.cpu_preflight import (
     build_fixture_environment_payload,
     build_synthetic_preflight_authorization,
     evaluate_preflight_gates,
+    preflight_measurement_digest,
     project_preflight_seconds,
     refuse_developer_laptop_authoritative_preflight,
     refuse_unauthorized_preflight_execution,
@@ -223,3 +224,16 @@ def test_incomplete_arm_or_domain_timings_rejected() -> None:
             timed_update_seconds=tuple([0.1] * PREFLIGHT_TIMED_UPDATES),
             domain_evaluation_seconds={"memorization": (0.1, 0.1)},
         )
+
+
+def test_nonfinite_timings_rejected_and_digest_uses_hex() -> None:
+    with pytest.raises(ContractValidationError, match="finite nonnegative"):
+        ArmPreflightTimings(
+            arm="A",
+            timed_update_seconds=tuple([float("nan")] * PREFLIGHT_TIMED_UPDATES),
+            domain_evaluation_seconds={
+                domain: (0.1, 0.1) for domain in PREFLIGHT_DOMAINS
+            },
+        )
+    digest = preflight_measurement_digest(_bundle())
+    assert len(digest) == 64
