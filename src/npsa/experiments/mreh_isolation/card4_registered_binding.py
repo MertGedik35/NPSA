@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Sequence
+from pathlib import Path
+from typing import Mapping, Sequence
 
 from .artifact_validation import require_git_sha, require_sha256
 from .batch_stream import TRAIN_EPISODE_COUNT
@@ -34,7 +35,11 @@ from .card4_provisional_evidence import (
     refuse_correctness_evidence_production_pass_injection,
     reject_production_card4_pass,
 )
-from .checkpoint import CheckpointMetadata, deserialize_checkpoint_metadata
+from .checkpoint import (
+    CheckpointMetadata,
+    deserialize_checkpoint_metadata,
+    validate_checkpoint_bundle,
+)
 from .manifests import MemorizationSelection, select_memorization_episodes
 from .runner_config import (
     parse_encoder_version_value,
@@ -45,7 +50,6 @@ from .run_provenance import (
     REGISTERED_ARMS,
     RunManifest,
     deserialize_run_manifest,
-    serialize_run_manifest,
 )
 from .schema import (
     ContractValidationError,
@@ -76,6 +80,10 @@ class Card4AuthoritativeSources:
     run_manifest_bytes: bytes | None = None
     checkpoint: CheckpointMetadata | None = None
     checkpoint_metadata_bytes: bytes | None = None
+    checkpoint_bundle_root: Path | None = None
+    checkpoint_tensor_allowlist: (
+        Mapping[str, tuple[str, str, tuple[int, ...]]] | None
+    ) = None
     step0_model_state_sha256: str | None = None
     step0_model_state_reconstructed: bool = False
     dataset_manifest_sha256: str | None = None
@@ -109,6 +117,16 @@ class Card4AuthoritativeSources:
             self.checkpoint_metadata_bytes, (bytes, bytearray)
         ):
             raise ContractValidationError("checkpoint_metadata_bytes must be bytes")
+        if self.checkpoint_bundle_root is not None and not isinstance(
+            self.checkpoint_bundle_root, Path
+        ):
+            raise ContractValidationError("checkpoint_bundle_root must be a Path")
+        if self.checkpoint_tensor_allowlist is not None and not isinstance(
+            self.checkpoint_tensor_allowlist, Mapping
+        ):
+            raise ContractValidationError(
+                "checkpoint_tensor_allowlist must be a mapping"
+            )
 
 
 @dataclass(frozen=True)
@@ -188,9 +206,19 @@ def bind_card4_registered_sources(
 ) -> Card4BindingResult:
     """Derive/verify Card 4 identity from sealed WP4 sources; never trust claims alone."""
 
+    # FAIL outranks MISSING: an explicit observer FAIL is never soft-masked.
+    if (
+        sources.provisional_evidence is not None
+        and sources.provisional_evidence.state is Card4EvidenceState.FAIL
+    ):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("provisional observer evidence reports FAIL",),
+        )
+
     reasons: list[str] = []
-    if sources.run_manifest is None and sources.run_manifest_bytes is None:
-        reasons.append("run_manifest source is missing")
+    if sources.run_manifest_bytes is None:
+        reasons.append("sealed run_manifest_bytes are missing")
     if sources.encoder_version is None:
         reasons.append("encoder_version source is missing")
     if sources.session_trace_block_ids is None:
@@ -208,8 +236,13 @@ def bind_card4_registered_sources(
             reasons.append(
                 "step-0 model_state_sha256 is caller-supplied without reconstruction proof"
             )
-    if sources.audited_step == 600 and sources.checkpoint_metadata_bytes is None:
-        reasons.append("step-600 sealed checkpoint metadata bytes are missing")
+    if sources.audited_step == 600:
+        if sources.checkpoint_metadata_bytes is None:
+            reasons.append("step-600 sealed checkpoint metadata bytes are missing")
+        if sources.checkpoint_bundle_root is None:
+            reasons.append("step-600 validated checkpoint bundle root is missing")
+        if sources.checkpoint_tensor_allowlist is None:
+            reasons.append("step-600 checkpoint tensor allowlist is missing")
     if sources.selected_episode is None:
         reasons.append("selected episode source is missing")
     if sources.train_episodes is None or sources.memorization_selection is None:
@@ -341,6 +374,25 @@ def bind_card4_registered_sources(
                 state=Card4BindingState.MISMATCH,
                 reasons=("checkpoint encoder_version disagrees with observed encoder",),
             )
+        assert sources.checkpoint_bundle_root is not None
+        assert sources.checkpoint_tensor_allowlist is not None
+        assert sources.checkpoint_metadata_bytes is not None
+        try:
+            bundled = validate_checkpoint_bundle(
+                root=sources.checkpoint_bundle_root,
+                metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
+                allowlist=sources.checkpoint_tensor_allowlist,
+            )
+        except ContractValidationError as error:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(f"checkpoint bundle validation failed: {error}",),
+            )
+        if bundled != checkpoint:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("checkpoint metadata disagrees with validated tensor bundle",),
+            )
         model_state = checkpoint.model_state_sha256
 
     try:
@@ -391,11 +443,6 @@ def bind_card4_registered_sources(
             reasons=("session trace block ids are not the registered (0,1,2)",),
         )
 
-    if evidence.state is Card4EvidenceState.FAIL:
-        return Card4BindingResult(
-            state=Card4BindingState.MISMATCH,
-            reasons=("provisional observer evidence reports FAIL",),
-        )
     if evidence.state is Card4EvidenceState.MISSING:
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
@@ -416,15 +463,37 @@ def bind_card4_registered_sources(
             state=Card4BindingState.MISMATCH,
             reasons=("provisional evidence encoder_version disagrees",),
         )
-    if evidence.arm not in (None, run.arm_id):
+    if evidence.arm is None:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("provisional evidence arm is missing",),
+        )
+    if evidence.arm != run.arm_id:
         return Card4BindingResult(
             state=Card4BindingState.MISMATCH,
             reasons=("provisional evidence arm disagrees with run manifest",),
         )
-    if evidence.paired_run_seed not in (None, run.paired_run_seed):
+    if evidence.paired_run_seed is None:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("provisional evidence paired_run_seed is missing",),
+        )
+    if evidence.paired_run_seed != run.paired_run_seed:
         return Card4BindingResult(
             state=Card4BindingState.MISMATCH,
             reasons=("provisional evidence seed disagrees with run manifest",),
+        )
+    if evidence.model_state_sha256 is None:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("provisional evidence model_state_sha256 is missing",),
+        )
+    if evidence.model_state_sha256 != model_state:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(
+                "provisional evidence model_state disagrees with authoritative state",
+            ),
         )
     try:
         reject_production_card4_pass(evidence)
@@ -483,6 +552,19 @@ def bind_card4_registered_sources(
             census_selection=census,
         )
 
+    # Step-0 reconstruction remains a caller Boolean without a sealed artifact.
+    # Do not claim complete registered-run authority from self-attested init.
+    if sources.audited_step == 0:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=(
+                "step-0 model-state reconstruction is self-attested; "
+                "sealed reconstruction artifact unavailable",
+            ),
+            derived_authority=derived,
+            census_selection=census,
+        )
+
     return Card4BindingResult(
         state=Card4BindingState.VERIFIED,
         reasons=(),
@@ -500,18 +582,16 @@ def _validated_wp4_run_manifest(
     manifest: RunManifest | None,
     manifest_bytes: bytes | None,
 ) -> RunManifest:
-    if manifest_bytes is not None:
-        sealed = deserialize_run_manifest(bytes(manifest_bytes))
-        validate_wp4_run_manifest(sealed)
-        if manifest is not None and manifest != sealed:
-            raise ContractValidationError(
-                "run_manifest object disagrees with sealed run_manifest_bytes"
-            )
-        return sealed
-    assert manifest is not None
-    encoded = serialize_run_manifest(manifest)
-    sealed = deserialize_run_manifest(encoded)
+    if manifest_bytes is None:
+        raise ContractValidationError(
+            "sealed run_manifest_bytes are required for authenticated WP4 binding"
+        )
+    sealed = deserialize_run_manifest(bytes(manifest_bytes))
     validate_wp4_run_manifest(sealed)
+    if manifest is not None and manifest != sealed:
+        raise ContractValidationError(
+            "run_manifest object disagrees with sealed run_manifest_bytes"
+        )
     return sealed
 
 

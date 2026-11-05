@@ -44,6 +44,7 @@ from npsa.experiments.mreh_isolation.manifests import (
     build_fixture_manifest,
     select_memorization_episodes,
 )
+from npsa.experiments.mreh_isolation.run_provenance import serialize_run_manifest
 from npsa.experiments.mreh_isolation.runner_config import (
     CONTRACT_VERSION,
     EncoderVersion,
@@ -258,6 +259,7 @@ def test_wp4_manifest_field_placement_is_authoritative() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -290,6 +292,7 @@ def test_wrong_study_id_and_wrong_experiment_commit() -> None:
     base = dict(
         audited_step=0,
         run_manifest=manifest,
+        run_manifest_bytes=serialize_run_manifest(manifest),
         step0_model_state_sha256=state,
         step0_model_state_reconstructed=True,
         dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -316,6 +319,7 @@ def test_wrong_study_id_and_wrong_experiment_commit() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state2,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -362,6 +366,7 @@ def test_encode_prepare_digest_mismatch_is_rejected() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -405,6 +410,7 @@ def test_observer_fail_and_missing_override_matching_identities() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -421,10 +427,32 @@ def test_observer_fail_and_missing_override_matching_identities() -> None:
     assert fail_result.state is Card4BindingState.MISMATCH
     assert any("FAIL" in reason for reason in fail_result.reasons)
 
+    # FAIL still outranks incomplete companion sources.
+    fail_without_encode = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=train,
+            memorization_selection=select_memorization_episodes(train, per_family=1),
+            selected_episode=train[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=failed,
+            encode_observations=(),
+            experiment_commit=COMMIT,
+        )
+    )
+    assert fail_without_encode.state is Card4BindingState.MISMATCH
+
     missing_result = bind_card4_registered_sources(
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -456,6 +484,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -472,6 +501,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=False,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -509,6 +539,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
         Card4AuthoritativeSources(
             audited_step=0,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
@@ -525,6 +556,26 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
     assert missing_encode_state.state is Card4BindingState.MISSING
     assert any("model_state_sha256 is missing" in reason for reason in missing_encode_state.reasons)
 
+    object_only = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=train,
+            memorization_selection=select_memorization_episodes(train, per_family=1),
+            selected_episode=train[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=evidence,
+            encode_observations=sealed,
+            experiment_commit=COMMIT,
+        )
+    )
+    assert object_only.state is Card4BindingState.MISSING
+    assert any("run_manifest_bytes" in reason for reason in object_only.reasons)
+
 
 def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
     train = _balanced_train_pair()
@@ -532,8 +583,6 @@ def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
     manifest, study_id, _ = _wp4_manifest(
         dataset_manifest_sha256=dataset.dataset_manifest_sha256
     )
-    from npsa.experiments.mreh_isolation.run_provenance import serialize_run_manifest
-
     encoded = bytearray(serialize_run_manifest(manifest))
     encoded[-2] ^= 0x01
     _, observer, output, encoder, state = _run_observer(study_id=study_id)
@@ -564,6 +613,7 @@ def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
         Card4AuthoritativeSources(
             audited_step=600,
             run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
