@@ -576,6 +576,71 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
     assert object_only.state is Card4BindingState.MISSING
     assert any("run_manifest_bytes" in reason for reason in object_only.reasons)
 
+    # Missing model-state on one row plus encoder mismatch on another → MISMATCH.
+    mixed = list(no_state_rows)
+    mixed[1] = build_card4_encode_observation(
+        session_id=sealed[1].session_id,
+        block_index=sealed[1].block_index,
+        encoder_version="stale-encoder",
+        encode_input_digest=sealed[1].encode_input_digest,
+        encode_input_is_pre_fusion=True,
+        encode_input_is_not_fused=True,
+        prepare_snapshot_payload_sha256=sealed[1].prepare_snapshot_payload_sha256,
+        published_store_version=sealed[1].published_store_version,
+        model_state_sha256=sealed[1].model_state_sha256,
+        block_attestation_payload_sha256=sealed[1].block_attestation_payload_sha256,
+    )
+    mixed_result = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=train,
+            memorization_selection=select_memorization_episodes(train, per_family=1),
+            selected_episode=train[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=evidence,
+            encode_observations=tuple(mixed),
+            experiment_commit=COMMIT,
+        )
+    )
+    assert mixed_result.state is Card4BindingState.MISMATCH
+
+    other = (
+        sealed_episode(
+            episode_id=17, template=LayoutTemplate.T0, query_family=QueryFamily.DIRECT
+        ),
+        sealed_episode(
+            episode_id=18,
+            template=LayoutTemplate.T0,
+            query_family=QueryFamily.COMPOSITION,
+        ),
+    )
+    swapped = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=other,
+            memorization_selection=select_memorization_episodes(other, per_family=1),
+            selected_episode=other[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=evidence,
+            encode_observations=sealed,
+            experiment_commit=COMMIT,
+        )
+    )
+    assert swapped.state is Card4BindingState.MISMATCH
+    assert any("train corpus rebuild" in reason for reason in swapped.reasons)
+
 
 def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
     train = _balanced_train_pair()
