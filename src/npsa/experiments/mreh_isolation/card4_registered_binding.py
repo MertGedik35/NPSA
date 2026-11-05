@@ -394,6 +394,42 @@ def bind_card4_registered_sources(
                     reasons=tuple(probe.reasons)
                     or ("step-600 sealed checkpoint sources failed validation",),
                 )
+            step600_evidence = sources.step600_reconstruction_evidence
+            if (
+                step600_evidence is not None
+                and step600_evidence.disposition
+                is Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                try:
+                    verified = independently_verify_step600_reconstruction_evidence(
+                        step600_evidence,
+                        run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                        checkpoint_metadata_bytes=bytes(
+                            sources.checkpoint_metadata_bytes
+                        ),
+                        checkpoint_bundle_root=sources.checkpoint_bundle_root,
+                        checkpoint_tensor_allowlist=(
+                            sources.checkpoint_tensor_allowlist
+                        ),
+                    )
+                except ContractValidationError as error:
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            f"step-600 independent verification failed: {error}",
+                        ),
+                    )
+                if (
+                    verified.disposition
+                    is not Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+                ):
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=tuple(verified.reasons)
+                        or (
+                            "step-600 evidence failed independent reconstruction",
+                        ),
+                    )
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
             reasons=tuple(reasons),

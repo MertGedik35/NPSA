@@ -430,6 +430,63 @@ def test_fabricated_verified_object_and_step0_substitution(
     assert fail_bind.state is Card4BindingState.MISMATCH
 
 
+def test_fabricated_verified_evidence_fails_before_unrelated_missing(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[8]
+    manifest, run_bytes = _manifest(arm="C", paired_run_seed=seed)
+    bundle = workspace_tmp_path / "ckpt"
+    bundle.mkdir()
+    encoded, allowlist = _build_synthetic_checkpoint_bundle(
+        bundle,
+        arm="C",
+        paired_run_seed=seed,
+        run_id=manifest.run_id,
+        result_id=manifest.result_id,
+    )
+    ok = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=run_bytes,
+        checkpoint_metadata_bytes=encoded.metadata_bytes,
+        checkpoint_bundle_root=bundle,
+        checkpoint_tensor_allowlist=allowlist,
+    )
+    fabricated = Step600ReconstructionEvidence(
+        disposition=Step600ReconstructionDisposition.VERIFIED_STRUCTURAL,
+        schema=ok.schema,
+        status=ok.status,
+        arm=ok.arm,
+        paired_run_seed=ok.paired_run_seed,
+        completed_step=600,
+        run_id=ok.run_id,
+        result_id=ok.result_id,
+        run_manifest_sha256=ok.run_manifest_sha256,
+        checkpoint_metadata_sha256=ok.checkpoint_metadata_sha256,
+        model_state_sha256="a" * 64,
+        model_configuration_sha256="b" * 64,
+        encoder_version=ok.encoder_version,
+        experiment_source_commit=ok.experiment_source_commit,
+        environment_identity_sha256=ok.environment_identity_sha256,
+        checkpoint_bundle_relative_directory=None,
+        reconstruction_implementation_id=ok.reconstruction_implementation_id,
+        reconstruction_evidence_sha256=ok.reconstruction_evidence_sha256,
+        synthetic_fixture=False,
+        reasons=(),
+        notes=(),
+    )
+    bound = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=600,
+            run_manifest_bytes=run_bytes,
+            checkpoint_metadata_bytes=encoded.metadata_bytes,
+            checkpoint_bundle_root=bundle,
+            checkpoint_tensor_allowlist=allowlist,
+            step600_reconstruction_evidence=fabricated,
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert bound.state is Card4BindingState.MISMATCH
+
+
 def test_fail_outranks_missing_when_checkpoint_sources_are_present(
     workspace_tmp_path: Path,
 ) -> None:
