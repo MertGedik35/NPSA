@@ -488,6 +488,43 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
     assert caller_only.state is Card4BindingState.MISSING
     assert any("reconstruction" in reason for reason in caller_only.reasons)
 
+    # Individually sealed encode rows without model-state identity remain MISSING.
+    no_state_rows = []
+    for item in sealed:
+        no_state_rows.append(
+            build_card4_encode_observation(
+                session_id=item.session_id,
+                block_index=item.block_index,
+                encoder_version=item.encoder_version,
+                encode_input_digest=item.encode_input_digest,
+                encode_input_is_pre_fusion=True,
+                encode_input_is_not_fused=True,
+                prepare_snapshot_payload_sha256=item.prepare_snapshot_payload_sha256,
+                published_store_version=item.published_store_version,
+                model_state_sha256=None,
+                block_attestation_payload_sha256=item.block_attestation_payload_sha256,
+            )
+        )
+    missing_encode_state = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=train,
+            memorization_selection=select_memorization_episodes(train, per_family=1),
+            selected_episode=train[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=evidence,
+            encode_observations=tuple(no_state_rows),
+            experiment_commit=COMMIT,
+        )
+    )
+    assert missing_encode_state.state is Card4BindingState.MISSING
+    assert any("model_state_sha256 is missing" in reason for reason in missing_encode_state.reasons)
+
 
 def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
     train = _balanced_train_pair()

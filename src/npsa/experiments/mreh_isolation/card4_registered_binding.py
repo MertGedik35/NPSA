@@ -626,10 +626,12 @@ def _bind_encode_observations_to_attestations(
                     "encode observation published_store_version disagrees with attestation",
                 ),
             )
-        if (
-            observation.model_state_sha256 is not None
-            and observation.model_state_sha256 != model_state
-        ):
+        if observation.model_state_sha256 is None:
+            return Card4BindingResult(
+                state=Card4BindingState.MISSING,
+                reasons=("encode observation model_state_sha256 is missing",),
+            )
+        if observation.model_state_sha256 != model_state:
             return Card4BindingResult(
                 state=Card4BindingState.MISMATCH,
                 reasons=(
