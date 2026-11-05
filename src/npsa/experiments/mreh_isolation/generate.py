@@ -31,6 +31,12 @@ from .balance import (
     validate_registered_count_plan,
     validate_registered_dataset_balance,
 )
+from .dataset_generation_authorization import (
+    DatasetGenerationAuthorizationCandidate,
+    DatasetGenerationAuthorizationCrossRefs,
+    refuse_authorized_registered_dataset_generation,
+    verify_dataset_generation_authorization_candidate,
+)
 from .generator import generate_fixture_episode
 from .manifests import (
     MAX_FIXTURE_MANIFEST_EPISODES,
@@ -185,12 +191,21 @@ def refuse_registered_scientific_dataset_generation(
     machine_role: str | None = None,
     reviewed: bool | None = None,
     official_preflight_pass_claimed: bool = False,
+    dataset_authorization_candidate: DatasetGenerationAuthorizationCandidate | None = None,
+    dataset_authorization_cross_refs: DatasetGenerationAuthorizationCrossRefs | None = None,
 ) -> None:
     """Fail closed: registered scientific dataset generation is not authorized."""
 
     del machine_role, reviewed, official_preflight_pass_claimed
     if authorization is not None:
         require_sha256("authorization_sha256", authorization.authorization_sha256)
+    if dataset_authorization_candidate is not None:
+        verification = verify_dataset_generation_authorization_candidate(
+            dataset_authorization_candidate,
+            cross_refs=dataset_authorization_cross_refs,
+            execution_authorization=authorization,
+        )
+        refuse_authorized_registered_dataset_generation(verification)
     raise PermissionError(
         "registered scientific dataset generation is prohibited: "
         + MISSING_REGISTERED_DATASET_AUTHORIZATION_REQUIREMENTS
@@ -527,16 +542,27 @@ def generate_and_publish_registered_dataset(
     authorization: ExecutionAuthorization | None = None,
     machine_role: str | None = None,
     official_preflight_pass_claimed: bool = False,
+    dataset_authorization_candidate: DatasetGenerationAuthorizationCandidate | None = None,
+    dataset_authorization_cross_refs: DatasetGenerationAuthorizationCrossRefs | None = None,
 ) -> RegisteredDatasetIdentity:
     """Registered scientific generation entrypoint — fail-closed under 0.1.3-draft."""
 
+    destination = relative_directory
     del root, relative_directory
     require_git_sha("source_commit", source_commit)
+    bound_refs = dataset_authorization_cross_refs
+    if dataset_authorization_candidate is not None and bound_refs is None:
+        bound_refs = DatasetGenerationAuthorizationCrossRefs(
+            expected_experiment_source_commit=source_commit,
+            expected_artifact_destination=destination,
+        )
     refuse_registered_scientific_dataset_generation(
         authorization=authorization,
         machine_role=machine_role,
         reviewed=None if authorization is None else authorization.reviewed,
         official_preflight_pass_claimed=official_preflight_pass_claimed,
+        dataset_authorization_candidate=dataset_authorization_candidate,
+        dataset_authorization_cross_refs=bound_refs,
     )
     raise AssertionError("unreachable")
 
