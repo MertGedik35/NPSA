@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+
 import pytest
 
 from npsa.experiments.mreh_isolation.card_a_audit_plan import (
@@ -15,6 +17,7 @@ from npsa.experiments.mreh_isolation.card_a_audit_plan import (
 )
 from npsa.experiments.mreh_isolation.card_a_coverage_policy import (
     CARD_A_AUDITED_MODEL_STATES,
+    CARD_A_DOMAIN_EPISODE_COUNTS,
     CARD_A_FORWARDS_PER_EPISODE_STATE,
     CARD_A_MUTATION_CUTS,
     CARD_A_MUTATION_OPERATOR,
@@ -31,13 +34,19 @@ from npsa.experiments.mreh_isolation.manifests import (
     select_memorization_episodes,
     serialize_fixture_manifest,
 )
+from npsa.experiments.mreh_isolation.registered_dataset import (
+    REGISTERED_DATASET_SEED,
+    build_registered_dataset_identity_from_membership,
+    serialize_registered_dataset_identity,
+)
 from npsa.experiments.mreh_isolation.schema import (
+    GENERATOR_VERSION,
     ContractValidationError,
     LayoutTemplate,
     QueryFamily,
     Split,
 )
-from mreh_isolation_helpers import sealed_episode
+from mreh_isolation_helpers import SOURCE_COMMIT, sealed_episode
 
 
 def _synthetic_population():
@@ -335,6 +344,98 @@ def test_rejects_sealed_census_tamper_and_unbound_train_bytes() -> None:
             train_episodes=other_train,
             memorization_selection=select_memorization_episodes(other_train, per_family=1),
             synthetic_fixture=True,
+        )
+
+
+def _registered_c3_identity_and_domains():
+    def digest(label: str) -> str:
+        return hashlib.sha256(label.encode("utf-8")).hexdigest()
+
+    train = tuple(sorted(digest(f"train-{index}") for index in range(2048)))
+    memorization = MemorizationSelection(
+        direct_episode_hashes=train[:256],
+        composition_episode_hashes=train[256:512],
+    )
+    membership = {
+        Split.TRAIN: train,
+        Split.MEMORIZATION: tuple(sorted(memorization.episode_hashes)),
+        Split.SEEN_COMPOSITION: tuple(
+            sorted(digest(f"seen-{index}") for index in range(512))
+        ),
+        Split.UNSEEN_BINDING: tuple(
+            sorted(digest(f"unseen-{index}") for index in range(512))
+        ),
+        Split.HELDOUT_COMPOSITION: tuple(
+            sorted(digest(f"heldout-{index}") for index in range(512))
+        ),
+    }
+    identity = build_registered_dataset_identity_from_membership(
+        generator_version=GENERATOR_VERSION,
+        source_commit=SOURCE_COMMIT,
+        dataset_seed=REGISTERED_DATASET_SEED,
+        split_episode_hashes=membership,
+        memorization_selection=memorization,
+    )
+    return identity, memorization, identity.domain_episode_hashes()
+
+
+def test_sha_only_full_shape_remains_non_authoritative() -> None:
+    identity, memorization, domains = _registered_c3_identity_and_domains()
+    plan = materialize_card_a_c3_audit_plan(
+        dataset_manifest_sha256=identity.dataset_manifest_sha256,
+        domain_episode_hashes=domains,
+        train_episodes=(),
+        memorization_selection=memorization,
+        synthetic_fixture=False,
+    )
+    assert plan.authoritative_registered_source is False
+    assert plan.registered_population_complete is False
+    assert plan.cell_count == CARD_A_AUDIT_CELL_COUNT
+    assert plan.forward_count == CARD_A_PLANNED_FORWARD_COUNT
+
+
+def test_authoritative_registered_identity_binds_c3_plan() -> None:
+    identity, memorization, domains = _registered_c3_identity_and_domains()
+    sealed = serialize_registered_dataset_identity(identity)
+    plan = materialize_card_a_c3_audit_plan(
+        dataset_manifest_sha256=identity.dataset_manifest_sha256,
+        registered_dataset_identity_bytes=sealed,
+        domain_episode_hashes=domains,
+        train_episodes=(),
+        memorization_selection=memorization,
+        synthetic_fixture=False,
+    )
+    assert plan.authoritative_registered_source is True
+    assert plan.registered_population_complete is True
+    assert plan.cell_count == 122_880
+    assert all(
+        len(plan.domain_episode_hashes[domain]) == count
+        for domain, count in CARD_A_DOMAIN_EPISODE_COUNTS.items()
+    )
+    rebuilt = reconstruct_card_a_c3_audit_plan_from_sealed_fields(
+        plan,
+        train_episodes=(),
+        memorization_selection=memorization,
+        registered_dataset_identity_bytes=sealed,
+    )
+    assert rebuilt.plan_sha256 == plan.plan_sha256
+    with pytest.raises(ContractValidationError, match="fixture manifests cannot authorize"):
+        materialize_card_a_c3_audit_plan(
+            dataset_manifest_sha256=identity.dataset_manifest_sha256,
+            dataset_manifest_bytes=serialize_fixture_manifest(
+                build_fixture_manifest(
+                    (
+                        sealed_episode(episode_id=1, query_family=QueryFamily.DIRECT),
+                        sealed_episode(
+                            episode_id=2, query_family=QueryFamily.COMPOSITION
+                        ),
+                    )
+                )
+            ),
+            domain_episode_hashes=domains,
+            train_episodes=(),
+            memorization_selection=memorization,
+            synthetic_fixture=False,
         )
 
 
