@@ -120,8 +120,7 @@ class CardAAuditPlan:
     plan_sha256: str
     synthetic_fixture: bool
     registered_population_complete: bool
-    step0_model_state_sha256: str | None
-    step600_checkpoint_metadata_sha256: str | None
+    model_authority_by_run_step: Mapping[str, str]
 
     def __post_init__(self) -> None:
         if self.schema != CARD_A_AUDIT_PLAN_SCHEMA:
@@ -140,13 +139,6 @@ class CardAAuditPlan:
             raise ContractValidationError(
                 "registered_population_complete must be a bool"
             )
-        if self.step0_model_state_sha256 is not None:
-            require_sha256("step0_model_state_sha256", self.step0_model_state_sha256)
-        if self.step600_checkpoint_metadata_sha256 is not None:
-            require_sha256(
-                "step600_checkpoint_metadata_sha256",
-                self.step600_checkpoint_metadata_sha256,
-            )
         sealed_domains = MappingProxyType(
             _normalize_domain_episode_hashes(self.domain_episode_hashes)
         )
@@ -155,6 +147,15 @@ class CardAAuditPlan:
         object.__setattr__(self, "paired_run_seeds", tuple(self.paired_run_seeds))
         object.__setattr__(self, "audited_model_states", tuple(self.audited_model_states))
         object.__setattr__(self, "mutation_cuts", tuple(self.mutation_cuts))
+        sealed_authority = MappingProxyType(
+            _normalize_model_authority_by_run_step(
+                self.model_authority_by_run_step,
+                arms=self.arms,
+                paired_run_seeds=self.paired_run_seeds,
+                audited_model_states=self.audited_model_states,
+            )
+        )
+        object.__setattr__(self, "model_authority_by_run_step", sealed_authority)
         expected_cells = (
             sum(len(hashes) for hashes in sealed_domains.values())
             * len(self.arms)
@@ -183,8 +184,7 @@ class CardAAuditPlan:
             forward_count=self.forward_count,
             synthetic_fixture=self.synthetic_fixture,
             registered_population_complete=self.registered_population_complete,
-            step0_model_state_sha256=self.step0_model_state_sha256,
-            step600_checkpoint_metadata_sha256=self.step600_checkpoint_metadata_sha256,
+            model_authority_by_run_step=sealed_authority,
         )
         if self.plan_sha256 != sha256_hex(canonical_json_bytes(expected)):
             raise ContractValidationError("plan_sha256 disagrees with sealed plan payload")
@@ -252,8 +252,7 @@ def materialize_card_a_c3_audit_plan(
     train_episodes: Sequence[GeneratedEpisode],
     memorization_selection: MemorizationSelection,
     dataset_manifest_bytes: bytes | None = None,
-    step0_model_state_sha256: str | None = None,
-    step600_checkpoint_metadata_sha256: str | None = None,
+    model_authority_by_run_step: Mapping[str, str] | None = None,
     arms: Sequence[str] = CARD_A_REGISTERED_ARMS,
     paired_run_seeds: Sequence[int] = CARD_A_REGISTERED_SEEDS,
     audited_model_states: Sequence[int] = CARD_A_AUDITED_MODEL_STATES,
@@ -318,12 +317,12 @@ def materialize_card_a_c3_audit_plan(
         if forward_count != CARD_A_PLANNED_FORWARD_COUNT:
             raise ContractValidationError("registered Card A forward census mismatch")
 
-    if step0_model_state_sha256 is not None:
-        require_sha256("step0_model_state_sha256", step0_model_state_sha256)
-    if step600_checkpoint_metadata_sha256 is not None:
-        require_sha256(
-            "step600_checkpoint_metadata_sha256", step600_checkpoint_metadata_sha256
-        )
+    authority = _normalize_model_authority_by_run_step(
+        model_authority_by_run_step or {},
+        arms=tuple(arms),
+        paired_run_seeds=tuple(paired_run_seeds),
+        audited_model_states=tuple(audited_model_states),
+    )
 
     payload = _plan_digest_payload(
         dataset_manifest_sha256=dataset_manifest_sha256,
@@ -338,8 +337,7 @@ def materialize_card_a_c3_audit_plan(
         forward_count=forward_count,
         synthetic_fixture=synthetic_fixture,
         registered_population_complete=registered_complete,
-        step0_model_state_sha256=step0_model_state_sha256,
-        step600_checkpoint_metadata_sha256=step600_checkpoint_metadata_sha256,
+        model_authority_by_run_step=authority,
     )
     digest = sha256_hex(canonical_json_bytes(payload))
     return CardAAuditPlan(
@@ -360,22 +358,34 @@ def materialize_card_a_c3_audit_plan(
         plan_sha256=digest,
         synthetic_fixture=synthetic_fixture,
         registered_population_complete=registered_complete,
-        step0_model_state_sha256=step0_model_state_sha256,
-        step600_checkpoint_metadata_sha256=step600_checkpoint_metadata_sha256,
+        model_authority_by_run_step=authority,
     )
 
 
-def required_model_authority_for_step(
+def model_authority_key(arm: str, paired_run_seed: int, audited_step: int) -> str:
+    """Canonical arm×seed×step authority map key."""
+
+    if arm not in CARD_A_REGISTERED_ARMS:
+        raise ContractValidationError("authority key arm is not registered")
+    if paired_run_seed not in CARD_A_REGISTERED_SEEDS:
+        raise ContractValidationError("authority key seed is not registered")
+    if audited_step not in CARD_A_AUDITED_MODEL_STATES:
+        raise ContractValidationError("authority key audited_step must be 0 or 600")
+    return f"{arm}:{paired_run_seed}:{audited_step}"
+
+
+def required_model_authority_for_cell(
     plan: CardAAuditPlan,
+    *,
+    arm: str,
+    paired_run_seed: int,
     audited_step: int,
 ) -> str | None:
-    """Resolve planned authority reference for a model state; never invent digests."""
+    """Resolve planned authority for one run/state; never invent digests."""
 
-    if audited_step == 0:
-        return plan.step0_model_state_sha256
-    if audited_step == 600:
-        return plan.step600_checkpoint_metadata_sha256
-    raise ContractValidationError("audited_step must be 0 or 600")
+    return plan.model_authority_by_run_step.get(
+        model_authority_key(arm, paired_run_seed, audited_step)
+    )
 
 
 def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]:
@@ -394,8 +404,11 @@ def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]
                             arm=arm,
                             paired_run_seed=seed,
                             audited_step=step,
-                            required_model_authority_sha256=required_model_authority_for_step(
-                                plan, step
+                            required_model_authority_sha256=required_model_authority_for_cell(
+                                plan,
+                                arm=arm,
+                                paired_run_seed=seed,
+                                audited_step=step,
                             ),
                         )
                         index += 1
@@ -406,11 +419,17 @@ def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]
 def classify_plan_authority(plan: CardAAuditPlan) -> CardAEvidenceState:
     """Authority for executing planned cells; missing refs stay MISSING.
 
-    Present step-0/step-600 references are planning readiness only. This helper
+    Present arm×seed×step references are planning readiness only. This helper
     never returns production PASS.
     """
 
-    if plan.step0_model_state_sha256 is None or plan.step600_checkpoint_metadata_sha256 is None:
+    expected_keys = {
+        model_authority_key(arm, seed, step)
+        for arm in plan.arms
+        for seed in plan.paired_run_seeds
+        for step in plan.audited_model_states
+    }
+    if set(plan.model_authority_by_run_step) != expected_keys:
         return CardAEvidenceState.MISSING
     return CardAEvidenceState.MISSING
 
@@ -603,6 +622,32 @@ def _assert_train_and_domain_membership_match_sealed(
             )
 
 
+def _normalize_model_authority_by_run_step(
+    model_authority_by_run_step: Mapping[str, str] | None,
+    *,
+    arms: Sequence[str],
+    paired_run_seeds: Sequence[int],
+    audited_model_states: Sequence[int],
+) -> dict[str, str]:
+    allowed = {
+        model_authority_key(arm, seed, step)
+        for arm in arms
+        for seed in paired_run_seeds
+        for step in audited_model_states
+    }
+    normalized: dict[str, str] = {}
+    for key, digest in (model_authority_by_run_step or {}).items():
+        if key not in allowed:
+            raise ContractValidationError(
+                "model authority key is outside the plan arm×seed×step census"
+            )
+        require_sha256(f"model_authority_by_run_step[{key}]", digest)
+        if key in normalized:
+            raise ContractValidationError("duplicate model authority key")
+        normalized[key] = digest
+    return {key: normalized[key] for key in sorted(normalized)}
+
+
 def _plan_digest_payload(
     *,
     dataset_manifest_sha256: str,
@@ -617,8 +662,7 @@ def _plan_digest_payload(
     forward_count: int,
     synthetic_fixture: bool,
     registered_population_complete: bool,
-    step0_model_state_sha256: str | None,
-    step600_checkpoint_metadata_sha256: str | None,
+    model_authority_by_run_step: Mapping[str, str],
 ) -> dict[str, object]:
     return {
         "arms": list(arms),
@@ -632,14 +676,16 @@ def _plan_digest_payload(
         "forward_count": forward_count,
         "forwards_per_episode_state": forwards_per_episode_state,
         "gate": CARD_A_GATE,
+        "model_authority_by_run_step": {
+            key: model_authority_by_run_step[key]
+            for key in sorted(model_authority_by_run_step)
+        },
         "mutation_cuts": list(mutation_cuts),
         "mutation_operator": mutation_operator,
         "paired_run_seeds": list(paired_run_seeds),
         "policy_id": CARD_A_POLICY_ID,
         "registered_population_complete": registered_population_complete,
         "schema": CARD_A_AUDIT_PLAN_SCHEMA,
-        "step0_model_state_sha256": step0_model_state_sha256,
-        "step600_checkpoint_metadata_sha256": step600_checkpoint_metadata_sha256,
         "synthetic_fixture": synthetic_fixture,
     }
 
@@ -664,8 +710,7 @@ def reconstruct_card_a_c3_audit_plan_from_sealed_fields(
             domain_episode_hashes=plan.domain_episode_hashes,
             train_episodes=train_episodes,
             memorization_selection=memorization_selection,
-            step0_model_state_sha256=plan.step0_model_state_sha256,
-            step600_checkpoint_metadata_sha256=plan.step600_checkpoint_metadata_sha256,
+            model_authority_by_run_step=plan.model_authority_by_run_step,
             arms=plan.arms,
             paired_run_seeds=plan.paired_run_seeds,
             audited_model_states=plan.audited_model_states,
@@ -685,8 +730,7 @@ def reconstruct_card_a_c3_audit_plan_from_sealed_fields(
             domain_episode_hashes=plan.domain_episode_hashes,
             train_episodes=train_episodes,
             memorization_selection=memorization_selection,
-            step0_model_state_sha256=plan.step0_model_state_sha256,
-            step600_checkpoint_metadata_sha256=plan.step600_checkpoint_metadata_sha256,
+            model_authority_by_run_step=plan.model_authority_by_run_step,
             arms=plan.arms,
             paired_run_seeds=plan.paired_run_seeds,
             audited_model_states=plan.audited_model_states,
@@ -714,6 +758,7 @@ __all__ = [
     "detect_audit_cell_coverage_gaps",
     "iter_card_a_audit_cells",
     "materialize_card_a_c3_audit_plan",
+    "model_authority_key",
     "reconstruct_card_a_c3_audit_plan_from_sealed_fields",
-    "required_model_authority_for_step",
+    "required_model_authority_for_cell",
 ]

@@ -10,6 +10,7 @@ from npsa.experiments.mreh_isolation.card_a_audit_plan import (
     detect_audit_cell_coverage_gaps,
     iter_card_a_audit_cells,
     materialize_card_a_c3_audit_plan,
+    model_authority_key,
     reconstruct_card_a_c3_audit_plan_from_sealed_fields,
 )
 from npsa.experiments.mreh_isolation.card_a_coverage_policy import (
@@ -217,16 +218,30 @@ def test_authority_missing_and_ledger_separation() -> None:
         synthetic_fixture=True,
     )
     assert classify_plan_authority(plan) is CardAEvidenceState.MISSING
+    one_run = {
+        model_authority_key("A", CARD_A_REGISTERED_SEEDS[0], 0): "a" * 64,
+        model_authority_key("A", CARD_A_REGISTERED_SEEDS[0], 600): "b" * 64,
+    }
     with_auth = materialize_card_a_c3_audit_plan(
         dataset_manifest_sha256=dataset.dataset_manifest_sha256,
         domain_episode_hashes=domains,
         train_episodes=train,
         memorization_selection=memorization,
-        step0_model_state_sha256="a" * 64,
-        step600_checkpoint_metadata_sha256="b" * 64,
+        model_authority_by_run_step=one_run,
         synthetic_fixture=True,
     )
     assert classify_plan_authority(with_auth) is CardAEvidenceState.MISSING
+    cells = list(iter_card_a_audit_cells(with_auth))
+    matched = [
+        cell
+        for cell in cells
+        if cell.arm == "A" and cell.paired_run_seed == CARD_A_REGISTERED_SEEDS[0]
+    ]
+    assert matched[0].required_model_authority_sha256 == "a" * 64
+    assert matched[1].required_model_authority_sha256 == "b" * 64
+    assert any(
+        cell.arm == "B" and cell.required_model_authority_sha256 is None for cell in cells
+    )
 
     empty = CardAAuditEvidenceLedger(
         plan_sha256=plan.plan_sha256,
@@ -339,15 +354,25 @@ def test_rejects_incorrect_state_coverage_and_detects_cell_gaps() -> None:
         domain_episode_hashes=domains,
         train_episodes=train,
         memorization_selection=memorization,
-        step0_model_state_sha256="a" * 64,
+        model_authority_by_run_step={
+            model_authority_key("A", CARD_A_REGISTERED_SEEDS[0], 0): "a" * 64,
+        },
         synthetic_fixture=True,
     )
-    assert plan.step600_checkpoint_metadata_sha256 is None
+    assert model_authority_key("A", CARD_A_REGISTERED_SEEDS[0], 600) not in (
+        plan.model_authority_by_run_step
+    )
     cells = list(iter_card_a_audit_cells(plan))
     assert all(
-        (cell.required_model_authority_sha256 == "a" * 64)
-        if cell.audited_step == 0
-        else (cell.required_model_authority_sha256 is None)
+        (
+            cell.required_model_authority_sha256 == "a" * 64
+            if (
+                cell.arm == "A"
+                and cell.paired_run_seed == CARD_A_REGISTERED_SEEDS[0]
+                and cell.audited_step == 0
+            )
+            else cell.required_model_authority_sha256 is None
+        )
         for cell in cells
     )
     missing, duplicated = detect_audit_cell_coverage_gaps(
