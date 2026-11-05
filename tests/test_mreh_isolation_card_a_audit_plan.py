@@ -347,17 +347,25 @@ def test_rejects_sealed_census_tamper_and_unbound_train_bytes() -> None:
         )
 
 
-def _registered_c3_identity_and_domains():
+def _registered_c3_train_and_identity():
     def digest(label: str) -> str:
         return hashlib.sha256(label.encode("utf-8")).hexdigest()
 
-    train = tuple(sorted(digest(f"train-{index}") for index in range(2048)))
-    memorization = MemorizationSelection(
-        direct_episode_hashes=train[:256],
-        composition_episode_hashes=train[256:512],
+    train_episodes = tuple(
+        sealed_episode(
+            episode_id=index,
+            query_family=(
+                QueryFamily.DIRECT if index < 1024 else QueryFamily.COMPOSITION
+            ),
+        )
+        for index in range(2048)
+    )
+    memorization = select_memorization_episodes(train_episodes, per_family=256)
+    train_hashes = tuple(
+        sorted(episode.hashes.episode_sha256 for episode in train_episodes)
     )
     membership = {
-        Split.TRAIN: train,
+        Split.TRAIN: train_hashes,
         Split.MEMORIZATION: tuple(sorted(memorization.episode_hashes)),
         Split.SEEN_COMPOSITION: tuple(
             sorted(digest(f"seen-{index}") for index in range(512))
@@ -376,15 +384,15 @@ def _registered_c3_identity_and_domains():
         split_episode_hashes=membership,
         memorization_selection=memorization,
     )
-    return identity, memorization, identity.domain_episode_hashes()
+    return train_episodes, identity, memorization, identity.domain_episode_hashes()
 
 
 def test_sha_only_full_shape_remains_non_authoritative() -> None:
-    identity, memorization, domains = _registered_c3_identity_and_domains()
+    train_episodes, identity, memorization, domains = _registered_c3_train_and_identity()
     plan = materialize_card_a_c3_audit_plan(
         dataset_manifest_sha256=identity.dataset_manifest_sha256,
         domain_episode_hashes=domains,
-        train_episodes=(),
+        train_episodes=train_episodes,
         memorization_selection=memorization,
         synthetic_fixture=False,
     )
@@ -395,13 +403,13 @@ def test_sha_only_full_shape_remains_non_authoritative() -> None:
 
 
 def test_authoritative_registered_identity_binds_c3_plan() -> None:
-    identity, memorization, domains = _registered_c3_identity_and_domains()
+    train_episodes, identity, memorization, domains = _registered_c3_train_and_identity()
     sealed = serialize_registered_dataset_identity(identity)
     plan = materialize_card_a_c3_audit_plan(
         dataset_manifest_sha256=identity.dataset_manifest_sha256,
         registered_dataset_identity_bytes=sealed,
         domain_episode_hashes=domains,
-        train_episodes=(),
+        train_episodes=train_episodes,
         memorization_selection=memorization,
         synthetic_fixture=False,
     )
@@ -414,11 +422,20 @@ def test_authoritative_registered_identity_binds_c3_plan() -> None:
     )
     rebuilt = reconstruct_card_a_c3_audit_plan_from_sealed_fields(
         plan,
-        train_episodes=(),
+        train_episodes=train_episodes,
         memorization_selection=memorization,
         registered_dataset_identity_bytes=sealed,
     )
     assert rebuilt.plan_sha256 == plan.plan_sha256
+    with pytest.raises(ContractValidationError, match="full sealed train episode set"):
+        materialize_card_a_c3_audit_plan(
+            dataset_manifest_sha256=identity.dataset_manifest_sha256,
+            registered_dataset_identity_bytes=sealed,
+            domain_episode_hashes=domains,
+            train_episodes=(),
+            memorization_selection=memorization,
+            synthetic_fixture=False,
+        )
     with pytest.raises(ContractValidationError, match="fixture manifests cannot authorize"):
         materialize_card_a_c3_audit_plan(
             dataset_manifest_sha256=identity.dataset_manifest_sha256,
@@ -433,7 +450,7 @@ def test_authoritative_registered_identity_binds_c3_plan() -> None:
                 )
             ),
             domain_episode_hashes=domains,
-            train_episodes=(),
+            train_episodes=train_episodes,
             memorization_selection=memorization,
             synthetic_fixture=False,
         )

@@ -672,32 +672,26 @@ def _bind_plan_membership_to_registered_identity(
         raise ContractValidationError(
             "memorization selection disagrees with sealed registered identity"
         )
-    if train_episodes:
-        if any(episode.spec.split is not Split.TRAIN for episode in train_episodes):
-            raise ContractValidationError("memorization projection source must be train")
-        train_hashes = tuple(
-            sorted(episode.hashes.episode_sha256 for episode in train_episodes)
+    # Authoritative C3 completeness requires sealed train bodies so the
+    # algorithmic 256+256 projection can be recomputed, not merely asserted.
+    if len(train_episodes) != len(identity.train_episode_hashes()):
+        raise ContractValidationError(
+            "authoritative registered Card A requires the full sealed train episode set"
         )
-        if len(train_episodes) == len(identity.train_episode_hashes()):
-            if train_hashes != identity.train_episode_hashes():
-                raise ContractValidationError(
-                    "train episode hashes disagree with sealed registered identity"
-                )
-            expected = select_memorization_episodes(
-                tuple(train_episodes),
-                per_family=len(memorization_selection.direct_episode_hashes),
-            )
-            if memorization_selection != expected:
-                raise ContractValidationError(
-                    "Card A memorization must equal the sealed train projection"
-                )
-        else:
-            train_set = set(identity.train_episode_hashes())
-            for episode in train_episodes:
-                if episode.hashes.episode_sha256 not in train_set:
-                    raise ContractValidationError(
-                        "train episode is outside sealed registered train membership"
-                    )
+    if any(episode.spec.split is not Split.TRAIN for episode in train_episodes):
+        raise ContractValidationError("memorization projection source must be train")
+    train_hashes = tuple(
+        sorted(episode.hashes.episode_sha256 for episode in train_episodes)
+    )
+    if train_hashes != identity.train_episode_hashes():
+        raise ContractValidationError(
+            "train episode hashes disagree with sealed registered identity"
+        )
+    assert_memorization_projection_registered(
+        train_episodes=train_episodes,
+        memorization_selection=memorization_selection,
+        memorization_hashes=domain_episode_hashes["memorization"],
+    )
     return identity
 
 

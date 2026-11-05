@@ -42,6 +42,7 @@ from .schema import (
 from .serialization import (
     canonical_json_bytes,
     canonical_json_line,
+    compute_episode_hashes,
     episode_from_primitive,
     episode_primitive,
     sha256_hex,
@@ -562,6 +563,11 @@ def _canonicalize_physical_episodes(
     identities: set[tuple[str, int]] = set()
     for episode in episodes:
         episode.validate_structure()
+        recomputed = compute_episode_hashes(episode.spec)
+        if episode.hashes != recomputed:
+            raise ContractValidationError(
+                "episode hashes disagree with recomputed token/metadata digests"
+            )
         if episode.spec.generator_version != first.spec.generator_version:
             raise ContractValidationError("mixed generator versions in registered dataset")
         if episode.spec.source_commit != first.spec.source_commit:
