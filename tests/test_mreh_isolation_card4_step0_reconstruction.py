@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import inspect
-
 import pytest
 
-from npsa.experiments.mreh_isolation import card4_registered_binding as binding_mod
 from npsa.experiments.mreh_isolation.arms import (
     ArmName,
     construct_registered_arms,
@@ -13,7 +10,6 @@ from npsa.experiments.mreh_isolation.arms import (
 )
 from npsa.experiments.mreh_isolation.card4_freeze_candidate import (
     CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE,
-    assert_production_pass_still_blocked,
 )
 from npsa.experiments.mreh_isolation.card4_provisional_evidence import (
     refuse_correctness_evidence_production_pass_injection,
@@ -21,7 +17,9 @@ from npsa.experiments.mreh_isolation.card4_provisional_evidence import (
 from npsa.experiments.mreh_isolation.card4_registered_binding import (
     Card4AuthoritativeSources,
     Card4BindingState,
+    assert_production_pass_still_blocked,
     bind_card4_registered_sources,
+    classify_step0_terminal_missing_reason,
 )
 from npsa.experiments.mreh_isolation.card4_step0_reconstruction import (
     STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
@@ -277,11 +275,58 @@ def test_tampered_typed_evidence_fails_independent_verification() -> None:
     assert any("disagrees" in reason for reason in verified.reasons)
 
 
-def test_step0_terminal_reason_is_not_self_attested_after_independent_verify() -> None:
-    source = inspect.getsource(binding_mod.bind_card4_registered_sources)
-    assert "self-attested" not in source
-    assert "independently verified" in source
-    assert "synthetic step-0 compatibility path is non-authoritative" in source
+def test_step0_authority_modes_are_behaviorally_distinct() -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[5]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    verified = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    assert verified.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+    authoritative = Card4AuthoritativeSources(
+        audited_step=0,
+        step0_reconstruction_evidence=verified,
+        synthetic_step0_compatibility=False,
+    )
+    synthetic = Card4AuthoritativeSources(
+        audited_step=0,
+        step0_model_state_sha256=verified.model_state_sha256,
+        step0_model_state_reconstructed=True,
+        synthetic_step0_compatibility=True,
+    )
+    boolean_only = Card4AuthoritativeSources(
+        audited_step=0,
+        step0_model_state_sha256=verified.model_state_sha256,
+        step0_model_state_reconstructed=True,
+        synthetic_step0_compatibility=False,
+    )
+    auth_reason = classify_step0_terminal_missing_reason(authoritative)
+    synth_reason = classify_step0_terminal_missing_reason(synthetic)
+    bool_reason = classify_step0_terminal_missing_reason(boolean_only)
+    assert "independently verified" in auth_reason
+    assert "synthetic step-0 compatibility" in synth_reason
+    assert "standalone" in bool_reason
+    assert auth_reason != synth_reason != bool_reason
+    assert "self-attested" not in auth_reason
+    assert "self-attested" not in synth_reason
+    assert "self-attested" not in bool_reason
+
+    # Binding early-gate behavior: Boolean-only remains MISSING; independent
+    # VERIFY path still cannot unlock production PASS.
+    boolean_bind = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest_bytes=payload,
+            step0_model_state_sha256=verified.model_state_sha256,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert boolean_bind.state is Card4BindingState.MISSING
+    assert any("standalone" in reason for reason in boolean_bind.reasons)
+    with pytest.raises(ContractValidationError, match="cannot inject production"):
+        assert_production_pass_still_blocked()
 
 
 def test_step0_and_step600_paths_remain_distinct() -> None:

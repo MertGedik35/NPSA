@@ -726,32 +726,11 @@ def bind_card4_registered_sources(
         )
 
     # Under 0.1.3-draft, independently verified step-0 structural identity still
-    # does not unlock Card4BindingState.VERIFIED / production PASS. Distinguish
-    # that draft-policy hold from the obsolete Boolean-only claim wording.
+    # does not unlock Card4BindingState.VERIFIED / production PASS.
     if sources.audited_step == 0:
-        if (
-            sources.step0_reconstruction_evidence is not None
-            and sources.step0_reconstruction_evidence.disposition
-            is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
-            and not sources.synthetic_step0_compatibility
-        ):
-            reason = (
-                "step-0 structural model identity independently verified; "
-                "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft "
-                "pending sealed reconstruction publication artifact"
-            )
-        elif sources.synthetic_step0_compatibility:
-            reason = (
-                "synthetic step-0 compatibility path is non-authoritative under "
-                "0.1.3-draft"
-            )
-        else:
-            reason = (
-                "step-0 authoritative binding remains MISSING under 0.1.3-draft"
-            )
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
-            reasons=(reason,),
+            reasons=(classify_step0_terminal_missing_reason(sources),),
             derived_authority=derived,
             census_selection=census,
         )
@@ -762,6 +741,40 @@ def bind_card4_registered_sources(
         derived_authority=derived,
         census_selection=census,
     )
+
+
+def classify_step0_terminal_missing_reason(sources: Card4AuthoritativeSources) -> str:
+    """Behaviorally distinguish authoritative / synthetic / unsupported step-0 modes.
+
+    Always returns a MISSING-class reason under 0.1.3-draft; never unlocks PASS.
+    """
+
+    if sources.audited_step != 0:
+        raise ContractValidationError(
+            "step-0 terminal reason classification requires audited_step=0"
+        )
+    if (
+        sources.step0_reconstruction_evidence is not None
+        and sources.step0_reconstruction_evidence.disposition
+        is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+        and not sources.synthetic_step0_compatibility
+    ):
+        return (
+            "step-0 structural model identity independently verified; "
+            "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft "
+            "pending sealed reconstruction publication artifact"
+        )
+    if sources.synthetic_step0_compatibility:
+        return (
+            "synthetic step-0 compatibility path is non-authoritative under "
+            "0.1.3-draft"
+        )
+    if sources.step0_model_state_reconstructed:
+        return (
+            "step0_model_state_reconstructed=True is not standalone "
+            "reconstruction proof; provide verified step0_reconstruction_evidence"
+        )
+    return "step-0 authoritative binding remains MISSING under 0.1.3-draft"
 
 
 def assert_production_pass_still_blocked() -> None:
@@ -982,4 +995,5 @@ __all__ = [
     "assert_registered_card4_census_requirements",
     "bind_card4_registered_sources",
     "classify_registered_census_gate",
+    "classify_step0_terminal_missing_reason",
 ]
