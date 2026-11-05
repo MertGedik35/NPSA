@@ -33,6 +33,7 @@ from .card4_freeze_candidate import (
 from .card4_step0_reconstruction import (
     Step0ReconstructionDisposition,
     Step0ReconstructionEvidence,
+    independently_verify_step0_reconstruction_evidence,
 )
 from .card4_provisional_evidence import (
     Card4EvidenceState,
@@ -412,20 +413,47 @@ def bind_card4_registered_sources(
             and step0_evidence.disposition
             is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
         ):
-            model_state = step0_evidence.model_state_sha256
-            if step0_evidence.arm != run.arm_id:
+            if sources.run_manifest_bytes is None:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISSING,
+                    reasons=(
+                        "authoritative step-0 verification requires sealed "
+                        "run_manifest_bytes",
+                    ),
+                )
+            try:
+                verified = independently_verify_step0_reconstruction_evidence(
+                    step0_evidence,
+                    run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"step-0 independent verification failed: {error}",),
+                )
+            if (
+                verified.disposition
+                is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(verified.reasons)
+                    or ("step-0 evidence failed independent reconstruction",),
+                )
+            model_state = verified.model_state_sha256
+            if verified.arm != run.arm_id:
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
                     reasons=("step-0 reconstruction arm disagrees with run manifest",),
                 )
-            if step0_evidence.paired_run_seed != run.paired_run_seed:
+            if verified.paired_run_seed != run.paired_run_seed:
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
                     reasons=(
                         "step-0 reconstruction paired seed disagrees with run manifest",
                     ),
                 )
-            if step0_evidence.run_manifest_sha256 != run.run_manifest_sha256:
+            if verified.run_manifest_sha256 != run.run_manifest_sha256:
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
                     reasons=(
@@ -433,14 +461,14 @@ def bind_card4_registered_sources(
                         "sealed run",
                     ),
                 )
-            if step0_evidence.experiment_source_commit != sealed_commit:
+            if verified.experiment_source_commit != sealed_commit:
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
                     reasons=(
                         "step-0 reconstruction commit disagrees with sealed environment",
                     ),
                 )
-            if step0_evidence.encoder_version != encoder_version:
+            if verified.encoder_version != encoder_version:
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
                     reasons=(

@@ -23,7 +23,9 @@ from npsa.experiments.mreh_isolation.card4_registered_binding import (
 from npsa.experiments.mreh_isolation.card4_step0_reconstruction import (
     STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
     Step0ReconstructionDisposition,
+    Step0ReconstructionEvidence,
     apply_step0_reconstruction_to_authoritative_fields,
+    independently_verify_step0_reconstruction_evidence,
     reconstruct_registered_step0_model_identity,
     refuse_boolean_only_step0_claim,
 )
@@ -234,6 +236,42 @@ def test_fail_outranks_missing_and_production_pass_refused() -> None:
         )
     )
     assert result.state is Card4BindingState.MISMATCH
+
+
+def test_tampered_typed_evidence_fails_independent_verification() -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[0]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    ok = reconstruct_registered_step0_model_identity(
+        arm="A", paired_run_seed=seed, run_manifest_bytes=payload
+    )
+    assert ok.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+    tampered = Step0ReconstructionEvidence(
+        disposition=ok.disposition,
+        arm=ok.arm,
+        paired_run_seed=ok.paired_run_seed,
+        pre_intervention_state_sha256=ok.pre_intervention_state_sha256,
+        pre_intervention_configuration_sha256=ok.pre_intervention_configuration_sha256,
+        post_intervention_state_sha256="a" * 64,
+        post_intervention_configuration_sha256="b" * 64,
+        model_state_sha256="a" * 64,
+        model_configuration_sha256="b" * 64,
+        run_id=ok.run_id,
+        result_id=ok.result_id,
+        run_manifest_sha256=ok.run_manifest_sha256,
+        encoder_version=ok.encoder_version,
+        experiment_source_commit=ok.experiment_source_commit,
+        reconstruction_implementation_id=ok.reconstruction_implementation_id,
+        reconstruction_evidence_sha256=ok.reconstruction_evidence_sha256,
+        environment_identity_sha256=ok.environment_identity_sha256,
+        synthetic_fixture=False,
+        reasons=(),
+        notes=(),
+    )
+    verified = independently_verify_step0_reconstruction_evidence(
+        tampered, run_manifest_bytes=payload
+    )
+    assert verified.disposition is Step0ReconstructionDisposition.FAIL
+    assert any("disagrees" in reason for reason in verified.reasons)
 
 
 def test_step0_and_step600_paths_remain_distinct() -> None:

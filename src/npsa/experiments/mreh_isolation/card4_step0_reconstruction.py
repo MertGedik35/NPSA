@@ -33,7 +33,7 @@ from .runner_config import (
     deserialize_wp4_run_manifest,
     validate_wp4_run_manifest,
 )
-from .run_provenance import RunManifest
+from .run_provenance import RunManifest, serialize_run_manifest
 from .schema import REGISTERED_PAIRED_RUN_SEEDS, ContractValidationError
 from .serialization import canonical_json_bytes, sha256_hex
 
@@ -285,7 +285,14 @@ def _load_run_manifest(
         return manifest
     assert run_manifest is not None
     validate_wp4_run_manifest(run_manifest)
-    return run_manifest
+    # Object-only path must still prove self-digest integrity.
+    sealed = serialize_run_manifest(run_manifest)
+    round_trip = deserialize_wp4_run_manifest(sealed)
+    if round_trip != run_manifest:
+        raise ContractValidationError(
+            "run_manifest object failed canonical self-digest round-trip"
+        )
+    return round_trip
 
 
 def reconstruct_registered_step0_model_identity(
@@ -585,12 +592,68 @@ def refuse_boolean_only_step0_claim(*, reconstructed_flag: bool) -> None:
         )
 
 
+def independently_verify_step0_reconstruction_evidence(
+    evidence: Step0ReconstructionEvidence,
+    *,
+    run_manifest_bytes: bytes,
+) -> Step0ReconstructionEvidence:
+    """Re-reproduce step-0 identity from sealed bytes; never trust typed disposition."""
+
+    if not isinstance(evidence, Step0ReconstructionEvidence):
+        raise ContractValidationError("step0 reconstruction evidence type mismatch")
+    if evidence.disposition is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL:
+        raise ContractValidationError(
+            "only VERIFIED_STRUCTURAL step-0 evidence can be independently verified"
+        )
+    fresh = reconstruct_registered_step0_model_identity(
+        arm=evidence.arm,
+        paired_run_seed=evidence.paired_run_seed,
+        run_manifest_bytes=run_manifest_bytes,
+        claimed_model_state_sha256=evidence.model_state_sha256,
+        expected_experiment_commit=evidence.experiment_source_commit,
+        expected_model_configuration_sha256=evidence.model_configuration_sha256,
+        synthetic_fixture=False,
+    )
+    if fresh.disposition is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL:
+        return fresh
+    mismatches: list[str] = []
+    for name in (
+        "arm",
+        "paired_run_seed",
+        "pre_intervention_state_sha256",
+        "pre_intervention_configuration_sha256",
+        "post_intervention_state_sha256",
+        "post_intervention_configuration_sha256",
+        "model_state_sha256",
+        "model_configuration_sha256",
+        "run_id",
+        "result_id",
+        "run_manifest_sha256",
+        "encoder_version",
+        "experiment_source_commit",
+        "reconstruction_implementation_id",
+        "reconstruction_evidence_sha256",
+        "environment_identity_sha256",
+    ):
+        if getattr(fresh, name) != getattr(evidence, name):
+            mismatches.append(f"step-0 evidence field {name} disagrees with reproduction")
+    if mismatches:
+        return _fail_evidence(
+            arm=evidence.arm,
+            paired_run_seed=evidence.paired_run_seed,
+            reasons=tuple(mismatches),
+            notes=("typed VERIFIED_STRUCTURAL disposition is not standalone proof",),
+        )
+    return fresh
+
+
 __all__ = [
     "STEP0_RECONSTRUCTION_IMPLEMENTATION_ID",
     "STEP0_RECONSTRUCTION_SCOPE",
     "Step0ReconstructionDisposition",
     "Step0ReconstructionEvidence",
     "apply_step0_reconstruction_to_authoritative_fields",
+    "independently_verify_step0_reconstruction_evidence",
     "reconstruct_registered_step0_model_identity",
     "refuse_boolean_only_step0_claim",
 ]
