@@ -685,6 +685,18 @@ def _bind_plan_membership_to_registered_identity(
             raise ContractValidationError(
                 "train episode hashes disagree with recomputed token/metadata digests"
             )
+        if episode.spec.dataset_seed != identity.dataset_seed:
+            raise ContractValidationError(
+                "train episode dataset_seed disagrees with sealed registered identity"
+            )
+        if episode.spec.source_commit != identity.source_commit:
+            raise ContractValidationError(
+                "train episode source_commit disagrees with sealed registered identity"
+            )
+        if episode.spec.generator_version != identity.generator_version:
+            raise ContractValidationError(
+                "train episode generator_version disagrees with sealed registered identity"
+            )
     train_hashes = tuple(
         sorted(episode.hashes.episode_sha256 for episode in train_episodes)
     )

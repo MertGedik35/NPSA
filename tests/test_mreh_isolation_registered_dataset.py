@@ -28,7 +28,11 @@ from npsa.experiments.mreh_isolation.schema import (
     ContractValidationError,
     Split,
 )
-from npsa.experiments.mreh_isolation.serialization import canonical_json_line
+from npsa.experiments.mreh_isolation.serialization import (
+    canonical_json_bytes,
+    canonical_json_line,
+    sha256_hex,
+)
 from mreh_isolation_helpers import SOURCE_COMMIT, sealed_episode
 
 
@@ -197,6 +201,59 @@ def test_publish_and_verify_identity_only_bundle(tmp_path: Path) -> None:
             relative_directory="../escape",
             identity=identity,
         )
+
+
+def test_rejects_memorization_outside_train_on_deserialize() -> None:
+    membership, memorization = _registered_membership_fixture()
+    identity = build_registered_dataset_identity_from_membership(
+        generator_version=GENERATOR_VERSION,
+        source_commit=SOURCE_COMMIT,
+        dataset_seed=REGISTERED_DATASET_SEED,
+        split_episode_hashes=membership,
+        memorization_selection=memorization,
+    )
+    sealed = serialize_registered_dataset_identity(identity)
+    payload = json.loads(sealed[:-1].decode("utf-8"))
+    foreign = tuple(sorted(_h(f"foreign-{index}") for index in range(512)))
+    split_manifests = list(payload["split_manifests"])
+    mem_entry = next(item for item in split_manifests if item["split"] == "memorization")
+    mem_entry["episode_hashes"] = list(foreign)
+    mem_entry["split_manifest_sha256"] = sha256_hex(
+        canonical_json_bytes(
+            {"episode_hashes": list(foreign), "split": "memorization"}
+        )
+    )
+    payload["memorization_selection"] = {
+        "composition_episode_hashes": list(foreign[256:]),
+        "direct_episode_hashes": list(foreign[:256]),
+    }
+    payload["split_manifests"] = sorted(split_manifests, key=lambda item: item["split"])
+    payload["split_descriptors"] = [
+        {
+            "episode_count": len(item["episode_hashes"]),
+            "split": item["split"],
+            "split_manifest_sha256": item["split_manifest_sha256"],
+        }
+        for item in payload["split_manifests"]
+    ]
+    payload["dataset_manifest_sha256"] = sha256_hex(
+        canonical_json_bytes(
+            {
+                key: payload[key]
+                for key in (
+                    "dataset_seed",
+                    "generator_version",
+                    "manifest_kind",
+                    "relation_pair_allocation",
+                    "schema_version",
+                    "source_commit",
+                    "split_descriptors",
+                )
+            }
+        )
+    )
+    with pytest.raises(ContractValidationError, match="train episode identities"):
+        deserialize_registered_dataset_identity(canonical_json_line(payload))
 
 
 def test_fixture_limit_preserved() -> None:

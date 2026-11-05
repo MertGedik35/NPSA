@@ -121,6 +121,10 @@ class RegisteredDatasetIdentity:
             memorization_selection=self.memorization_selection,
             split_manifests=self.split_manifests,
         )
+        _assert_memorization_subset_of_train(
+            memorization_selection=self.memorization_selection,
+            train_hashes=self.train_episode_hashes(),
+        )
 
     def payload_without_hash(self) -> dict[str, object]:
         payload = {
