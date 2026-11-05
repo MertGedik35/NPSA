@@ -898,16 +898,34 @@ def publish_step0_reconstruction_evidence_bundle(
         raise ContractValidationError(
             "synthetic step-0 evidence cannot be published as sealed authority"
         )
+    sealed_manifest = (
+        run_manifest_bytes
+        if run_manifest_bytes.endswith(b"\n")
+        else run_manifest_bytes + b"\n"
+    )
+    # Write-time cross-check: refuse to publish evidence that does not reproduce
+    # against the sealed run-manifest bytes about to be stored beside it.
+    verified = independently_verify_step0_reconstruction_evidence(
+        evidence,
+        run_manifest_bytes=sealed_manifest,
+    )
+    if (
+        verified.disposition is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+        or verified.reconstruction_evidence_sha256
+        != evidence.reconstruction_evidence_sha256
+    ):
+        raise ContractValidationError(
+            "step-0 evidence disagrees with sealed run_manifest_bytes at publish time"
+        )
     published = atomic_publish_directory(
         root=root,
         relative_directory=relative_directory,
-        child_artifacts={
-            "run_manifest.jsonl": run_manifest_bytes
-            if run_manifest_bytes.endswith(b"\n")
-            else run_manifest_bytes + b"\n",
-        },
+        child_artifacts={"run_manifest.jsonl": sealed_manifest},
         final_manifest_name=STEP0_EVIDENCE_FILENAME,
         final_manifest_bytes=serialize_step0_reconstruction_evidence(evidence),
+        # Prospective software publication may retry the same relative path after
+        # an interrupted attempt; WP4 scientific identities retain reservations.
+        release_reservation_on_failure=True,
     )
     return published.final_directory
 

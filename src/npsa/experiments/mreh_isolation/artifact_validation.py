@@ -184,12 +184,18 @@ def atomic_publish_directory(
     final_manifest_bytes: bytes,
     validate: Callable[[Path], None] | None = None,
     inject_interruption: bool = False,
+    release_reservation_on_failure: bool = False,
 ) -> PublicationResult:
     """Publish an immutable bundle with the final manifest written last.
 
     The temporary directory and final destination are siblings on one
     filesystem. On failure, the unedited staging directory is atomically moved
     into ``.quarantine``. There is deliberately no resume API.
+
+    Scientific WP4 identities retain the reservation after interruption by
+    default (``release_reservation_on_failure=False``). Prospective software
+    fixtures may set ``release_reservation_on_failure=True`` so a failed
+    attempt does not permanently lock the same relative path.
     """
 
     relative_directory = normalized_relative_path(
@@ -271,8 +277,12 @@ def atomic_publish_directory(
             _write_exact_file(inventory_path, inventory_bytes)
             error.quarantine_inventory_sha256 = inventory_sha256
             error.quarantine_inventory_path = inventory_path
+        if release_reservation_on_failure and reservation_path.exists():
+            reservation_path.unlink()
         raise
 
+    if reservation_path.exists():
+        reservation_path.unlink()
     digests = {
         path: sha256_hex(data) for path, data in sorted(normalized_children.items())
     }

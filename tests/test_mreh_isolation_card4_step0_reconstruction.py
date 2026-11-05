@@ -523,8 +523,19 @@ def test_step0_publication_interrupted_and_missing_manifest(
             final_manifest_name=STEP0_EVIDENCE_FILENAME,
             final_manifest_bytes=serialize_step0_reconstruction_evidence(ok),
             inject_interruption=True,
+            release_reservation_on_failure=True,
         )
     assert not (workspace_tmp_path / "evidence/interrupted").exists()
+    # Prospective step-0 publication may retry the same relative path after interrupt.
+    republished = publish_step0_reconstruction_evidence_bundle(
+        root=workspace_tmp_path,
+        relative_directory="evidence/interrupted",
+        evidence=ok,
+        run_manifest_bytes=payload,
+    )
+    assert (
+        verify_published_step0_reconstruction_evidence_bundle(republished) == ok
+    )
 
     missing = reconstruct_registered_step0_model_identity(
         arm="C",
@@ -538,6 +549,26 @@ def test_step0_publication_interrupted_and_missing_manifest(
         run_manifest_bytes=b"{}\n",
     )
     assert malformed.disposition is Step0ReconstructionDisposition.FAIL
+
+
+def test_step0_publish_rejects_mismatched_run_manifest(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[1]
+    evidence = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=_manifest(arm="A", paired_run_seed=seed)[1],
+    )
+    wrong_manifest = _manifest(arm="B", paired_run_seed=seed)[1]
+    with pytest.raises(ContractValidationError, match="disagrees with sealed run_manifest"):
+        publish_step0_reconstruction_evidence_bundle(
+            root=workspace_tmp_path,
+            relative_directory="evidence/mismatch",
+            evidence=evidence,
+            run_manifest_bytes=wrong_manifest,
+        )
+    assert not (workspace_tmp_path / "evidence/mismatch").exists()
 
 
 def test_sealed_publication_updates_terminal_missing_reason(
