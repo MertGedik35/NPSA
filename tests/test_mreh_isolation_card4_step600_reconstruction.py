@@ -483,6 +483,15 @@ def test_available_manifest_fails_before_unrelated_missing_inputs() -> None:
     assert any("run manifest" in reason.lower() for reason in bad.reasons)
 
 
+def test_malformed_checkpoint_fails_even_without_run_manifest() -> None:
+    bad = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=None,
+        checkpoint_metadata_bytes=b"{}\n",
+    )
+    assert bad.disposition is Step600ReconstructionDisposition.FAIL
+    assert any("checkpoint metadata" in reason.lower() for reason in bad.reasons)
+
+
 def test_available_checkpoint_metadata_fails_before_unrelated_missing_inputs() -> None:
     _, run_bytes = _manifest(arm="C", paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[5])
     bad = reconstruct_registered_step600_checkpoint_identity(

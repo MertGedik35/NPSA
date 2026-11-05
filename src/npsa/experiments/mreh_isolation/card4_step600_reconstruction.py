@@ -373,6 +373,27 @@ def reconstruct_registered_step600_checkpoint_identity(
                 reasons=(f"WP4 run manifest validation failed: {error}",),
             )
     else:
+        # FAIL ≻ MISSING: validate any supplied checkpoint metadata before
+        # soft-missing on an absent run manifest.
+        if checkpoint_metadata_bytes is not None:
+            try:
+                checkpoint = deserialize_checkpoint_metadata(
+                    bytes(checkpoint_metadata_bytes)
+                )
+            except ContractValidationError as error:
+                return _placeholder_evidence(
+                    disposition=Step600ReconstructionDisposition.FAIL,
+                    arm="A",
+                    paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
+                    reasons=(f"checkpoint metadata validation failed: {error}",),
+                )
+            return _placeholder_evidence(
+                disposition=Step600ReconstructionDisposition.MISSING,
+                arm=checkpoint.arm,
+                paired_run_seed=checkpoint.paired_run_seed,
+                reasons=("sealed WP4 run manifest is missing",),
+                checkpoint=checkpoint,
+            )
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
             arm="A",
