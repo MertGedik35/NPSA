@@ -725,15 +725,33 @@ def bind_card4_registered_sources(
             census_selection=census,
         )
 
-    # Step-0 reconstruction remains a caller Boolean without a sealed artifact.
-    # Do not claim complete registered-run authority from self-attested init.
+    # Under 0.1.3-draft, independently verified step-0 structural identity still
+    # does not unlock Card4BindingState.VERIFIED / production PASS. Distinguish
+    # that draft-policy hold from the obsolete Boolean-only claim wording.
     if sources.audited_step == 0:
+        if (
+            sources.step0_reconstruction_evidence is not None
+            and sources.step0_reconstruction_evidence.disposition
+            is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            and not sources.synthetic_step0_compatibility
+        ):
+            reason = (
+                "step-0 structural model identity independently verified; "
+                "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft "
+                "pending sealed reconstruction publication artifact"
+            )
+        elif sources.synthetic_step0_compatibility:
+            reason = (
+                "synthetic step-0 compatibility path is non-authoritative under "
+                "0.1.3-draft"
+            )
+        else:
+            reason = (
+                "step-0 authoritative binding remains MISSING under 0.1.3-draft"
+            )
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
-            reasons=(
-                "step-0 model-state reconstruction is self-attested; "
-                "sealed reconstruction artifact unavailable",
-            ),
+            reasons=(reason,),
             derived_authority=derived,
             census_selection=census,
         )

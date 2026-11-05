@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import inspect
+
 import pytest
 
+from npsa.experiments.mreh_isolation import card4_registered_binding as binding_mod
 from npsa.experiments.mreh_isolation.arms import (
     ArmName,
     construct_registered_arms,
@@ -272,6 +275,13 @@ def test_tampered_typed_evidence_fails_independent_verification() -> None:
     )
     assert verified.disposition is Step0ReconstructionDisposition.FAIL
     assert any("disagrees" in reason for reason in verified.reasons)
+
+
+def test_step0_terminal_reason_is_not_self_attested_after_independent_verify() -> None:
+    source = inspect.getsource(binding_mod.bind_card4_registered_sources)
+    assert "self-attested" not in source
+    assert "independently verified" in source
+    assert "synthetic step-0 compatibility path is non-authoritative" in source
 
 
 def test_step0_and_step600_paths_remain_distinct() -> None:
