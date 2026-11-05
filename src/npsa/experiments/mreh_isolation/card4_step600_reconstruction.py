@@ -401,21 +401,36 @@ def reconstruct_registered_step600_checkpoint_identity(
             run_manifest=manifest,
         )
 
-    if checkpoint_bundle_root is None:
+    # FAIL ≻ MISSING: compare already-available sealed identities before
+    # soft-missing on unresolved bundle dependencies.
+    if checkpoint.arm != manifest.arm_id or checkpoint.paired_run_seed != (
+        manifest.paired_run_seed
+    ):
         return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.MISSING,
+            disposition=Step600ReconstructionDisposition.FAIL,
             arm=manifest.arm_id,
             paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint bundle root is missing",),
+            reasons=("checkpoint arm/seed disagree with sealed run manifest",),
             run_manifest=manifest,
             checkpoint=checkpoint,
         )
-    if checkpoint_tensor_allowlist is None:
+    if checkpoint.run_id != manifest.run_id or checkpoint.result_id != (
+        manifest.result_id
+    ):
         return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.MISSING,
+            disposition=Step600ReconstructionDisposition.FAIL,
             arm=manifest.arm_id,
             paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint tensor allowlist is missing",),
+            reasons=("checkpoint run/result identity disagrees with run manifest",),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+    if checkpoint.completed_step != 600:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.FAIL,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=("checkpoint completed_step is not 600",),
             run_manifest=manifest,
             checkpoint=checkpoint,
         )
@@ -461,63 +476,6 @@ def reconstruct_registered_step600_checkpoint_identity(
         )
 
     try:
-        bundled = validate_checkpoint_bundle(
-            root=checkpoint_bundle_root,
-            metadata_bytes=bytes(checkpoint_metadata_bytes),
-            allowlist=checkpoint_tensor_allowlist,
-        )
-    except ContractValidationError as error:
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm=manifest.arm_id,
-            paired_run_seed=manifest.paired_run_seed,
-            reasons=(f"checkpoint bundle validation failed: {error}",),
-            run_manifest=manifest,
-            checkpoint=checkpoint,
-        )
-    if bundled != checkpoint:
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm=manifest.arm_id,
-            paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint metadata disagrees with validated tensor bundle",),
-            run_manifest=manifest,
-            checkpoint=checkpoint,
-        )
-
-    if checkpoint.completed_step != 600:
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm=manifest.arm_id,
-            paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint completed_step is not 600",),
-            run_manifest=manifest,
-            checkpoint=checkpoint,
-        )
-    if checkpoint.arm != manifest.arm_id or checkpoint.paired_run_seed != (
-        manifest.paired_run_seed
-    ):
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm=manifest.arm_id,
-            paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint arm/seed disagree with sealed run manifest",),
-            run_manifest=manifest,
-            checkpoint=checkpoint,
-        )
-    if checkpoint.run_id != manifest.run_id or checkpoint.result_id != (
-        manifest.result_id
-    ):
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm=manifest.arm_id,
-            paired_run_seed=manifest.paired_run_seed,
-            reasons=("checkpoint run/result identity disagrees with run manifest",),
-            run_manifest=manifest,
-            checkpoint=checkpoint,
-        )
-
-    try:
         validate_encoder_version_value(
             checkpoint.encoder_version,
             paired_run_seed=checkpoint.paired_run_seed,
@@ -542,6 +500,65 @@ def reconstruct_registered_step600_checkpoint_identity(
             arm=manifest.arm_id,
             paired_run_seed=manifest.paired_run_seed,
             reasons=("encoder version disagrees with step-600 model state",),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+    if (
+        claimed_model_state_sha256 is not None
+        and claimed_model_state_sha256 != checkpoint.model_state_sha256
+    ):
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.FAIL,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=(
+                "caller-supplied model-state digest disagrees with sealed checkpoint "
+                "metadata",
+            ),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+
+    if checkpoint_bundle_root is None:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.MISSING,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=("checkpoint bundle root is missing",),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+    if checkpoint_tensor_allowlist is None:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.MISSING,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=("checkpoint tensor allowlist is missing",),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+
+    try:
+        bundled = validate_checkpoint_bundle(
+            root=checkpoint_bundle_root,
+            metadata_bytes=bytes(checkpoint_metadata_bytes),
+            allowlist=checkpoint_tensor_allowlist,
+        )
+    except ContractValidationError as error:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.FAIL,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=(f"checkpoint bundle validation failed: {error}",),
+            run_manifest=manifest,
+            checkpoint=checkpoint,
+        )
+    if bundled != checkpoint:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.FAIL,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=("checkpoint metadata disagrees with validated tensor bundle",),
             run_manifest=manifest,
             checkpoint=checkpoint,
         )

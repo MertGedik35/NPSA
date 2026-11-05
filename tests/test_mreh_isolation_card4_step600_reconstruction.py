@@ -495,6 +495,30 @@ def test_available_checkpoint_metadata_fails_before_unrelated_missing_inputs() -
     assert any("checkpoint metadata" in reason.lower() for reason in bad.reasons)
 
 
+def test_source_identity_mismatch_fails_before_missing_bundle(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[7]
+    manifest_b, run_bytes_b = _manifest(arm="B", paired_run_seed=seed)
+    bundle = workspace_tmp_path / "ckpt-a"
+    bundle.mkdir()
+    encoded_a, _ = _build_synthetic_checkpoint_bundle(
+        bundle,
+        arm="A",
+        paired_run_seed=seed,
+        run_id=manifest_b.run_id,
+        result_id=manifest_b.result_id,
+    )
+    mismatched = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=run_bytes_b,
+        checkpoint_metadata_bytes=encoded_a.metadata_bytes,
+        checkpoint_bundle_root=None,
+        checkpoint_tensor_allowlist=None,
+    )
+    assert mismatched.disposition is Step600ReconstructionDisposition.FAIL
+    assert any("arm/seed" in reason.lower() for reason in mismatched.reasons)
+
+
 def test_checkpoint_object_disagreement_outranks_missing(
     workspace_tmp_path: Path,
 ) -> None:
