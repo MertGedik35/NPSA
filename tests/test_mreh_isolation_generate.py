@@ -120,6 +120,22 @@ def test_episode_family_schedule_and_synthetic_generation() -> None:
             direct_count=1,
             composition_count=1,
         )
+    with pytest.raises(ContractValidationError, match="20261102"):
+        generate_synthetic_split_episodes(
+            source_commit=SOURCE_COMMIT,
+            split=Split.TRAIN,
+            dataset_seed=REGISTERED_DATASET_SEED,
+            direct_count=1,
+            composition_count=1,
+        )
+    with pytest.raises(ContractValidationError, match="64-episode envelope"):
+        generate_synthetic_split_episodes(
+            source_commit=SOURCE_COMMIT,
+            split=Split.TRAIN,
+            dataset_seed=7,
+            direct_count=40,
+            composition_count=25,
+        )
 
 
 def test_synthetic_publish_and_fixture_limit(tmp_path: Path) -> None:
@@ -173,7 +189,7 @@ def test_shortcut_gate_requires_authorization() -> None:
     train = generate_synthetic_split_episodes(
         source_commit=SOURCE_COMMIT,
         split=Split.TRAIN,
-        dataset_seed=REGISTERED_DATASET_SEED,
+        dataset_seed=7,
         direct_count=2,
         composition_count=2,
     )

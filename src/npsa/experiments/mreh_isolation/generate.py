@@ -33,6 +33,7 @@ from .balance import (
 )
 from .generator import generate_fixture_episode
 from .manifests import (
+    MAX_FIXTURE_MANIFEST_EPISODES,
     REGISTERED_DATASET_SEED,
     MemorizationSelection,
     SplitSpec,
@@ -290,6 +291,10 @@ def generate_synthetic_split_episodes(
 
     require_git_sha("source_commit", source_commit)
     assert_fixture_limit_preserved()
+    if dataset_seed == REGISTERED_DATASET_SEED:
+        raise ContractValidationError(
+            "synthetic generation must not use registered scientific dataset seed 20261102"
+        )
     if split is Split.MEMORIZATION:
         raise ContractValidationError("memorization cannot be generated")
     if (
@@ -304,6 +309,10 @@ def generate_synthetic_split_episodes(
     total = direct_count + composition_count
     if total <= 0:
         raise ContractValidationError("synthetic split must be nonempty")
+    if total > MAX_FIXTURE_MANIFEST_EPISODES:
+        raise ContractValidationError(
+            "synthetic generation must remain within the fixture 64-episode envelope"
+        )
     episodes: list[GeneratedEpisode] = []
     next_id = episode_id_base
     for family, count in (
