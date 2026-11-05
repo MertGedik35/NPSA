@@ -122,6 +122,14 @@ def test_encode_observation_digest_substitution_fails() -> None:
     tampered["encode_input_digest"] = "c" * 64
     with pytest.raises(ContractValidationError, match="payload_sha256"):
         reconstruct_card4_encode_observation(tampered)
+    coerced = dict(observation.primitive())
+    coerced["encode_input_is_pre_fusion"] = "false"
+    with pytest.raises(ContractValidationError, match="exact bool"):
+        reconstruct_card4_encode_observation(coerced)
+    coerced_int = dict(observation.primitive())
+    coerced_int["block_index"] = False
+    with pytest.raises(ContractValidationError, match="exact integer"):
+        reconstruct_card4_encode_observation(coerced_int)
 
 
 def test_observer_disabled_output_equivalence_preserved() -> None:
@@ -216,12 +224,17 @@ def test_binding_missing_sources_and_forged_authority() -> None:
     train = _balanced_train_pair()
     episode = train[0]
     dataset = build_fixture_manifest(train)
+    commit = "d" * 40
     run = build_run_manifest(
         dataset_manifest_sha256=dataset.dataset_manifest_sha256,
         paired_run_seed=101,
         arm_id="A",
         execution_environment={"device": "cpu"},
-        training_configuration={"dtype": "float64", "steps": 600},
+        training_configuration={
+            "dtype": "float64",
+            "steps": 600,
+            "experiment_commit": commit,
+        },
         run_id="run-101-A",
         result_id="result-101-A",
     )
@@ -242,7 +255,7 @@ def test_binding_missing_sources_and_forged_authority() -> None:
             session_trace_block_ids=(0, 1, 2),
             provisional_evidence=evidence,
             encode_observations=(),
-            experiment_commit="d" * 40,
+            experiment_commit=commit,
         )
     )
     assert empty_encode.state is Card4BindingState.MISSING
@@ -253,11 +266,10 @@ def test_binding_missing_sources_and_forged_authority() -> None:
         paired_run_seed=211,
         arm_id="B",
         execution_environment={"device": "cpu"},
-        training_configuration={"dtype": "float64"},
+        training_configuration={"dtype": "float64", "experiment_commit": commit},
         run_id="run-211-B",
         result_id="result-211-B",
     )
-    commit = "d" * 40
     sources = Card4AuthoritativeSources(
         audited_step=0,
         run_manifest=wrong_run,
@@ -298,12 +310,13 @@ def test_wrong_checkpoint_and_incomplete_trace_binding() -> None:
     train = _balanced_train_pair()
     episode = train[0]
     dataset = build_fixture_manifest(train)
+    commit = "f" * 40
     run = build_run_manifest(
         dataset_manifest_sha256=dataset.dataset_manifest_sha256,
         paired_run_seed=101,
         arm_id="A",
         execution_environment={"device": "cpu"},
-        training_configuration={"dtype": "float64"},
+        training_configuration={"dtype": "float64", "experiment_commit": commit},
         run_id="run-101-A",
         result_id="result-101-A",
     )
@@ -364,7 +377,7 @@ def test_wrong_checkpoint_and_incomplete_trace_binding() -> None:
             session_trace_block_ids=(0, 1, 2),
             provisional_evidence=evidence,
             encode_observations=sealed,
-            experiment_commit="f" * 40,
+            experiment_commit=commit,
         )
     )
     assert bad_checkpoint.state is Card4BindingState.MISMATCH
@@ -382,7 +395,7 @@ def test_wrong_checkpoint_and_incomplete_trace_binding() -> None:
             session_trace_block_ids=(0, 1),
             provisional_evidence=evidence,
             encode_observations=sealed,
-            experiment_commit="f" * 40,
+            experiment_commit=commit,
         )
     )
     assert incomplete_trace.state is Card4BindingState.MISMATCH

@@ -176,6 +176,8 @@ def bind_card4_registered_sources(
         reasons.append("encode_observations source is missing")
     if sources.experiment_commit is None:
         reasons.append("authoritative experiment_commit source is missing")
+    if sources.dataset_manifest_sha256 is None:
+        reasons.append("dataset_manifest_sha256 source is missing")
     if sources.audited_step == 0 and sources.step0_model_state_sha256 is None:
         reasons.append("step-0 reconstructible model_state_sha256 is missing")
     if sources.audited_step == 600 and sources.checkpoint is None:
@@ -264,13 +266,32 @@ def bind_card4_registered_sources(
             )
         model_state = checkpoint.model_state_sha256
 
-    if (
-        sources.dataset_manifest_sha256 is not None
-        and sources.dataset_manifest_sha256 != run.dataset_manifest_sha256
-    ):
+    assert sources.dataset_manifest_sha256 is not None
+    if sources.dataset_manifest_sha256 != run.dataset_manifest_sha256:
         return Card4BindingResult(
             state=Card4BindingState.MISMATCH,
             reasons=("dataset_manifest_sha256 disagrees with run manifest",),
+        )
+
+    sealed_commit = run.training_configuration.get("experiment_commit")
+    if not isinstance(sealed_commit, str):
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("run manifest training_configuration lacks experiment_commit",),
+        )
+    try:
+        sealed_commit = require_git_sha(
+            "run manifest experiment_commit", sealed_commit
+        )
+    except ContractValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"run manifest experiment_commit invalid: {error}",),
+        )
+    if sealed_commit != experiment_commit:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("experiment_commit disagrees with sealed run manifest",),
         )
 
     try:
@@ -285,13 +306,47 @@ def bind_card4_registered_sources(
             state=Card4BindingState.MISMATCH,
             reasons=("selected episode source_split is not train",),
         )
+    train_by_hash = {
+        episode.hashes.episode_sha256: episode for episode in train_episodes
+    }
+    selected_hash = selected_episode.hashes.episode_sha256
+    if selected_hash not in train_by_hash:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("selected episode is absent from sealed train episodes",),
+        )
+    if train_by_hash[selected_hash] is not selected_episode and (
+        train_by_hash[selected_hash].hashes != selected_episode.hashes
+        or train_by_hash[selected_hash].spec != selected_episode.spec
+    ):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("selected episode disagrees with sealed train episode identity",),
+        )
+    if selected_hash not in memorization_selection.episode_hashes:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("selected episode is absent from sealed memorization selection",),
+        )
 
-    if tuple(session_trace_block_ids) != CARD4_EXPECTED_BLOCKS_PER_SESSION:
+    try:
+        trace_blocks = _exact_trace_block_ids(session_trace_block_ids)
+    except ContractValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"session trace block ids invalid: {error}",),
+        )
+    if trace_blocks != CARD4_EXPECTED_BLOCKS_PER_SESSION:
         return Card4BindingResult(
             state=Card4BindingState.MISMATCH,
             reasons=("session trace block ids are not the registered (0,1,2)",),
         )
 
+    if evidence.study_id is None or not evidence.study_id:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("provisional evidence study_id is missing",),
+        )
     if evidence.encoder_version != encoder_version:
         return Card4BindingResult(
             state=Card4BindingState.MISMATCH,
@@ -407,13 +462,19 @@ def bind_card4_registered_sources(
             reasons=("required Card 4 strata are incomplete; overall gate is MISSING",),
             census_selection=census,
         )
+    census_hashes = {item.episode_sha256 for item in census.episodes}
+    if selected_hash not in census_hashes:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("selected episode is not one of the Card 4 census strata winners",),
+        )
 
     derived = Card4IdentityAuthority(
-        study_id=evidence.study_id or run.run_id,
+        study_id=evidence.study_id,
         session_id=evidence.session_id,
         encoder_version=encoder_version,
         model_state_sha256=model_state,
-        experiment_commit=experiment_commit,
+        experiment_commit=sealed_commit,
         expected_block_indices=CARD4_EXPECTED_BLOCKS_PER_SESSION,
     )
 
@@ -435,6 +496,21 @@ def bind_card4_registered_sources(
 
 def assert_production_pass_still_blocked() -> None:
     refuse_correctness_evidence_production_pass_injection()
+
+
+def _exact_trace_block_ids(values: Sequence[object]) -> tuple[int, ...]:
+    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+        raise ContractValidationError(
+            "session_trace_block_ids must be a sequence of exact integers"
+        )
+    result: list[int] = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ContractValidationError(
+                "session_trace_block_ids must contain exact nonnegative integers"
+            )
+        result.append(value)
+    return tuple(result)
 
 
 __all__ = [

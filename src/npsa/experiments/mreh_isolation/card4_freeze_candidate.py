@@ -122,12 +122,28 @@ class Card4IdentityCell:
     def __post_init__(self) -> None:
         if self.arm not in CARD4_REGISTERED_ARMS:
             raise ContractValidationError("Card 4 arm is not registered")
-        if self.paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS:
+        if (
+            isinstance(self.paired_run_seed, bool)
+            or not isinstance(self.paired_run_seed, int)
+            or self.paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS
+        ):
             raise ContractValidationError("Card 4 paired_run_seed is not registered")
-        if self.audited_step not in CARD4_AUDITED_STEPS:
+        if (
+            isinstance(self.audited_step, bool)
+            or not isinstance(self.audited_step, int)
+            or self.audited_step not in CARD4_AUDITED_STEPS
+        ):
             raise ContractValidationError("Card 4 audited_step must be 0 or 600")
-        if self.block_index not in CARD4_EXPECTED_BLOCKS_PER_SESSION:
+        if (
+            isinstance(self.block_index, bool)
+            or not isinstance(self.block_index, int)
+            or self.block_index not in CARD4_EXPECTED_BLOCKS_PER_SESSION
+        ):
             raise ContractValidationError("Card 4 block_index outside expected blocks")
+        if self.template_id not in {item.value for item in LayoutTemplate}:
+            raise ContractValidationError("Card 4 template_id is not registered")
+        if self.query_family not in {item.value for item in QueryFamily}:
+            raise ContractValidationError("Card 4 query_family is not registered")
         if not isinstance(self.episode_id, str) or not self.episode_id:
             raise ContractValidationError("Card 4 episode identity must be nonempty")
         require_sha256("Card 4 episode_sha256", self.episode_sha256)
@@ -421,8 +437,10 @@ def bind_expected_blocks_to_session_trace(
 ) -> tuple[int, ...]:
     """Accept declared expected blocks only when identical to the executed trace."""
 
-    trace = tuple(int(value) for value in trace_chunk_ids)
-    declared = tuple(int(value) for value in declared_expected_block_indices)
+    trace = _exact_nonneg_int_tuple("trace_chunk_ids", trace_chunk_ids)
+    declared = _exact_nonneg_int_tuple(
+        "declared_expected_block_indices", declared_expected_block_indices
+    )
     if trace != declared:
         raise ContractValidationError(
             "declared expected_block_indices are not bound to the session trace"
@@ -432,6 +450,19 @@ def bind_expected_blocks_to_session_trace(
             "Card 4 session trace does not match registered expected blocks (0,1,2)"
         )
     return declared
+
+
+def _exact_nonneg_int_tuple(name: str, values: Sequence[object]) -> tuple[int, ...]:
+    if isinstance(values, (str, bytes)) or not isinstance(values, Sequence):
+        raise ContractValidationError(f"{name} must be a sequence of exact integers")
+    result: list[int] = []
+    for value in values:
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ContractValidationError(
+                f"{name} must contain exact nonnegative integers"
+            )
+        result.append(value)
+    return tuple(result)
 
 
 def classify_card4_cell_outcome(

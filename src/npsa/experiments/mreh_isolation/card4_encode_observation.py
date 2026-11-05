@@ -184,28 +184,62 @@ def reconstruct_card4_encode_observation(
     if set(payload) != required:
         raise ContractValidationError("encode observation payload keys mismatch")
     return Card4EncodeObservation(
-        session_id=str(payload["session_id"]),
-        block_index=int(payload["block_index"]),
-        encoder_version=str(payload["encoder_version"]),
-        encode_input_digest=str(payload["encode_input_digest"]),
-        encode_input_is_pre_fusion=bool(payload["encode_input_is_pre_fusion"]),
-        encode_input_is_not_fused=bool(payload["encode_input_is_not_fused"]),
-        prepare_snapshot_payload_sha256=str(payload["prepare_snapshot_payload_sha256"]),
-        published_store_version=int(payload["published_store_version"]),
-        model_state_sha256=(
-            None
-            if payload["model_state_sha256"] is None
-            else str(payload["model_state_sha256"])
+        session_id=_require_payload_str("session_id", payload["session_id"]),
+        block_index=_require_payload_int("block_index", payload["block_index"]),
+        encoder_version=_require_payload_str(
+            "encoder_version", payload["encoder_version"]
         ),
-        block_attestation_payload_sha256=(
-            None
-            if payload["block_attestation_payload_sha256"] is None
-            else str(payload["block_attestation_payload_sha256"])
+        encode_input_digest=_require_payload_str(
+            "encode_input_digest", payload["encode_input_digest"]
         ),
-        payload_sha256=str(payload["payload_sha256"]),
-        schema=str(payload["schema"]),
-        schema_status=str(payload["schema_status"]),
+        encode_input_is_pre_fusion=_require_payload_bool(
+            "encode_input_is_pre_fusion", payload["encode_input_is_pre_fusion"]
+        ),
+        encode_input_is_not_fused=_require_payload_bool(
+            "encode_input_is_not_fused", payload["encode_input_is_not_fused"]
+        ),
+        prepare_snapshot_payload_sha256=_require_payload_str(
+            "prepare_snapshot_payload_sha256",
+            payload["prepare_snapshot_payload_sha256"],
+        ),
+        published_store_version=_require_payload_int(
+            "published_store_version", payload["published_store_version"]
+        ),
+        model_state_sha256=_require_optional_payload_str(
+            "model_state_sha256", payload["model_state_sha256"]
+        ),
+        block_attestation_payload_sha256=_require_optional_payload_str(
+            "block_attestation_payload_sha256",
+            payload["block_attestation_payload_sha256"],
+        ),
+        payload_sha256=_require_payload_str("payload_sha256", payload["payload_sha256"]),
+        schema=_require_payload_str("schema", payload["schema"]),
+        schema_status=_require_payload_str("schema_status", payload["schema_status"]),
     )
+
+
+def _require_payload_str(name: str, value: object) -> str:
+    if not isinstance(value, str):
+        raise ContractValidationError(f"{name} must be a string")
+    return value
+
+
+def _require_optional_payload_str(name: str, value: object) -> str | None:
+    if value is None:
+        return None
+    return _require_payload_str(name, value)
+
+
+def _require_payload_int(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ContractValidationError(f"{name} must be an exact integer")
+    return value
+
+
+def _require_payload_bool(name: str, value: object) -> bool:
+    if not isinstance(value, bool):
+        raise ContractValidationError(f"{name} must be an exact bool")
+    return value
 
 
 def seal_encode_observations(

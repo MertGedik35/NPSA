@@ -22,6 +22,7 @@ from npsa.experiments.mreh_isolation.card4_freeze_candidate import (
     CARD4_SOURCE_SPLIT,
     Card4CellBinding,
     Card4IdentityAuthority,
+    Card4IdentityCell,
     IdentityVerificationState,
     assert_card4_episode_geometry,
     assert_production_pass_still_blocked,
@@ -257,6 +258,41 @@ def test_expected_blocks_must_bind_to_trace() -> None:
         bind_expected_blocks_to_session_trace(
             trace_chunk_ids=(0, 1, 2),
             declared_expected_block_indices=(0, 1),
+        )
+    with pytest.raises(ContractValidationError, match="exact nonnegative integers"):
+        bind_expected_blocks_to_session_trace(
+            trace_chunk_ids=(False, 1, 2),  # type: ignore[arg-type]
+            declared_expected_block_indices=(False, 1, 2),  # type: ignore[arg-type]
+        )
+    with pytest.raises(ContractValidationError, match="exact nonnegative integers"):
+        bind_expected_blocks_to_session_trace(
+            trace_chunk_ids=("0", "1", "2"),  # type: ignore[arg-type]
+            declared_expected_block_indices=("0", "1", "2"),  # type: ignore[arg-type]
+        )
+
+
+def test_identity_cell_rejects_bool_coercion_and_unknown_strata() -> None:
+    with pytest.raises(ContractValidationError, match="audited_step"):
+        Card4IdentityCell(
+            arm="A",
+            paired_run_seed=101,
+            audited_step=False,  # type: ignore[arg-type]
+            template_id="T0",
+            query_family="direct",
+            episode_id="1",
+            episode_sha256="a" * 64,
+            block_index=0,
+        )
+    with pytest.raises(ContractValidationError, match="template_id"):
+        Card4IdentityCell(
+            arm="A",
+            paired_run_seed=101,
+            audited_step=0,
+            template_id="T9",
+            query_family="direct",
+            episode_id="1",
+            episode_sha256="a" * 64,
+            block_index=0,
         )
 
 
