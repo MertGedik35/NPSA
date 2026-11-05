@@ -31,6 +31,11 @@ from torch import Tensor
 from npsa.kia.store import StoreSnapshot
 from npsa.model.observation import BlockEvidenceObserver
 
+from .card4_encode_observation import (
+    Card4EncodeObservation,
+    build_card4_encode_observation,
+    seal_encode_observations,
+)
 from .card4_provisional_evidence import (
     CARD4_GATE,
     Card4BlockAttestation,
@@ -403,6 +408,8 @@ class Card4IntegratedEvidenceObserver:
             bundle.failure_reasons.append(f"publish observation failed: {error}")
 
     def observed_encode_records(self) -> tuple[dict[str, Any], ...]:
+        """Diagnostic runtime records. Tensor ids are process-local aids only."""
+
         records: list[dict[str, Any]] = []
         for bundle in self._bundles.values():
             if bundle.encode is None:
@@ -422,6 +429,59 @@ class Card4IntegratedEvidenceObserver:
                 }
             )
         return tuple(records)
+
+    def sealed_encode_observations(self) -> tuple[Card4EncodeObservation, ...]:
+        """Digest-bound encode observations linked to prepare/publish seals.
+
+        Durable proof excludes raw Python ``id()`` values. Observations are built
+        only from observed encode/prepare/publish bundles.
+        """
+
+        sealed: list[Card4EncodeObservation] = []
+        for key in sorted(self._bundles, key=lambda item: (item[0], item[1])):
+            bundle = self._bundles[key]
+            if (
+                bundle.prepare is None
+                or bundle.encode is None
+                or bundle.publish is None
+            ):
+                continue
+            if bundle.encode.encode_source != "pre_fusion":
+                continue
+            attestation = build_block_attestation_after_publish(
+                block_index=bundle.prepare.block_index,
+                prepare_snapshot_payload=bundle.prepare.prepare_snapshot_payload,
+                prepare_snapshot_payload_sha256=(
+                    bundle.prepare.prepare_snapshot_payload_sha256
+                ),
+                prepare_chunk_ids=bundle.prepare.prepare_chunk_ids,
+                shortlist_ids=bundle.prepare.shortlist_ids,
+                selected_chunk_ids=bundle.encode.selected_chunk_ids,
+                exact_record_content_hashes=(
+                    bundle.prepare.exact_record_content_hashes
+                ),
+                published_store_version=bundle.publish.published_store_version,
+                encode_source=bundle.encode.encode_source,
+            )
+            sealed.append(
+                build_card4_encode_observation(
+                    session_id=bundle.encode.session_id,
+                    block_index=bundle.encode.block_index,
+                    encoder_version=bundle.encode.encoder_version,
+                    encode_input_digest=bundle.encode.encode_input_digest,
+                    encode_input_is_pre_fusion=bundle.encode.encode_input_is_pre_fusion,
+                    encode_input_is_not_fused=bundle.encode.encode_input_is_not_fused,
+                    prepare_snapshot_payload_sha256=(
+                        bundle.prepare.prepare_snapshot_payload_sha256
+                    ),
+                    published_store_version=bundle.publish.published_store_version,
+                    model_state_sha256=self.model_state_sha256,
+                    block_attestation_payload_sha256=sha256_hex(
+                        canonical_json_bytes(attestation.primitive())
+                    ),
+                )
+            )
+        return seal_encode_observations(sealed)
 
     def _identity_for_materialize(self) -> tuple[str, str] | None:
         if len(self._session_ids) == 1 and len(self._encoder_versions) == 1:
@@ -697,6 +757,7 @@ def _protocol_check(observer: Card4IntegratedEvidenceObserver) -> BlockEvidenceO
 
 __all__ = [
     "CARD4_GATE",
+    "Card4EncodeObservation",
     "Card4IntegratedEvidenceObserver",
     "aggregate_card4_states",
     "assert_observer_matches_session_trace",

@@ -1,0 +1,450 @@
+"""Authoritative Card 4 run/manifest binding (prospective, non-activating).
+
+A caller-supplied ``Card4IdentityAuthority`` is never treated as authoritative by
+itself. Bindings must be derived or verified from sealed WP4 source artifacts.
+Missing sources yield MISSING, never fabricated PASS.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from typing import Sequence
+
+from .artifact_validation import require_git_sha, require_sha256
+from .batch_stream import TRAIN_EPISODE_COUNT
+from .card4_encode_observation import (
+    Card4EncodeObservation,
+    reconstruct_card4_encode_observation,
+)
+from .card4_freeze_candidate import (
+    CARD4_AUDITED_STEPS,
+    CARD4_EXPECTED_BLOCKS_PER_SESSION,
+    CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE,
+    CARD4_REGISTERED_ARMS,
+    CARD4_REQUIRED_STRATUM_COUNT,
+    Card4DiagnosticSelection,
+    Card4IdentityAuthority,
+    select_card4_diagnostic_episodes,
+)
+from .card4_provisional_evidence import (
+    Card4EvidenceState,
+    Card4ProvisionalEvidence,
+    refuse_correctness_evidence_production_pass_injection,
+    reject_production_card4_pass,
+)
+from .checkpoint import CheckpointMetadata
+from .manifests import MemorizationSelection, select_memorization_episodes
+from .runner_config import parse_encoder_version_value, validate_encoder_version_value
+from .run_provenance import REGISTERED_ARMS, RunManifest
+from .schema import (
+    ContractValidationError,
+    GeneratedEpisode,
+    REGISTERED_PAIRED_RUN_SEEDS,
+    Split,
+)
+from .serialization import canonical_json_bytes, sha256_hex
+from .validation import DatasetValidationError, validate_episode_contract
+
+
+REGISTERED_MEMORIZATION_PER_FAMILY = 256
+REGISTERED_TRAIN_EPISODE_COUNT = TRAIN_EPISODE_COUNT
+
+
+class Card4BindingState(str, Enum):
+    VERIFIED = "verified"
+    MISMATCH = "mismatch"
+    MISSING = "missing"
+
+
+@dataclass(frozen=True)
+class Card4AuthoritativeSources:
+    """Sealed source artifacts used to derive Card 4 authority values."""
+
+    audited_step: int
+    run_manifest: RunManifest | None = None
+    checkpoint: CheckpointMetadata | None = None
+    step0_model_state_sha256: str | None = None
+    dataset_manifest_sha256: str | None = None
+    train_episodes: tuple[GeneratedEpisode, ...] | None = None
+    memorization_selection: MemorizationSelection | None = None
+    selected_episode: GeneratedEpisode | None = None
+    encoder_version: str | None = None
+    session_trace_block_ids: tuple[int, ...] | None = None
+    provisional_evidence: Card4ProvisionalEvidence | None = None
+    encode_observations: tuple[Card4EncodeObservation, ...] | None = None
+    experiment_commit: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.audited_step not in CARD4_AUDITED_STEPS:
+            raise ContractValidationError("audited_step must be 0 or 600")
+        if self.step0_model_state_sha256 is not None:
+            require_sha256("step0_model_state_sha256", self.step0_model_state_sha256)
+        if self.dataset_manifest_sha256 is not None:
+            require_sha256("dataset_manifest_sha256", self.dataset_manifest_sha256)
+        if self.experiment_commit is not None:
+            require_git_sha("experiment_commit", self.experiment_commit)
+
+
+@dataclass(frozen=True)
+class Card4BindingResult:
+    state: Card4BindingState
+    reasons: tuple[str, ...]
+    derived_authority: Card4IdentityAuthority | None = None
+    census_selection: Card4DiagnosticSelection | None = None
+
+    @property
+    def evidence_state(self) -> Card4EvidenceState:
+        if self.state is Card4BindingState.MISMATCH:
+            return Card4EvidenceState.FAIL
+        # Verified binding alone never unlocks production PASS under inactive contract.
+        _ = CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE
+        return Card4EvidenceState.MISSING
+
+
+def assert_registered_card4_census_requirements(
+    *,
+    train_episodes: Sequence[GeneratedEpisode],
+    memorization_selection: MemorizationSelection,
+) -> Card4DiagnosticSelection:
+    """Require the registered 2048/256×2 projection and report stratum completeness.
+
+    Synthetic unit tests may call the non-registered selector with smaller
+    fixtures. Missing strata must map to MISSING overall, never a reduced-census
+    PASS on the registered path.
+    """
+
+    if len(train_episodes) != REGISTERED_TRAIN_EPISODE_COUNT:
+        raise ContractValidationError(
+            "registered Card 4 census requires exactly 2048 sealed train episodes"
+        )
+    if (
+        len(memorization_selection.direct_episode_hashes)
+        != REGISTERED_MEMORIZATION_PER_FAMILY
+        or len(memorization_selection.composition_episode_hashes)
+        != REGISTERED_MEMORIZATION_PER_FAMILY
+    ):
+        raise ContractValidationError(
+            "registered Card 4 census requires 256 direct + 256 composition hashes"
+        )
+    expected = select_memorization_episodes(
+        tuple(train_episodes),
+        per_family=REGISTERED_MEMORIZATION_PER_FAMILY,
+    )
+    if memorization_selection != expected:
+        raise ContractValidationError(
+            "registered memorization selection is not the sealed train projection"
+        )
+    return select_card4_diagnostic_episodes(
+        train_episodes=train_episodes,
+        memorization_selection=memorization_selection,
+        allow_incomplete_strata=True,
+    )
+
+
+def classify_registered_census_gate(
+    selection: Card4DiagnosticSelection,
+) -> Card4EvidenceState:
+    """Overall registered census gate: incomplete ⇒ MISSING; PASS unreachable."""
+
+    if (
+        not selection.complete
+        or len(selection.available_strata) != CARD4_REQUIRED_STRATUM_COUNT
+        or selection.block_attestation_count != 720
+    ):
+        return Card4EvidenceState.MISSING
+    return Card4EvidenceState.MISSING
+
+
+def bind_card4_registered_sources(
+    sources: Card4AuthoritativeSources,
+    *,
+    claimed_authority: Card4IdentityAuthority | None = None,
+) -> Card4BindingResult:
+    """Derive/verify Card 4 identity from sealed sources; never trust claims alone."""
+
+    reasons: list[str] = []
+    if sources.run_manifest is None:
+        reasons.append("run_manifest source is missing")
+    if sources.encoder_version is None:
+        reasons.append("encoder_version source is missing")
+    if sources.session_trace_block_ids is None:
+        reasons.append("session_trace_block_ids source is missing")
+    if sources.provisional_evidence is None:
+        reasons.append("provisional_evidence source is missing")
+    if sources.encode_observations is None or len(sources.encode_observations) == 0:
+        reasons.append("encode_observations source is missing")
+    if sources.experiment_commit is None:
+        reasons.append("authoritative experiment_commit source is missing")
+    if sources.audited_step == 0 and sources.step0_model_state_sha256 is None:
+        reasons.append("step-0 reconstructible model_state_sha256 is missing")
+    if sources.audited_step == 600 and sources.checkpoint is None:
+        reasons.append("step-600 sealed checkpoint source is missing")
+    if sources.selected_episode is None:
+        reasons.append("selected episode source is missing")
+    if sources.train_episodes is None or sources.memorization_selection is None:
+        reasons.append("sealed train/memorization sources are missing")
+    if reasons:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=tuple(reasons),
+        )
+
+    run = sources.run_manifest
+    encoder_version = sources.encoder_version
+    session_trace_block_ids = sources.session_trace_block_ids
+    evidence = sources.provisional_evidence
+    encode_observations = sources.encode_observations
+    selected_episode = sources.selected_episode
+    train_episodes = sources.train_episodes
+    memorization_selection = sources.memorization_selection
+    experiment_commit = sources.experiment_commit
+    assert run is not None
+    assert encoder_version is not None
+    assert session_trace_block_ids is not None
+    assert evidence is not None
+    assert encode_observations is not None
+    assert selected_episode is not None
+    assert train_episodes is not None
+    assert memorization_selection is not None
+    assert experiment_commit is not None
+
+    if run.arm_id not in REGISTERED_ARMS or run.arm_id not in CARD4_REGISTERED_ARMS:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("arm is not a registered Card 4 arm",),
+        )
+    if run.paired_run_seed not in REGISTERED_PAIRED_RUN_SEEDS:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("paired_run_seed is not one of the ten registered seeds",),
+        )
+
+    try:
+        validate_encoder_version_value(
+            encoder_version,
+            paired_run_seed=run.paired_run_seed,
+            arm=run.arm_id,
+            completed_updates=sources.audited_step,
+        )
+        _, _, _, encoder_state = parse_encoder_version_value(encoder_version)
+    except ContractValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"encoder version mismatch: {error}",),
+        )
+
+    if sources.audited_step == 0:
+        assert sources.step0_model_state_sha256 is not None
+        model_state = sources.step0_model_state_sha256
+        if encoder_state != model_state:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(
+                    "step-0 encoder state disagrees with reconstructible model state",
+                ),
+            )
+    else:
+        assert sources.checkpoint is not None
+        checkpoint = sources.checkpoint
+        if checkpoint.paired_run_seed != run.paired_run_seed or checkpoint.arm != run.arm_id:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("checkpoint arm/seed disagree with run manifest",),
+            )
+        if checkpoint.model_state_sha256 != encoder_state:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("checkpoint model state disagrees with encoder version",),
+            )
+        if checkpoint.encoder_version != encoder_version:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("checkpoint encoder_version disagrees with observed encoder",),
+            )
+        model_state = checkpoint.model_state_sha256
+
+    if (
+        sources.dataset_manifest_sha256 is not None
+        and sources.dataset_manifest_sha256 != run.dataset_manifest_sha256
+    ):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("dataset_manifest_sha256 disagrees with run manifest",),
+        )
+
+    try:
+        validate_episode_contract(selected_episode)
+    except DatasetValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"selected episode failed sealed validation: {error}",),
+        )
+    if selected_episode.spec.split is not Split.TRAIN:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("selected episode source_split is not train",),
+        )
+
+    if tuple(session_trace_block_ids) != CARD4_EXPECTED_BLOCKS_PER_SESSION:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("session trace block ids are not the registered (0,1,2)",),
+        )
+
+    if evidence.encoder_version != encoder_version:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("provisional evidence encoder_version disagrees",),
+        )
+    if evidence.arm not in (None, run.arm_id):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("provisional evidence arm disagrees with run manifest",),
+        )
+    if evidence.paired_run_seed not in (None, run.paired_run_seed):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("provisional evidence seed disagrees with run manifest",),
+        )
+    try:
+        reject_production_card4_pass(evidence)
+    except ContractValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"production PASS firewall tripped: {error}",),
+        )
+
+    expected_blocks = CARD4_EXPECTED_BLOCKS_PER_SESSION
+    if len(encode_observations) != len(expected_blocks):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(
+                "encode observation count disagrees with registered three-block session",
+            ),
+        )
+    if len(evidence.blocks) != len(expected_blocks):
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(
+                "provisional evidence block count disagrees with registered three-block session",
+            ),
+        )
+    attestation_by_index = {
+        block.block_index: sha256_hex(canonical_json_bytes(block.primitive()))
+        for block in evidence.blocks
+    }
+    observed_indices = sorted(item.block_index for item in encode_observations)
+    if tuple(observed_indices) != expected_blocks:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("encode observation block indices are not exactly (0,1,2)",),
+        )
+
+    for observation in encode_observations:
+        try:
+            reconstruct_card4_encode_observation(observation.primitive())
+        except ContractValidationError as error:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(f"encode observation digest reconstruction failed: {error}",),
+            )
+        if observation.session_id != evidence.session_id:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("encode observation session_id disagrees with evidence",),
+            )
+        if observation.encoder_version != encoder_version:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("encode observation encoder_version disagrees",),
+            )
+        if not (
+            observation.encode_input_is_pre_fusion
+            and observation.encode_input_is_not_fused
+        ):
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("encode observation is not sealed pre_fusion/not-fused",),
+            )
+        expected_attestation = attestation_by_index.get(observation.block_index)
+        if expected_attestation is None:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=("encode observation block missing from provisional evidence",),
+            )
+        if observation.block_attestation_payload_sha256 != expected_attestation:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(
+                    "encode observation attestation link disagrees with evidence block",
+                ),
+            )
+        if (
+            observation.model_state_sha256 is not None
+            and observation.model_state_sha256 != model_state
+        ):
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(
+                    "encode observation model_state disagrees with authoritative state",
+                ),
+            )
+
+    try:
+        census = assert_registered_card4_census_requirements(
+            train_episodes=train_episodes,
+            memorization_selection=memorization_selection,
+        )
+    except ContractValidationError as error:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=(f"registered census input invalid: {error}",),
+        )
+    if not census.complete:
+        return Card4BindingResult(
+            state=Card4BindingState.MISSING,
+            reasons=("required Card 4 strata are incomplete; overall gate is MISSING",),
+            census_selection=census,
+        )
+
+    derived = Card4IdentityAuthority(
+        study_id=evidence.study_id or run.run_id,
+        session_id=evidence.session_id,
+        encoder_version=encoder_version,
+        model_state_sha256=model_state,
+        experiment_commit=experiment_commit,
+        expected_block_indices=CARD4_EXPECTED_BLOCKS_PER_SESSION,
+    )
+
+    if claimed_authority is not None and claimed_authority != derived:
+        return Card4BindingResult(
+            state=Card4BindingState.MISMATCH,
+            reasons=("caller Card4IdentityAuthority disagrees with sealed sources",),
+            derived_authority=derived,
+            census_selection=census,
+        )
+
+    return Card4BindingResult(
+        state=Card4BindingState.VERIFIED,
+        reasons=(),
+        derived_authority=derived,
+        census_selection=census,
+    )
+
+
+def assert_production_pass_still_blocked() -> None:
+    refuse_correctness_evidence_production_pass_injection()
+
+
+__all__ = [
+    "REGISTERED_MEMORIZATION_PER_FAMILY",
+    "REGISTERED_TRAIN_EPISODE_COUNT",
+    "Card4AuthoritativeSources",
+    "Card4BindingResult",
+    "Card4BindingState",
+    "assert_production_pass_still_blocked",
+    "assert_registered_card4_census_requirements",
+    "bind_card4_registered_sources",
+    "classify_registered_census_gate",
+]
