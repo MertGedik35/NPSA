@@ -16,8 +16,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Mapping, Sequence
+from typing import Sequence
 
+from .artifact_validation import require_git_sha, require_sha256
 from .card4_provisional_evidence import (
     CARD4_GATE,
     Card4EvidenceState,
@@ -25,10 +26,11 @@ from .card4_provisional_evidence import (
     refuse_correctness_evidence_production_pass_injection,
     reject_production_card4_pass,
 )
-from .manifests import MemorizationSelection
+from .manifests import MemorizationSelection, select_memorization_episodes
 from .schema import (
     ContractValidationError,
     EPISODE_LENGTH,
+    GeneratedEpisode,
     LayoutTemplate,
     QueryFamily,
     REGISTERED_PAIRED_RUN_SEEDS,
@@ -36,6 +38,7 @@ from .schema import (
     SOURCE_BLOCK_COUNT,
     Split,
 )
+from .validation import DatasetValidationError, validate_episode_contract
 
 
 CARD4_FREEZE_CANDIDATE_ID = "npsa-g0-mreh-card4-freeze-candidate-v1"
@@ -125,10 +128,9 @@ class Card4IdentityCell:
             raise ContractValidationError("Card 4 audited_step must be 0 or 600")
         if self.block_index not in CARD4_EXPECTED_BLOCKS_PER_SESSION:
             raise ContractValidationError("Card 4 block_index outside expected blocks")
-        if not self.episode_id or not self.episode_sha256:
+        if not isinstance(self.episode_id, str) or not self.episode_id:
             raise ContractValidationError("Card 4 episode identity must be nonempty")
-        if len(self.episode_sha256) != 64:
-            raise ContractValidationError("Card 4 episode_sha256 must be 64 hex chars")
+        require_sha256("Card 4 episode_sha256", self.episode_sha256)
 
 
 @dataclass(frozen=True)
@@ -160,29 +162,20 @@ class Card4CellBinding:
     encode_pre_fusion_artifact_sha256: str | None
 
     def __post_init__(self) -> None:
-        for name in (
-            "study_id",
-            "session_id",
-            "encoder_version",
-            "model_state_sha256",
-            "experiment_commit",
-        ):
+        for name in ("study_id", "session_id", "encoder_version"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value:
                 raise ContractValidationError(f"Card 4 binding {name} must be nonempty")
-        if len(self.model_state_sha256) != 64:
-            raise ContractValidationError("model_state_sha256 must be 64 hex chars")
-        if len(self.experiment_commit) != 40:
-            raise ContractValidationError("experiment_commit must be a 40-hex commit")
+        require_sha256("model_state_sha256", self.model_state_sha256)
+        require_git_sha("experiment_commit", self.experiment_commit)
         if self.expected_block_indices != CARD4_EXPECTED_BLOCKS_PER_SESSION:
             raise ContractValidationError(
                 "binding expected_block_indices must equal registered (0,1,2)"
             )
-        if self.encode_pre_fusion_artifact_sha256 is not None and (
-            len(self.encode_pre_fusion_artifact_sha256) != 64
-        ):
-            raise ContractValidationError(
-                "encode_pre_fusion_artifact_sha256 must be 64 hex chars when present"
+        if self.encode_pre_fusion_artifact_sha256 is not None:
+            require_sha256(
+                "encode_pre_fusion_artifact_sha256",
+                self.encode_pre_fusion_artifact_sha256,
             )
 
     def required_fields_present(self) -> bool:
@@ -317,49 +310,41 @@ def card4_census_counts(*, available_strata: int) -> tuple[int, int]:
 
 def select_card4_diagnostic_episodes(
     *,
-    train_episodes: Sequence[object],
-    memorization_selection: MemorizationSelection | Sequence[str],
+    train_episodes: Sequence[GeneratedEpisode],
+    memorization_selection: MemorizationSelection,
     allow_incomplete_strata: bool = False,
 ) -> Card4DiagnosticSelection:
-    """Select Card 4 episodes from a verified memorization projection of train.
+    """Select Card 4 episodes from a sealed memorization projection of train.
 
-    Source episodes must retain ``split=train``. Memorization is supplied as an
-    explicit selection manifest / hash projection and is never treated as a newly
-    generated memorization split.
+    Source episodes must be contract-validated ``GeneratedEpisode`` values that
+    retain ``split=train``. ``memorization_selection`` must equal the
+    deterministic ``select_memorization_episodes`` projection of that sealed
+    train set (same ``per_family`` width). Raw hash lists and caller-invented
+    subsets are rejected.
     """
 
     assert_card4_episode_geometry()
-    selected_hashes, family_by_hash = _memorization_projection(memorization_selection)
-    if not selected_hashes:
-        raise ContractValidationError("memorization selection is empty")
-
-    train_by_hash: dict[str, Card4EpisodeRef] = {}
-    for episode in train_episodes:
-        source_split = str(_field(episode, "split"))
-        if source_split != CARD4_SOURCE_SPLIT:
-            raise ContractValidationError(
-                "Card 4 diagnostic selection accepts train-split source episodes only"
-            )
-        episode_sha256 = str(_field(episode, "episode_sha256"))
-        if episode_sha256 in train_by_hash:
-            raise ContractValidationError(
-                "Card 4 selection requires unique train episode_sha256 values"
-            )
-        ref = Card4EpisodeRef(
-            template_id=str(_field(episode, "template_id")),
-            query_family=str(_field(episode, "query_family")),
-            episode_id=str(_field(episode, "episode_id")),
-            episode_sha256=episode_sha256,
-            source_split=source_split,
-            selection_pool=CARD4_SELECTION_POOL,
-        )
-        train_by_hash[episode_sha256] = ref
-
-    missing_from_train = sorted(selected_hashes - set(train_by_hash))
-    if missing_from_train:
+    if not isinstance(memorization_selection, MemorizationSelection):
         raise ContractValidationError(
-            "memorization selection contains hashes absent from sealed train episodes"
+            "Card 4 requires an explicit MemorizationSelection manifest; "
+            "raw hash sequences are not sealed selection provenance"
         )
+
+    sealed_train = _sealed_train_episodes(train_episodes)
+    expected_selection = select_memorization_episodes(
+        sealed_train,
+        per_family=len(memorization_selection.direct_episode_hashes),
+    )
+    if memorization_selection != expected_selection:
+        raise ContractValidationError(
+            "memorization selection is not the sealed deterministic projection "
+            "of the provided train episodes"
+        )
+
+    selected_hashes, family_by_hash = _memorization_projection(memorization_selection)
+    train_by_hash = {
+        episode.hashes.episode_sha256: _episode_ref(episode) for episode in sealed_train
+    }
     for episode_sha256, expected_family in family_by_hash.items():
         actual_family = train_by_hash[episode_sha256].query_family
         if actual_family != expected_family:
@@ -403,11 +388,11 @@ def select_card4_diagnostic_episodes(
 
 
 # Backward-compatible name used by earlier candidate drafts; delegates to the
-# train+memorization-projection API and rejects memorization-relabeled inputs.
+# train+memorization-projection API.
 def select_card4_memorization_episodes(
-    episodes: Sequence[object],
+    episodes: Sequence[GeneratedEpisode],
     *,
-    memorization_selection: MemorizationSelection | Sequence[str] | None = None,
+    memorization_selection: MemorizationSelection | None = None,
 ) -> tuple[Card4EpisodeRef, ...]:
     """Deprecated wrapper: prefer ``select_card4_diagnostic_episodes``."""
 
@@ -416,13 +401,6 @@ def select_card4_memorization_episodes(
             "select_card4_memorization_episodes requires an explicit "
             "memorization_selection manifest; train episodes alone are insufficient"
         )
-    # Reject callers that already relabeled source episodes as memorization.
-    for episode in episodes:
-        if str(_field(episode, "split")) == "memorization":
-            raise ContractValidationError(
-                "Card 4 rejects relabeled memorization-split episode inputs; "
-                "preserve source split=train and pass MemorizationSelection"
-            )
     result = select_card4_diagnostic_episodes(
         train_episodes=episodes,
         memorization_selection=memorization_selection,
@@ -480,6 +458,23 @@ def classify_card4_cell_outcome(
       cannot authorize production PASS
     """
 
+    protocol_violation = _require_bool("protocol_violation", protocol_violation)
+    required_artifacts_present = _require_bool(
+        "required_artifacts_present", required_artifacts_present
+    )
+    digest_mismatch = _require_bool("digest_mismatch", digest_mismatch)
+    encode_pre_fusion_serialized = _require_bool(
+        "encode_pre_fusion_serialized", encode_pre_fusion_serialized
+    )
+    synthetic_fixture = _require_bool("synthetic_fixture", synthetic_fixture)
+    production_eligibility_authorized = _require_bool(
+        "production_eligibility_authorized", production_eligibility_authorized
+    )
+    if not isinstance(identity_verification, IdentityVerificationState):
+        raise ContractValidationError(
+            "identity_verification must be an IdentityVerificationState"
+        )
+
     if protocol_violation or digest_mismatch:
         return Card4EvidenceState.FAIL
     if identity_verification is IdentityVerificationState.MISMATCH:
@@ -521,42 +516,76 @@ def assert_production_pass_still_blocked() -> None:
     refuse_correctness_evidence_production_pass_injection()
 
 
+def _require_bool(name: str, value: object) -> bool:
+    if not isinstance(value, bool):
+        raise ContractValidationError(f"{name} must be a bool")
+    return value
+
+
+def _sealed_train_episodes(
+    train_episodes: Sequence[GeneratedEpisode],
+) -> tuple[GeneratedEpisode, ...]:
+    if not train_episodes:
+        raise ContractValidationError("Card 4 sealed train episodes are required")
+    sealed: list[GeneratedEpisode] = []
+    seen_hashes: set[str] = set()
+    for episode in train_episodes:
+        if not isinstance(episode, GeneratedEpisode):
+            raise ContractValidationError(
+                "Card 4 diagnostic selection accepts sealed GeneratedEpisode "
+                "train episodes only"
+            )
+        try:
+            validate_episode_contract(episode)
+        except DatasetValidationError as error:
+            raise ContractValidationError(
+                "Card 4 train episode failed sealed contract validation"
+            ) from error
+        if episode.spec.split is not Split.TRAIN:
+            raise ContractValidationError(
+                "Card 4 diagnostic selection accepts train-split source episodes only"
+            )
+        episode_sha256 = episode.hashes.episode_sha256
+        if episode_sha256 in seen_hashes:
+            raise ContractValidationError(
+                "Card 4 selection requires unique train episode_sha256 values"
+            )
+        seen_hashes.add(episode_sha256)
+        sealed.append(episode)
+    return tuple(sealed)
+
+
+def _episode_ref(episode: GeneratedEpisode) -> Card4EpisodeRef:
+    return Card4EpisodeRef(
+        template_id=episode.spec.template.value,
+        query_family=episode.spec.query_family.value,
+        episode_id=str(episode.spec.episode_id),
+        episode_sha256=episode.hashes.episode_sha256,
+        source_split=episode.spec.split.value,
+        selection_pool=CARD4_SELECTION_POOL,
+    )
+
+
 def _memorization_projection(
-    memorization_selection: MemorizationSelection | Sequence[str],
+    memorization_selection: MemorizationSelection,
 ) -> tuple[set[str], dict[str, str]]:
-    """Return (hash set, optional family-by-hash bindings from MemorizationSelection)."""
+    """Return hash set and family-by-hash bindings from MemorizationSelection."""
 
     family_by_hash: dict[str, str] = {}
-    if isinstance(memorization_selection, MemorizationSelection):
-        hashes = memorization_selection.episode_hashes
-        for value in memorization_selection.direct_episode_hashes:
-            family_by_hash[value] = QueryFamily.DIRECT.value
-        for value in memorization_selection.composition_episode_hashes:
-            if value in family_by_hash:
-                raise ContractValidationError(
-                    "memorization selection lists the same hash under both families"
-                )
-            family_by_hash[value] = QueryFamily.COMPOSITION.value
-    else:
-        hashes = tuple(str(value) for value in memorization_selection)
+    hashes = memorization_selection.episode_hashes
+    for value in memorization_selection.direct_episode_hashes:
+        require_sha256("memorization direct hash", value)
+        family_by_hash[value] = QueryFamily.DIRECT.value
+    for value in memorization_selection.composition_episode_hashes:
+        require_sha256("memorization composition hash", value)
+        if value in family_by_hash:
+            raise ContractValidationError(
+                "memorization selection lists the same hash under both families"
+            )
+        family_by_hash[value] = QueryFamily.COMPOSITION.value
     if len(set(hashes)) != len(hashes):
         raise ContractValidationError("memorization selection contains duplicate hashes")
-    for value in hashes:
-        if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
-            raise ContractValidationError(
-                "memorization selection hashes must be lowercase SHA-256 hex"
-            )
     return set(hashes), family_by_hash
-
-
-def _field(episode: object, name: str) -> object:
-    if isinstance(episode, Mapping):
-        if name not in episode:
-            raise ContractValidationError(f"episode mapping missing {name}")
-        return episode[name]
-    if not hasattr(episode, name):
-        raise ContractValidationError(f"episode object missing {name}")
-    return getattr(episode, name)
 
 
 __all__ = [
