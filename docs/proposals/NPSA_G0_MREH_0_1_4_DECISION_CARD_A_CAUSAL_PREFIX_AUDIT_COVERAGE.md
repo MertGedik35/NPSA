@@ -1,8 +1,10 @@
 # Decision Card A — Causal / Prefix Audit Production Coverage
 
-**Status:** **OPEN-SCIENTIFIC**
+**Status:** SCIENTIFIC POLICY SELECTED (C3) — **PRODUCTION ACTIVATION NO-GO**
 **Prospective parent:** `NPSA_G0_MREH_0_1_4_DRAFT_PRODUCTION_PROVENANCE_AND_EVIDENCE_NORMATIVE_ERRATUM.md`
-**Baseline `main`:** `6f58fe855226a08a70641a96bc2e677baa734b96`
+**Policy freeze record:** `NPSA_G0_MREH_CARD_A_C3_SCIENTIFIC_COVERAGE_POLICY_FREEZE.md`
+**Machine-checkable companion:** `src/npsa/experiments/mreh_isolation/card_a_coverage_policy.py`
+**Baseline `main`:** `64839b5372435401b29da18d64fac3fe68a3e6f6`
 **Active contract:** `0.1.3-draft` (unchanged)
 **Affected gate(s):** `prefix_invariance_future_token_leakage` (primary); any
 store/causal production PASS that would inherit the same unresolved sample rule.
@@ -10,65 +12,74 @@ store/causal production PASS that would inherit the same unresolved sample rule.
 ## Rule
 
 No production PASS may depend on an unresolved coverage criterion.
-Do not invent episode counts, percentages, template densities, confidence
-thresholds, or alternative scientific PASS criteria in this card.
+Episode hashes must not be fabricated before authorized registered dataset
+generation. Production PASS remains blocked until a separate normative
+activation GO.
 
 ## 1. What existing contract and tests establish
 
 - Section 9 of `0.1.3-draft` requires the correctness gate and states causal /
-  prefix scientific intent without registering a **production PASS**
-  digest-frozen sample census.
-- Contract §11 item 5 requires causal trace audit capability for at least one
-  episode per template and split as an **implementation artifact** lower bound.
-  That does **not** silently select candidate C1 as the production PASS census.
+  prefix scientific intent without unlocking production PASS.
 - Software tests (`audit_integrated_causality` and related) demonstrate detector
-  behavior on sealed fixtures; they are not a frozen production audit census.
-- FAIL-before-MISSING and reconstructive evidence rules remain in force for all
-  other gates.
-- Related gates (e.g. KIA store audits) inherit this OPEN status unless a
-  separate GO freezes an explicit non-coverage production predicate.
+  behavior on sealed fixtures; they are not a completed registered scientific
+  audit.
+- FAIL-before-MISSING and reconstructive evidence rules remain in force.
+- Related gates inherit production non-PASS until separately activated.
 
-## 2. Scientifically defensible candidate strategies
+## 2. Scientific coverage policy (selected)
 
-| ID | Strategy |
-|---|---|
-| C1 | One sealed episode per registered template/layout class |
-| C2 | Fixed denser registered sample set (explicit ID/digest list in the contract) |
-| C3 | Full finite evaluation-domain census (4 domains × 512 where applicable) |
-| C4 | Keep production gate state `missing` until coverage is frozen |
+| ID | Strategy | Status |
+|---|---|---|
+| C1 | One sealed episode per registered template/layout class | Rejected for Card A scientific target |
+| C2 | Fixed denser registered sample set | Rejected: no accepted `k`; residual miss risk |
+| **C3** | **Full finite evaluation-domain census (4 × 512 = 2048)** | **SELECTED scientific target** |
+| C4 | Keep production gate non-PASS until coverage/activation | **Retained as production posture** |
 
-## 3. Correctness, cost, reproducibility
+## 3. Locked C3 census
 
-| ID | Correctness posture | Cost | Reproducibility |
-|---|---|---|---|
-| C1 | Covers template axes; may miss rare interactions | Low | High if digests registered |
-| C2 | Stronger targeted coverage | Medium | High if list frozen |
-| C3 | Strongest finite-domain option | High | High |
-| C4 | Fail-closed; blocks production acceptance on this gate | None scientifically | N/A |
+- Domains: `memorization`, `seen_composition`, `unseen_binding`,
+  `heldout_composition` (512 each; total 2048).
+- Memorization = deterministic train projection; full train is not a fifth
+  domain.
+- No within-domain sampling, substitution, dropping, or duplication.
+- Arms A/B/C × 10 seeds × states `{0, 600}`.
+- Mutation operator unchanged: cuts 21/8/16; `(token + 1) % vocab_size`;
+  4 forwards per episode/state.
+- Planned workload: `2048 × 30 × 2 × 4 = 491520` forwards.
+- Exact episode digests: deferred until authorized dataset generation.
 
-## 4. Exhaustive finite-domain verification
+## 4. Evidence semantics
 
-For this scoped synthetic task, episode/template spaces are finite, so C3 is
-possible. That does not license silently selecting C3. Natural-language-open
-exhaustiveness is out of scope.
+Preserve **FAIL > MISSING > PASS**.
 
-## 5. Evidence required to choose
+- FAIL: verified violations, identity conflicts, invalid digests, corrupted
+  evidence, verified protocol breaches.
+- MISSING: incomplete/absent required evidence without verified violation;
+  missing cells remain in the denominator.
+- PASS: unavailable while `CARD_A_NORMATIVE_PRODUCTION_PASS_ACTIVE` is false.
 
-1. Written scientific rationale selecting C1, C2, C3, or an explicitly justified
-   variant (C4 remains the default production posture until then).
-2. Exact registered episode digests or selection algorithm.
-3. PASS/FAIL/MISSING predicates referencing only those bytes.
-4. Separate scientific-design GO amending the prospective `0.1.4-draft` erratum
-   before activation unlocks production PASS for coverage-dependent gates.
-
-## 6. Unresolved normative paragraph
+## 5. Normative paragraph (scientific policy filled; activation closed)
 
 ```text
-[OPEN-SCIENTIFIC — NOT FOR ACTIVATION]
-The registered production sample set for prefix_invariance_future_token_leakage
-PASS evidence is: <UNRESOLVED>.
-Until filled by a separate scientific-design GO, production state for this gate
-shall not be pass.
+[SCIENTIFIC-POLICY-SELECTED — NOT FOR PRODUCTION ACTIVATION]
+The registered scientific sample set for prefix_invariance_future_token_leakage
+is C3: the full finite evaluation-domain census of 2048 episodes
+(memorization + seen_composition + unseen_binding + heldout_composition),
+audited over arms A/B/C, all 10 registered seeds, and model states {0, 600}
+using audit_integrated_causality (4 forwards/episode/state; cuts 21/8/16;
+mutation (token+1)%vocab_size). Planned forward count: 491520.
+Exact episode digests are sealed after authorized registered dataset generation.
+Until a separate normative activation GO, production state for this gate
+shall not be pass. Interim C4 production posture is retained.
 ```
+
+## 6. Boundaries
+
+- H1: CONDITIONAL
+- Card A production activation: NO-GO
+- Card 4: independent; production PASS NO-GO
+- `0.1.4-draft`: NOT ACTIVE
+- WP6 / CPU preflight: separate authorization required
+- Registered dataset generation / training / evaluation: NO-GO under this freeze
 
 This card is not human peer review and not evidence of MREH mechanism benefit.
