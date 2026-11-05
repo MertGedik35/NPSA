@@ -193,4 +193,5 @@ def test_fail_missing_pass_semantics_and_production_firewall() -> None:
         )
         is CardAEvidenceState.MISSING
     )
-    reject_card_a_production_pass_injection()
+    with pytest.raises(ContractValidationError, match="cannot inject production"):
+        reject_card_a_production_pass_injection()

@@ -22,6 +22,9 @@ from .card4_freeze_candidate import (
     CARD4_MAX_SESSION_ENVELOPE_COUNT,
     CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE,
 )
+from .card4_provisional_evidence import (
+    refuse_correctness_evidence_production_pass_injection,
+)
 from .manifests import MemorizationSelection, select_memorization_episodes
 from .run_provenance import REGISTERED_ARMS
 from .runner_config import REGISTERED_EVALUATION_DOMAINS
@@ -300,6 +303,8 @@ def reject_card_a_production_pass_injection() -> None:
     # Card 4 firewall remains independently closed.
     if CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE:
         raise ContractValidationError("Card 4 production PASS firewall unexpectedly open")
+    # WP5 CorrectnessEvidence production PASS injection remains refuse-closed.
+    refuse_correctness_evidence_production_pass_injection()
 
 
 def classify_card_a_cell(
