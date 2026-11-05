@@ -389,6 +389,18 @@ def reconstruct_registered_step600_checkpoint_identity(
             reasons=("sealed checkpoint metadata bytes are missing",),
             run_manifest=manifest,
         )
+
+    try:
+        checkpoint = deserialize_checkpoint_metadata(bytes(checkpoint_metadata_bytes))
+    except ContractValidationError as error:
+        return _placeholder_evidence(
+            disposition=Step600ReconstructionDisposition.FAIL,
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
+            reasons=(f"checkpoint metadata validation failed: {error}",),
+            run_manifest=manifest,
+        )
+
     if checkpoint_bundle_root is None:
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
@@ -396,6 +408,7 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=("checkpoint bundle root is missing",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
     if checkpoint_tensor_allowlist is None:
         return _placeholder_evidence(
@@ -404,6 +417,7 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=("checkpoint tensor allowlist is missing",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
 
     try:
@@ -419,6 +433,7 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=(f"missing or invalid environment authority: {error}",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
     if (
         expected_experiment_commit is not None
@@ -430,6 +445,7 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=("experiment_commit disagrees with sealed run environment",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
     if (
         expected_environment_identity_sha256 is not None
@@ -441,10 +457,10 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=("environment identity disagrees with sealed run environment",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
 
     try:
-        checkpoint = deserialize_checkpoint_metadata(bytes(checkpoint_metadata_bytes))
         bundled = validate_checkpoint_bundle(
             root=checkpoint_bundle_root,
             metadata_bytes=bytes(checkpoint_metadata_bytes),
@@ -457,6 +473,7 @@ def reconstruct_registered_step600_checkpoint_identity(
             paired_run_seed=manifest.paired_run_seed,
             reasons=(f"checkpoint bundle validation failed: {error}",),
             run_manifest=manifest,
+            checkpoint=checkpoint,
         )
     if bundled != checkpoint:
         return _placeholder_evidence(

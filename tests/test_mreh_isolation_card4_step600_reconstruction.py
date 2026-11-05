@@ -483,6 +483,80 @@ def test_available_manifest_fails_before_unrelated_missing_inputs() -> None:
     assert any("run manifest" in reason.lower() for reason in bad.reasons)
 
 
+def test_available_checkpoint_metadata_fails_before_unrelated_missing_inputs() -> None:
+    _, run_bytes = _manifest(arm="C", paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[5])
+    bad = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=run_bytes,
+        checkpoint_metadata_bytes=b"{}\n",
+        checkpoint_bundle_root=None,
+        checkpoint_tensor_allowlist=None,
+    )
+    assert bad.disposition is Step600ReconstructionDisposition.FAIL
+    assert any("checkpoint metadata" in reason.lower() for reason in bad.reasons)
+
+
+def test_checkpoint_object_disagreement_outranks_missing(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[6]
+    manifest, run_bytes = _manifest(arm="A", paired_run_seed=seed)
+    first = workspace_tmp_path / "first"
+    first.mkdir()
+    encoded_a, _ = _build_synthetic_checkpoint_bundle(
+        first,
+        arm="A",
+        paired_run_seed=seed,
+        run_id=manifest.run_id,
+        result_id=manifest.result_id,
+    )
+    tensors = {
+        "model.weight": ("model", torch.tensor([[3.0, 4.0]], dtype=torch.float64)),
+        "optimizer.step": ("optimizer", torch.tensor(2, dtype=torch.int64)),
+    }
+    auth = _fixture_encode_authorization()
+    provisional = encode_diagnostic_checkpoint(
+        authorization=auth,
+        run_id=manifest.run_id,
+        result_id=manifest.result_id,
+        paired_run_seed=seed,
+        arm="A",
+        encoder_version=(
+            f"g0-mreh-iso/encoder-v1/seed-{seed}/arm-A/step-600/state-{'a' * 64}"
+        ),
+        model_state_sha256="a" * 64,
+        model_configuration_sha256="b" * 64,
+        optimizer_configuration_sha256="c" * 64,
+        tensors=tensors,
+    )
+    model_state = reconstruct_checkpoint_model_state_sha256(provisional.metadata)
+    alt = encode_diagnostic_checkpoint(
+        authorization=auth,
+        run_id=manifest.run_id,
+        result_id=manifest.result_id,
+        paired_run_seed=seed,
+        arm="A",
+        encoder_version=(
+            f"g0-mreh-iso/encoder-v1/seed-{seed}/arm-A/step-600/state-{model_state}"
+        ),
+        model_state_sha256=model_state,
+        model_configuration_sha256="b" * 64,
+        optimizer_configuration_sha256="c" * 64,
+        tensors=tensors,
+    )
+    assert alt.metadata != encoded_a.metadata
+    bound = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=600,
+            run_manifest_bytes=run_bytes,
+            checkpoint=alt.metadata,
+            checkpoint_metadata_bytes=encoded_a.metadata_bytes,
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert bound.state is Card4BindingState.MISMATCH
+    assert any("checkpoint" in reason.lower() for reason in bound.reasons)
+
+
 def test_placeholder_evidence_round_trips_through_durable_api() -> None:
     missing = reconstruct_registered_step600_checkpoint_identity(
         synthetic_fixture=True,

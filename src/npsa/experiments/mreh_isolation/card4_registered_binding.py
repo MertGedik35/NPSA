@@ -364,6 +364,17 @@ def bind_card4_registered_sources(
     if reasons:
         # FAIL ≻ MISSING: when sealed step-600 checkpoint sources are present,
         # validate them before soft-missing on unrelated incomplete fields.
+        if sources.audited_step == 600 and sources.checkpoint_metadata_bytes is not None:
+            try:
+                _validated_checkpoint_metadata(
+                    metadata=sources.checkpoint,
+                    metadata_bytes=sources.checkpoint_metadata_bytes,
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"checkpoint validation failed: {error}",),
+                )
         if (
             sources.audited_step == 600
             and sources.run_manifest_bytes is not None
@@ -560,6 +571,16 @@ def bind_card4_registered_sources(
         assert sources.checkpoint_bundle_root is not None
         assert sources.checkpoint_tensor_allowlist is not None
         assert sources.checkpoint_metadata_bytes is not None
+        try:
+            sealed_checkpoint = _validated_checkpoint_metadata(
+                metadata=sources.checkpoint,
+                metadata_bytes=sources.checkpoint_metadata_bytes,
+            )
+        except ContractValidationError as error:
+            return Card4BindingResult(
+                state=Card4BindingState.MISMATCH,
+                reasons=(f"checkpoint validation failed: {error}",),
+            )
         step600_evidence = sources.step600_reconstruction_evidence
         if (
             step600_evidence is not None
@@ -640,18 +661,22 @@ def bind_card4_registered_sources(
                         "version",
                     ),
                 )
-            model_state = verified.model_state_sha256
-        else:
-            try:
-                checkpoint = _validated_checkpoint_metadata(
-                    metadata=sources.checkpoint,
-                    metadata_bytes=sources.checkpoint_metadata_bytes,
-                )
-            except ContractValidationError as error:
+            if (
+                verified.model_state_sha256 != sealed_checkpoint.model_state_sha256
+                or verified.encoder_version != sealed_checkpoint.encoder_version
+                or verified.checkpoint_metadata_sha256
+                != sealed_checkpoint.checkpoint_metadata_sha256
+            ):
                 return Card4BindingResult(
                     state=Card4BindingState.MISMATCH,
-                    reasons=(f"checkpoint validation failed: {error}",),
+                    reasons=(
+                        "step-600 reconstruction disagrees with sealed checkpoint "
+                        "metadata",
+                    ),
                 )
+            model_state = verified.model_state_sha256
+        else:
+            checkpoint = sealed_checkpoint
             if (
                 checkpoint.paired_run_seed != run.paired_run_seed
                 or checkpoint.arm != run.arm_id
