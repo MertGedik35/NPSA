@@ -436,6 +436,28 @@ def test_authoritative_registered_identity_binds_c3_plan() -> None:
             memorization_selection=memorization,
             synthetic_fixture=False,
         )
+    forged = list(train_episodes)
+    victim = forged[0]
+    forged[0] = victim.__class__(
+        spec=victim.spec,
+        hashes=victim.hashes.__class__(
+            token_sha256=victim.hashes.token_sha256,
+            metadata_sha256=victim.hashes.metadata_sha256,
+            semantic_signature_sha256=victim.hashes.semantic_signature_sha256,
+            episode_sha256="a" * 64,
+        ),
+    )
+    with pytest.raises(
+        ContractValidationError, match="recomputed token/metadata digests"
+    ):
+        materialize_card_a_c3_audit_plan(
+            dataset_manifest_sha256=identity.dataset_manifest_sha256,
+            registered_dataset_identity_bytes=sealed,
+            domain_episode_hashes=domains,
+            train_episodes=tuple(forged),
+            memorization_selection=memorization,
+            synthetic_fixture=False,
+        )
     with pytest.raises(ContractValidationError, match="fixture manifests cannot authorize"):
         materialize_card_a_c3_audit_plan(
             dataset_manifest_sha256=identity.dataset_manifest_sha256,

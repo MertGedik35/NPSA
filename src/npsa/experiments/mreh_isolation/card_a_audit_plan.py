@@ -48,7 +48,7 @@ from .registered_dataset import (
     deserialize_registered_dataset_identity,
 )
 from .schema import ContractValidationError, GeneratedEpisode, Split
-from .serialization import canonical_json_bytes, sha256_hex
+from .serialization import canonical_json_bytes, compute_episode_hashes, sha256_hex
 
 
 CARD_A_AUDIT_PLAN_SCHEMA = "npsa-g0-mreh-card-a-c3-audit-plan-v1"
@@ -680,6 +680,11 @@ def _bind_plan_membership_to_registered_identity(
         )
     if any(episode.spec.split is not Split.TRAIN for episode in train_episodes):
         raise ContractValidationError("memorization projection source must be train")
+    for episode in train_episodes:
+        if episode.hashes != compute_episode_hashes(episode.spec):
+            raise ContractValidationError(
+                "train episode hashes disagree with recomputed token/metadata digests"
+            )
     train_hashes = tuple(
         sorted(episode.hashes.episode_sha256 for episode in train_episodes)
     )
