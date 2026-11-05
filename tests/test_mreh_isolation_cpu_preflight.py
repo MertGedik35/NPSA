@@ -5,6 +5,7 @@ import pytest
 from npsa.experiments.mreh_isolation.cpu_preflight import (
     DEVELOPER_MACHINE_ROLE,
     EXPERIMENT_MACHINE_ROLE,
+    PREFLIGHT_DOMAIN_SHAPES,
     PREFLIGHT_DOMAINS,
     PREFLIGHT_MAX_PEAK_RSS_BYTES,
     PREFLIGHT_MAX_PROJECTED_ARTIFACT_BYTES,
@@ -13,6 +14,7 @@ from npsa.experiments.mreh_isolation.cpu_preflight import (
     PREFLIGHT_SEED_COUNT,
     PREFLIGHT_TIMED_UPDATES,
     PREFLIGHT_UPDATE_STEPS,
+    PREFLIGHT_WARMUP_UPDATES,
     ArmPreflightTimings,
     PreflightEvidenceState,
     PreflightMeasurementBundle,
@@ -75,6 +77,8 @@ def _bundle(
         ),
         machine_role=machine_role,
         synthetic_fixture=synthetic,
+        warmup_updates_executed=PREFLIGHT_WARMUP_UPDATES,
+        domain_episode_counts=PREFLIGHT_DOMAIN_SHAPES,
     )
 
 
@@ -82,6 +86,25 @@ def test_runtime_config_rejects_altered_settings() -> None:
     PreflightRuntimeConfig()
     with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
         PreflightRuntimeConfig(batch_size=16)
+    with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
+        PreflightRuntimeConfig(dtype="torch.float32")
+    with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
+        PreflightRuntimeConfig(device="cuda")
+    with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
+        PreflightRuntimeConfig(intraop_threads=2)
+    with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
+        PreflightRuntimeConfig(interop_threads=4)
+    with pytest.raises(ContractValidationError, match="Section 7.2/7.8"):
+        PreflightRuntimeConfig(warmup_updates=1)
+    with pytest.raises(ContractValidationError, match="512-episode"):
+        PreflightRuntimeConfig(
+            domain_episode_counts={
+                "memorization": 256,
+                "seen_composition": 512,
+                "unseen_binding": 512,
+                "heldout_composition": 512,
+            }
+        )
     with pytest.raises(ContractValidationError, match="optimizer"):
         PreflightRuntimeConfig(optimizer={"lr": 0.1})
 

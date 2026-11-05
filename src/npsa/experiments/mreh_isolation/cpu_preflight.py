@@ -17,9 +17,16 @@ from math import isfinite
 from statistics import median
 from typing import Callable, Mapping, Sequence
 
-from .arms import ArmName, REGISTERED_OPTIMIZER, build_registered_optimizer
+from .arms import (
+    ArmName,
+    REGISTERED_OPTIMIZER,
+    build_registered_optimizer,
+    build_registered_reference,
+)
+from .card_a_coverage_policy import CARD_A_DOMAIN_EPISODE_COUNTS
 from .runner_config import (
     CONTRACT_VERSION,
+    ENVIRONMENT_SCHEMA,
     ExecutionAuthorization,
     ExecutionMode,
     REGISTERED_EVALUATION_DOMAINS,
@@ -39,6 +46,7 @@ PREFLIGHT_EPISODE_LENGTH = EPISODE_LENGTH
 PREFLIGHT_WARMUP_UPDATES = 5
 PREFLIGHT_TIMED_UPDATES = 20
 PREFLIGHT_EVAL_PASSES_PER_DOMAIN = 2
+PREFLIGHT_DOMAIN_EPISODE_COUNT = 512
 PREFLIGHT_SEED_COUNT = len(REGISTERED_PAIRED_RUN_SEEDS)
 PREFLIGHT_CHECKPOINT_FACTOR = 7  # initialization + six evaluation checkpoints
 PREFLIGHT_OVERHEAD_FACTOR = 1.25
@@ -54,12 +62,20 @@ PREFLIGHT_ARMS = (
     ArmName.RELATION_EDGES_DISABLED,
 )
 PREFLIGHT_DOMAINS = REGISTERED_EVALUATION_DOMAINS
+PREFLIGHT_DOMAIN_SHAPES = {
+    domain: PREFLIGHT_DOMAIN_EPISODE_COUNT for domain in PREFLIGHT_DOMAINS
+}
 PREFLIGHT_DTYPE = "torch.float64"
 PREFLIGHT_DEVICE = "cpu"
 PREFLIGHT_INTRAOP_THREADS = 1
 PREFLIGHT_INTEROP_THREADS = 1
 PREFLIGHT_DETERMINISTIC_ALGORITHMS = True
 PREFLIGHT_DETERMINISTIC_DEBUG_MODE = "error"
+
+if PREFLIGHT_DOMAIN_SHAPES != dict(CARD_A_DOMAIN_EPISODE_COUNTS):
+    raise RuntimeError(
+        "preflight domain shapes must match the registered 512-episode evaluation domains"
+    )
 
 # Explicit non-authoritative labels for software-development hosts.
 DEVELOPER_MACHINE_ROLE = "software-development-and-testing-only"
@@ -81,6 +97,7 @@ class PreflightRuntimeConfig:
     warmup_updates: int = PREFLIGHT_WARMUP_UPDATES
     timed_updates: int = PREFLIGHT_TIMED_UPDATES
     eval_passes_per_domain: int = PREFLIGHT_EVAL_PASSES_PER_DOMAIN
+    domain_episode_counts: Mapping[str, int] | None = None
     intraop_threads: int = PREFLIGHT_INTRAOP_THREADS
     interop_threads: int = PREFLIGHT_INTEROP_THREADS
     deterministic_algorithms: bool = PREFLIGHT_DETERMINISTIC_ALGORITHMS
@@ -136,6 +153,8 @@ class PreflightMeasurementBundle:
     environment_payload: Mapping[str, object] | None
     machine_role: str
     synthetic_fixture: bool
+    warmup_updates_executed: int | None = None
+    domain_episode_counts: Mapping[str, int] | None = None
 
     def __post_init__(self) -> None:
         if tuple(item.arm for item in self.arms) != tuple(
@@ -160,6 +179,20 @@ class PreflightMeasurementBundle:
             raise ContractValidationError("synthetic_fixture must be a bool")
         if not isinstance(self.machine_role, str) or not self.machine_role:
             raise ContractValidationError("machine_role must be a nonempty string")
+        if self.warmup_updates_executed is not None and (
+            not isinstance(self.warmup_updates_executed, int)
+            or isinstance(self.warmup_updates_executed, bool)
+            or self.warmup_updates_executed != PREFLIGHT_WARMUP_UPDATES
+        ):
+            raise ContractValidationError(
+                "warmup_updates_executed must equal the registered five warm-up updates"
+            )
+        if self.domain_episode_counts is not None and dict(
+            self.domain_episode_counts
+        ) != PREFLIGHT_DOMAIN_SHAPES:
+            raise ContractValidationError(
+                "measurement domain shapes must be exactly four registered 512-episode domains"
+            )
 
 
 @dataclass(frozen=True)
@@ -205,6 +238,15 @@ def validate_preflight_runtime_config(config: PreflightRuntimeConfig) -> None:
     if optimizer != dict(REGISTERED_OPTIMIZER):
         raise ContractValidationError(
             "preflight optimizer settings must match REGISTERED_OPTIMIZER"
+        )
+    domain_counts = (
+        PREFLIGHT_DOMAIN_SHAPES
+        if config.domain_episode_counts is None
+        else dict(config.domain_episode_counts)
+    )
+    if domain_counts != PREFLIGHT_DOMAIN_SHAPES:
+        raise ContractValidationError(
+            "preflight evaluation shapes must be four registered 512-episode domains"
         )
     if (
         config.device != PREFLIGHT_DEVICE
@@ -269,6 +311,10 @@ def evaluate_preflight_gates(
         reasons.append("peak_rss_bytes measurement is missing")
     if measurements.projected_artifact_bytes is None:
         reasons.append("projected_artifact_bytes measurement is missing")
+    if measurements.warmup_updates_executed is None:
+        reasons.append("warmup_updates_executed evidence is missing")
+    if measurements.domain_episode_counts is None:
+        reasons.append("domain_episode_counts evidence is missing")
     if measurements.environment_payload is None:
         reasons.append("canonical environment provenance is missing")
     else:
@@ -334,6 +380,8 @@ def evaluate_preflight_gates(
     evidence_incomplete = (
         measurements.peak_rss_bytes is None
         or measurements.projected_artifact_bytes is None
+        or measurements.warmup_updates_executed is None
+        or measurements.domain_episode_counts is None
         or measurements.environment_payload is None
         or environment_sha256 is None
         or measurements.synthetic_fixture
@@ -515,8 +563,6 @@ def run_preflight_measurement_plan(
 
 def assert_registered_optimizer_compatible() -> None:
     # Construction-only check; no training step.
-    from .arms import build_registered_reference
-
     model = build_registered_reference(REGISTERED_PAIRED_RUN_SEEDS[0])
     optimizer = build_registered_optimizer(model)
     for key, expected in REGISTERED_OPTIMIZER.items():
@@ -529,6 +575,9 @@ def assert_registered_optimizer_compatible() -> None:
 
 
 def preflight_measurement_digest(bundle: PreflightMeasurementBundle) -> str:
+    environment_sha256 = None
+    if bundle.environment_payload is not None:
+        environment_sha256 = validate_environment_payload(bundle.environment_payload)
     payload = {
         "arms": [
             {
@@ -541,11 +590,17 @@ def preflight_measurement_digest(bundle: PreflightMeasurementBundle) -> str:
             }
             for item in bundle.arms
         ],
+        "domain_episode_counts": dict(
+            bundle.domain_episode_counts or PREFLIGHT_DOMAIN_SHAPES
+        ),
+        "environment_schema": ENVIRONMENT_SCHEMA,
+        "environment_sha256": environment_sha256,
         "machine_role": bundle.machine_role,
         "peak_rss_bytes": bundle.peak_rss_bytes,
         "projected_artifact_bytes": bundle.projected_artifact_bytes,
         "schema": PREFLIGHT_SCHEMA,
         "synthetic_fixture": bundle.synthetic_fixture,
+        "warmup_updates_executed": bundle.warmup_updates_executed,
     }
     return sha256_hex(canonical_json_bytes(payload))
 
@@ -560,6 +615,8 @@ __all__ = [
     "PREFLIGHT_DETERMINISTIC_ALGORITHMS",
     "PREFLIGHT_DETERMINISTIC_DEBUG_MODE",
     "PREFLIGHT_DEVICE",
+    "PREFLIGHT_DOMAIN_EPISODE_COUNT",
+    "PREFLIGHT_DOMAIN_SHAPES",
     "PREFLIGHT_DOMAINS",
     "PREFLIGHT_DTYPE",
     "PREFLIGHT_EPISODE_LENGTH",
