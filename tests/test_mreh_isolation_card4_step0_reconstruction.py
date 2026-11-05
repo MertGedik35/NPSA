@@ -396,6 +396,29 @@ def test_step0_and_step600_paths_remain_distinct() -> None:
     assert any("step-0" in reason.lower() for reason in substituted.reasons)
 
 
+def test_boolean_claim_does_not_change_verified_digest() -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[0]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    plain = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    with_flag = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+        claimed_model_state_sha256=plain.model_state_sha256,
+        claimed_reconstructed_flag=True,
+    )
+    assert plain.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+    assert with_flag == plain
+    verified = independently_verify_step0_reconstruction_evidence(
+        with_flag, run_manifest_bytes=payload
+    )
+    assert verified == plain
+
+
 def test_canonical_step0_publication_round_trip_and_reopen(
     workspace_tmp_path: Path,
 ) -> None:
@@ -453,8 +476,24 @@ def test_step0_publication_tamper_and_path_safety(workspace_tmp_path: Path) -> N
         run_manifest_bytes=payload,
     )
     evidence_path = published / "step0_reconstruction_evidence.jsonl"
-    evidence_path.write_bytes(evidence_path.read_bytes()[:-2] + b'0"\n')
+    original = evidence_path.read_bytes()
+    evidence_path.write_bytes(original[:-2] + b'0"\n')
     with pytest.raises(ContractValidationError):
+        verify_published_step0_reconstruction_evidence_bundle(published)
+
+    evidence_path.write_bytes(b"{}\n")
+    with pytest.raises(ContractValidationError, match="missing required fields"):
+        verify_published_step0_reconstruction_evidence_bundle(published)
+
+    # Restore a valid artifact then mutate only scope under the original digest.
+    evidence_path.write_bytes(original)
+    mutated = original.replace(
+        b'"card4-step-0-model-identity-only"',
+        b'"card4-step-0-model-identity-MUTATED"',
+        1,
+    )
+    evidence_path.write_bytes(mutated)
+    with pytest.raises(ContractValidationError, match="scope mismatch|digest"):
         verify_published_step0_reconstruction_evidence_bundle(published)
 
     with pytest.raises(ContractValidationError, match="normalized relative"):

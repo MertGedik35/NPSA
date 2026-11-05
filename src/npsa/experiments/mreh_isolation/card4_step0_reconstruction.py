@@ -424,14 +424,9 @@ def reconstruct_registered_step0_model_identity(
             synthetic_fixture=True,
         )
 
-    if claimed_reconstructed_flag is True and claimed_model_state_sha256 is not None:
-        # Explicitly record that a Boolean claim is ignored as standalone proof.
-        boolean_note = (
-            "caller-supplied step0_model_state_reconstructed=True is not "
-            "standalone reconstruction proof"
-        )
-    else:
-        boolean_note = "independent reconstruction required"
+    # Sealed VERIFIED digests must not depend on caller Boolean claims.
+    boolean_note = "independent reconstruction required"
+    _ = claimed_reconstructed_flag  # Explicitly ignored as standalone proof.
 
     try:
         arm_name = _arm_name(arm)
@@ -783,39 +778,101 @@ def deserialize_step0_reconstruction_evidence(
     )
     if not isinstance(value, Mapping):
         raise ContractValidationError("step-0 evidence must be a JSON object")
-    evidence = Step0ReconstructionEvidence(
-        disposition=Step0ReconstructionDisposition(value["disposition"]),
-        schema=value["schema"],
-        status=value["status"],
-        contract_version=value["contract_version"],
-        arm=value["arm"],
-        paired_run_seed=value["paired_run_seed"],
-        pre_intervention_state_sha256=value["pre_intervention_state_sha256"],
-        pre_intervention_configuration_sha256=value[
-            "pre_intervention_configuration_sha256"
-        ],
-        post_intervention_state_sha256=value["post_intervention_state_sha256"],
-        post_intervention_configuration_sha256=value[
-            "post_intervention_configuration_sha256"
-        ],
-        model_state_sha256=value["model_state_sha256"],
-        model_configuration_sha256=value["model_configuration_sha256"],
-        run_id=value["run_id"],
-        result_id=value["result_id"],
-        run_manifest_sha256=value["run_manifest_sha256"],
-        encoder_version=value["encoder_version"],
-        experiment_source_commit=value["experiment_source_commit"],
-        reconstruction_implementation_id=value["reconstruction_implementation_id"],
-        reconstruction_evidence_sha256=value["reconstruction_evidence_sha256"],
-        environment_identity_sha256=value["environment_identity_sha256"],
-        synthetic_fixture=value["synthetic_fixture"],
-        reasons=tuple(value["reasons"]),
-        notes=tuple(value["notes"]),
-    )
-    expected = _seal_evidence_digest(evidence.payload_without_hash())
-    if evidence.reconstruction_evidence_sha256 != expected:
+    required = {
+        "arm",
+        "contract_version",
+        "disposition",
+        "encoder_version",
+        "environment_identity_sha256",
+        "experiment_source_commit",
+        "model_configuration_sha256",
+        "model_state_sha256",
+        "notes",
+        "paired_run_seed",
+        "post_intervention_configuration_sha256",
+        "post_intervention_state_sha256",
+        "pre_intervention_configuration_sha256",
+        "pre_intervention_state_sha256",
+        "reasons",
+        "reconstruction_evidence_sha256",
+        "reconstruction_implementation_id",
+        "result_id",
+        "run_id",
+        "run_manifest_sha256",
+        "schema",
+        "scope",
+        "status",
+        "synthetic_fixture",
+    }
+    missing = sorted(required.difference(value))
+    if missing:
+        raise ContractValidationError(
+            f"step-0 evidence missing required fields: {', '.join(missing)}"
+        )
+    unexpected = sorted(set(value).difference(required))
+    if unexpected:
+        raise ContractValidationError(
+            f"step-0 evidence has unexpected fields: {', '.join(unexpected)}"
+        )
+    if value["scope"] != STEP0_RECONSTRUCTION_SCOPE:
+        raise ContractValidationError("step-0 evidence scope mismatch")
+    try:
+        disposition = Step0ReconstructionDisposition(value["disposition"])
+    except ValueError as error:
+        raise ContractValidationError(
+            "step-0 evidence disposition is invalid"
+        ) from error
+    if not isinstance(value["notes"], list) or not isinstance(value["reasons"], list):
+        raise ContractValidationError("step-0 evidence notes/reasons must be lists")
+    # Digest must cover the exact serialized payload (excluding the digest field).
+    payload_for_digest = {
+        key: value[key] for key in sorted(value) if key != "reconstruction_evidence_sha256"
+    }
+    expected = _seal_evidence_digest(payload_for_digest)
+    if value["reconstruction_evidence_sha256"] != expected:
         raise ContractValidationError(
             "reconstruction_evidence_sha256 does not match reconstructed digest"
+        )
+    try:
+        evidence = Step0ReconstructionEvidence(
+            disposition=disposition,
+            schema=value["schema"],
+            status=value["status"],
+            contract_version=value["contract_version"],
+            arm=value["arm"],
+            paired_run_seed=value["paired_run_seed"],
+            pre_intervention_state_sha256=value["pre_intervention_state_sha256"],
+            pre_intervention_configuration_sha256=value[
+                "pre_intervention_configuration_sha256"
+            ],
+            post_intervention_state_sha256=value["post_intervention_state_sha256"],
+            post_intervention_configuration_sha256=value[
+                "post_intervention_configuration_sha256"
+            ],
+            model_state_sha256=value["model_state_sha256"],
+            model_configuration_sha256=value["model_configuration_sha256"],
+            run_id=value["run_id"],
+            result_id=value["result_id"],
+            run_manifest_sha256=value["run_manifest_sha256"],
+            encoder_version=value["encoder_version"],
+            experiment_source_commit=value["experiment_source_commit"],
+            reconstruction_implementation_id=value[
+                "reconstruction_implementation_id"
+            ],
+            reconstruction_evidence_sha256=value["reconstruction_evidence_sha256"],
+            environment_identity_sha256=value["environment_identity_sha256"],
+            synthetic_fixture=value["synthetic_fixture"],
+            reasons=tuple(value["reasons"]),
+            notes=tuple(value["notes"]),
+        )
+    except (TypeError, ValueError, ContractValidationError) as error:
+        raise ContractValidationError(
+            f"step-0 evidence fields failed validation: {error}"
+        ) from error
+    # Cross-check dataclass payload canonicalization against sealed bytes.
+    if _seal_evidence_digest(evidence.payload_without_hash()) != expected:
+        raise ContractValidationError(
+            "step-0 evidence payload canonicalization disagrees with sealed digest"
         )
     return evidence
 
