@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Sequence
+from typing import Mapping, Sequence
 
 from .card4_provisional_evidence import (
     CARD4_GATE,
@@ -25,6 +25,7 @@ from .card4_provisional_evidence import (
     refuse_correctness_evidence_production_pass_injection,
     reject_production_card4_pass,
 )
+from .manifests import MemorizationSelection
 from .schema import (
     ContractValidationError,
     EPISODE_LENGTH,
@@ -33,27 +34,40 @@ from .schema import (
     REGISTERED_PAIRED_RUN_SEEDS,
     ROUTING_BLOCK_SIZE,
     SOURCE_BLOCK_COUNT,
+    Split,
 )
 
 
 CARD4_FREEZE_CANDIDATE_ID = "npsa-g0-mreh-card4-freeze-candidate-v1"
 CARD4_FREEZE_CANDIDATE_STATUS = "PROSPECTIVE_NOT_ACTIVATED"
 CARD4_SELECTION_ALGORITHM_ID = "card4-kia-exact-record-v1"
-CARD4_SELECTION_SPLIT = "memorization"
+# Memorization is a deterministic projection of train episodes; source episodes
+# retain Split.TRAIN. This label names the selection pool, not a generated split.
+CARD4_SELECTION_POOL = "memorization_projection"
+CARD4_SOURCE_SPLIT = Split.TRAIN.value
 CARD4_REGISTERED_ARMS = ("A", "B", "C")
 CARD4_AUDITED_STEPS = (0, 600)
 CARD4_EXPECTED_BLOCKS_PER_SESSION = tuple(range(SOURCE_BLOCK_COUNT))
+CARD4_REQUIRED_STRATUM_COUNT = len(LayoutTemplate) * len(QueryFamily)
 
-# 3 arms × 10 seeds × 2 states × 4 strata × 3 blocks
-CARD4_SESSION_ENVELOPE_COUNT = (
+# Maximum census when all four strata are available from the sealed projection.
+CARD4_MAX_SESSION_ENVELOPE_COUNT = (
     len(CARD4_REGISTERED_ARMS)
     * len(REGISTERED_PAIRED_RUN_SEEDS)
     * len(CARD4_AUDITED_STEPS)
-    * (len(LayoutTemplate) * len(QueryFamily))
+    * CARD4_REQUIRED_STRATUM_COUNT
 )
-CARD4_BLOCK_ATTESTATION_COUNT = (
-    CARD4_SESSION_ENVELOPE_COUNT * len(CARD4_EXPECTED_BLOCKS_PER_SESSION)
+CARD4_MAX_BLOCK_ATTESTATION_COUNT = (
+    CARD4_MAX_SESSION_ENVELOPE_COUNT * len(CARD4_EXPECTED_BLOCKS_PER_SESSION)
 )
+
+# Compatibility aliases for the maximum complete-census counts.
+CARD4_SESSION_ENVELOPE_COUNT = CARD4_MAX_SESSION_ENVELOPE_COUNT
+CARD4_BLOCK_ATTESTATION_COUNT = CARD4_MAX_BLOCK_ATTESTATION_COUNT
+
+# Permanently false in this inactive candidate module. A separate normative GO
+# must change contract/schema activation before production PASS is possible.
+CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE = False
 
 
 class Card4FreezeClaimScope(str, Enum):
@@ -62,6 +76,16 @@ class Card4FreezeClaimScope(str, Enum):
     FROZEN_IDENTITY_CENSUS = "frozen_identity_census"
     # Explicitly not claimed:
     # UNOBSERVED_SESSIONS / UNIVERSAL_CAUSALITY / MECHANISM_BENEFIT
+
+
+class IdentityVerificationState(str, Enum):
+    """Separates format validity, field presence, and verified authority equality."""
+
+    FORMAT_VALID = "format_valid"
+    FIELDS_PRESENT = "fields_present"
+    VERIFIED_AGAINST_AUTHORITY = "verified_against_authority"
+    MISMATCH = "mismatch"
+    INCOMPLETE = "incomplete"
 
 
 @dataclass(frozen=True)
@@ -105,8 +129,24 @@ class Card4IdentityCell:
 
 
 @dataclass(frozen=True)
+class Card4IdentityAuthority:
+    """Authoritative sealed values against which binding fields may be verified."""
+
+    study_id: str
+    session_id: str
+    encoder_version: str
+    model_state_sha256: str
+    experiment_commit: str
+    expected_block_indices: tuple[int, ...]
+
+
+@dataclass(frozen=True)
 class Card4CellBinding:
-    """Required provenance links for one structural identity cell."""
+    """Required provenance links for one structural identity cell.
+
+    Nonempty fields prove only schema/format validity and field presence.
+    Verified identity binding requires ``verify_against_authority``.
+    """
 
     study_id: str
     session_id: str
@@ -142,20 +182,94 @@ class Card4CellBinding:
                 "encode_pre_fusion_artifact_sha256 must be 64 hex chars when present"
             )
 
-    def identities_bound(self) -> bool:
+    def required_fields_present(self) -> bool:
         return True
 
     def encode_pre_fusion_serialized(self) -> bool:
         return self.encode_pre_fusion_artifact_sha256 is not None
 
+    def verify_against_authority(
+        self, authority: Card4IdentityAuthority | None
+    ) -> IdentityVerificationState:
+        """Compare binding fields to sealed authority, or report incomplete."""
+
+        if authority is None:
+            return IdentityVerificationState.INCOMPLETE
+        comparisons = (
+            (self.study_id, authority.study_id),
+            (self.session_id, authority.session_id),
+            (self.encoder_version, authority.encoder_version),
+            (self.model_state_sha256, authority.model_state_sha256),
+            (self.experiment_commit, authority.experiment_commit),
+            (self.expected_block_indices, authority.expected_block_indices),
+        )
+        if any(left != right for left, right in comparisons):
+            return IdentityVerificationState.MISMATCH
+        return IdentityVerificationState.VERIFIED_AGAINST_AUTHORITY
+
+    def identities_verified(self, authority: Card4IdentityAuthority | None) -> bool:
+        return (
+            self.verify_against_authority(authority)
+            is IdentityVerificationState.VERIFIED_AGAINST_AUTHORITY
+        )
+
+    def identities_bound(self, authority: Card4IdentityAuthority | None = None) -> bool:
+        """Deprecated name retained only as a non-authorizing trap.
+
+        Nonempty binding fields never imply verified identity. Without an
+        authority argument this returns False (incomplete), never True.
+        Prefer ``verify_against_authority`` / ``identities_verified``.
+        """
+
+        return self.identities_verified(authority)
+
 
 @dataclass(frozen=True)
 class Card4EpisodeRef:
+    """One Card 4 diagnostic episode drawn from the memorization projection."""
+
     template_id: str
     query_family: str
     episode_id: str
     episode_sha256: str
-    split: str = CARD4_SELECTION_SPLIT
+    source_split: str
+    selection_pool: str = CARD4_SELECTION_POOL
+
+    def __post_init__(self) -> None:
+        if self.source_split != CARD4_SOURCE_SPLIT:
+            raise ContractValidationError(
+                "Card 4 episode source_split must remain train"
+            )
+        if self.selection_pool != CARD4_SELECTION_POOL:
+            raise ContractValidationError(
+                "Card 4 episode selection_pool must be memorization_projection"
+            )
+
+
+@dataclass(frozen=True)
+class Card4DiagnosticSelection:
+    """Result of Card 4 stratum selection from a verified memorization projection."""
+
+    episodes: tuple[Card4EpisodeRef, ...]
+    available_strata: tuple[Card4Stratum, ...]
+    missing_strata: tuple[Card4Stratum, ...]
+
+    @property
+    def complete(self) -> bool:
+        return not self.missing_strata and len(self.episodes) == CARD4_REQUIRED_STRATUM_COUNT
+
+    @property
+    def session_envelope_count(self) -> int:
+        return (
+            len(CARD4_REGISTERED_ARMS)
+            * len(REGISTERED_PAIRED_RUN_SEEDS)
+            * len(CARD4_AUDITED_STEPS)
+            * len(self.available_strata)
+        )
+
+    @property
+    def block_attestation_count(self) -> int:
+        return self.session_envelope_count * len(CARD4_EXPECTED_BLOCKS_PER_SESSION)
 
 
 def card4_registered_strata() -> tuple[Card4Stratum, ...]:
@@ -177,64 +291,141 @@ def assert_card4_episode_geometry() -> None:
         raise ContractValidationError("Card 4 expected blocks must be (0, 1, 2)")
 
 
-def select_card4_memorization_episodes(
-    episodes: Sequence[object],
-) -> tuple[Card4EpisodeRef, ...]:
-    """Deterministically select one memorization episode per stratum.
+def card4_census_counts(*, available_strata: int) -> tuple[int, int]:
+    """Return (session_envelopes, block_attestations) for available strata."""
 
-    Each episode object must expose ``template_id``, ``query_family``,
-    ``episode_id``, ``episode_sha256``, and ``split`` attributes or mapping keys.
-    The input list must be the sealed memorization split only.
+    if (
+        isinstance(available_strata, bool)
+        or not isinstance(available_strata, int)
+        or available_strata < 0
+        or available_strata > CARD4_REQUIRED_STRATUM_COUNT
+    ):
+        raise ContractValidationError(
+            "available_strata must be an integer in 0..4"
+        )
+    sessions = (
+        len(CARD4_REGISTERED_ARMS)
+        * len(REGISTERED_PAIRED_RUN_SEEDS)
+        * len(CARD4_AUDITED_STEPS)
+        * available_strata
+    )
+    return sessions, sessions * len(CARD4_EXPECTED_BLOCKS_PER_SESSION)
 
-    Selection: filter stratum → sort by
-    ``(episode_sha256 ascending, episode_id ascending)`` → first.
-    Sealed datasets must already enforce unique ``episode_sha256``; ``episode_id``
-    is retained only as a deterministic tie-break.
+
+def select_card4_diagnostic_episodes(
+    *,
+    train_episodes: Sequence[object],
+    memorization_selection: MemorizationSelection | Sequence[str],
+    allow_incomplete_strata: bool = False,
+) -> Card4DiagnosticSelection:
+    """Select Card 4 episodes from a verified memorization projection of train.
+
+    Source episodes must retain ``split=train``. Memorization is supplied as an
+    explicit selection manifest / hash projection and is never treated as a newly
+    generated memorization split.
     """
 
     assert_card4_episode_geometry()
-    seen_sha: set[str] = set()
-    normalized: list[Card4EpisodeRef] = []
-    for episode in episodes:
-        split = str(_field(episode, "split"))
-        if split != CARD4_SELECTION_SPLIT:
+    selected_hashes, family_by_hash = _memorization_projection(memorization_selection)
+    if not selected_hashes:
+        raise ContractValidationError("memorization selection is empty")
+
+    train_by_hash: dict[str, Card4EpisodeRef] = {}
+    for episode in train_episodes:
+        source_split = str(_field(episode, "split"))
+        if source_split != CARD4_SOURCE_SPLIT:
             raise ContractValidationError(
-                "Card 4 episode selection rejects non-memorization split inputs"
+                "Card 4 diagnostic selection accepts train-split source episodes only"
             )
         episode_sha256 = str(_field(episode, "episode_sha256"))
-        if episode_sha256 in seen_sha:
+        if episode_sha256 in train_by_hash:
             raise ContractValidationError(
-                "Card 4 selection requires unique episode_sha256 values"
+                "Card 4 selection requires unique train episode_sha256 values"
             )
-        seen_sha.add(episode_sha256)
-        normalized.append(
-            Card4EpisodeRef(
-                template_id=str(_field(episode, "template_id")),
-                query_family=str(_field(episode, "query_family")),
-                episode_id=str(_field(episode, "episode_id")),
-                episode_sha256=episode_sha256,
-                split=split,
-            )
+        ref = Card4EpisodeRef(
+            template_id=str(_field(episode, "template_id")),
+            query_family=str(_field(episode, "query_family")),
+            episode_id=str(_field(episode, "episode_id")),
+            episode_sha256=episode_sha256,
+            source_split=source_split,
+            selection_pool=CARD4_SELECTION_POOL,
         )
+        train_by_hash[episode_sha256] = ref
 
+    missing_from_train = sorted(selected_hashes - set(train_by_hash))
+    if missing_from_train:
+        raise ContractValidationError(
+            "memorization selection contains hashes absent from sealed train episodes"
+        )
+    for episode_sha256, expected_family in family_by_hash.items():
+        actual_family = train_by_hash[episode_sha256].query_family
+        if actual_family != expected_family:
+            raise ContractValidationError(
+                "memorization selection family binding disagrees with sealed train "
+                f"episode {episode_sha256}: expected {expected_family}, found {actual_family}"
+            )
+
+    projected = [train_by_hash[value] for value in selected_hashes]
     selected: list[Card4EpisodeRef] = []
+    available: list[Card4Stratum] = []
+    missing: list[Card4Stratum] = []
     for stratum in card4_registered_strata():
         matches = [
             item
-            for item in normalized
+            for item in projected
             if item.template_id == stratum.template_id
             and item.query_family == stratum.query_family
         ]
         if not matches:
-            raise ContractValidationError(
-                "Card 4 stratum has no memorization episode: "
-                f"{stratum.template_id}/{stratum.query_family}"
-            )
+            missing.append(stratum)
+            continue
         matches.sort(key=lambda item: (item.episode_sha256, item.episode_id))
         selected.append(matches[0])
-    if len(selected) != len(card4_registered_strata()):
-        raise ContractValidationError("Card 4 episode selection count mismatch")
-    return tuple(selected)
+        available.append(stratum)
+
+    if missing and not allow_incomplete_strata:
+        labels = ", ".join(
+            f"{item.template_id}/{item.query_family}" for item in missing
+        )
+        raise ContractValidationError(
+            "Card 4 stratum unavailable in memorization projection: " + labels
+        )
+    if len(selected) != len(available):
+        raise ContractValidationError("Card 4 episode/stratum selection count mismatch")
+    return Card4DiagnosticSelection(
+        episodes=tuple(selected),
+        available_strata=tuple(available),
+        missing_strata=tuple(missing),
+    )
+
+
+# Backward-compatible name used by earlier candidate drafts; delegates to the
+# train+memorization-projection API and rejects memorization-relabeled inputs.
+def select_card4_memorization_episodes(
+    episodes: Sequence[object],
+    *,
+    memorization_selection: MemorizationSelection | Sequence[str] | None = None,
+) -> tuple[Card4EpisodeRef, ...]:
+    """Deprecated wrapper: prefer ``select_card4_diagnostic_episodes``."""
+
+    if memorization_selection is None:
+        raise ContractValidationError(
+            "select_card4_memorization_episodes requires an explicit "
+            "memorization_selection manifest; train episodes alone are insufficient"
+        )
+    # Reject callers that already relabeled source episodes as memorization.
+    for episode in episodes:
+        if str(_field(episode, "split")) == "memorization":
+            raise ContractValidationError(
+                "Card 4 rejects relabeled memorization-split episode inputs; "
+                "preserve source split=train and pass MemorizationSelection"
+            )
+    result = select_card4_diagnostic_episodes(
+        train_episodes=episodes,
+        memorization_selection=memorization_selection,
+        allow_incomplete_strata=False,
+    )
+    return result.episodes
 
 
 def expected_block_indices_for_registered_episode() -> tuple[int, ...]:
@@ -268,39 +459,53 @@ def classify_card4_cell_outcome(
     required_artifacts_present: bool,
     digest_mismatch: bool,
     encode_pre_fusion_serialized: bool,
-    identities_bound: bool,
+    identity_verification: IdentityVerificationState,
     synthetic_fixture: bool,
-    production_eligibility_authorized: bool,
+    production_eligibility_authorized: bool = False,
 ) -> Card4EvidenceState:
     """Machine-checkable cell classifier for the freeze candidate.
 
     Semantics
     ---------
-    * ``protocol_violation`` / ``digest_mismatch`` → FAIL
-      (verified disagreement or protocol breach).
-    * Missing sealed bytes / bindings / encode side-artifact → MISSING
-      (``required_artifacts_present``, ``identities_bound``,
-      ``encode_pre_fusion_serialized``).
-    * Production PASS requires a separate normative GO
-      (``production_eligibility_authorized=True``). This helper never bypasses
-      the WP5 firewall.
+    * ``protocol_violation`` / ``digest_mismatch`` /
+      ``identity_verification=MISMATCH`` → FAIL
+    * Missing sealed bytes / encode side-artifact / incomplete identity
+      verification → MISSING
+    * Synthetic diagnostic PASS may succeed when all checks pass
+    * Production PASS is unreachable while
+      ``CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE`` is false; a caller Boolean
+      cannot authorize production PASS
     """
 
     if protocol_violation or digest_mismatch:
         return Card4EvidenceState.FAIL
+    if identity_verification is IdentityVerificationState.MISMATCH:
+        return Card4EvidenceState.FAIL
     if (
         not required_artifacts_present
         or not encode_pre_fusion_serialized
-        or not identities_bound
+        or identity_verification
+        in {
+            IdentityVerificationState.INCOMPLETE,
+            IdentityVerificationState.FORMAT_VALID,
+            IdentityVerificationState.FIELDS_PRESENT,
+        }
     ):
         return Card4EvidenceState.MISSING
-    if synthetic_fixture:
-        # Diagnostic-only positive path; not production.
-        return Card4EvidenceState.PASS
-    if not production_eligibility_authorized:
-        # Incomplete production path without eligibility ⇒ MISSING, not PASS.
+    if identity_verification is not IdentityVerificationState.VERIFIED_AGAINST_AUTHORITY:
         return Card4EvidenceState.MISSING
-    return Card4EvidenceState.PASS
+    if synthetic_fixture:
+        return Card4EvidenceState.PASS
+    # Production path: Boolean eligibility is never sufficient under the inactive
+    # candidate contract.
+    if (
+        production_eligibility_authorized
+        and not CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE
+    ):
+        return Card4EvidenceState.MISSING
+    if not CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE:
+        return Card4EvidenceState.MISSING
+    return Card4EvidenceState.MISSING
 
 
 def aggregate_card4_freeze_outcomes(
@@ -313,8 +518,36 @@ def assert_production_pass_still_blocked() -> None:
     refuse_correctness_evidence_production_pass_injection()
 
 
+def _memorization_projection(
+    memorization_selection: MemorizationSelection | Sequence[str],
+) -> tuple[set[str], dict[str, str]]:
+    """Return (hash set, optional family-by-hash bindings from MemorizationSelection)."""
+
+    family_by_hash: dict[str, str] = {}
+    if isinstance(memorization_selection, MemorizationSelection):
+        hashes = memorization_selection.episode_hashes
+        for value in memorization_selection.direct_episode_hashes:
+            family_by_hash[value] = QueryFamily.DIRECT.value
+        for value in memorization_selection.composition_episode_hashes:
+            if value in family_by_hash:
+                raise ContractValidationError(
+                    "memorization selection lists the same hash under both families"
+                )
+            family_by_hash[value] = QueryFamily.COMPOSITION.value
+    else:
+        hashes = tuple(str(value) for value in memorization_selection)
+    if len(set(hashes)) != len(hashes):
+        raise ContractValidationError("memorization selection contains duplicate hashes")
+    for value in hashes:
+        if len(value) != 64 or any(char not in "0123456789abcdef" for char in value):
+            raise ContractValidationError(
+                "memorization selection hashes must be lowercase SHA-256 hex"
+            )
+    return set(hashes), family_by_hash
+
+
 def _field(episode: object, name: str) -> object:
-    if isinstance(episode, dict):
+    if isinstance(episode, Mapping):
         if name not in episode:
             raise ContractValidationError(f"episode mapping missing {name}")
         return episode[name]
@@ -330,22 +563,32 @@ __all__ = [
     "CARD4_FREEZE_CANDIDATE_ID",
     "CARD4_FREEZE_CANDIDATE_STATUS",
     "CARD4_GATE",
+    "CARD4_MAX_BLOCK_ATTESTATION_COUNT",
+    "CARD4_MAX_SESSION_ENVELOPE_COUNT",
+    "CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE",
     "CARD4_REGISTERED_ARMS",
+    "CARD4_REQUIRED_STRATUM_COUNT",
     "CARD4_SELECTION_ALGORITHM_ID",
-    "CARD4_SELECTION_SPLIT",
+    "CARD4_SELECTION_POOL",
     "CARD4_SESSION_ENVELOPE_COUNT",
+    "CARD4_SOURCE_SPLIT",
     "Card4CellBinding",
+    "Card4DiagnosticSelection",
     "Card4EpisodeRef",
     "Card4FreezeClaimScope",
+    "Card4IdentityAuthority",
     "Card4IdentityCell",
     "Card4Stratum",
+    "IdentityVerificationState",
     "aggregate_card4_freeze_outcomes",
     "assert_card4_episode_geometry",
     "assert_production_pass_still_blocked",
     "bind_expected_blocks_to_session_trace",
+    "card4_census_counts",
     "card4_registered_strata",
     "classify_card4_cell_outcome",
     "expected_block_indices_for_registered_episode",
     "reject_production_card4_pass",
+    "select_card4_diagnostic_episodes",
     "select_card4_memorization_episodes",
 ]
