@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from types import MappingProxyType
 from typing import Iterator, Mapping, Sequence
 
 from .artifact_validation import require_sha256
@@ -37,6 +38,7 @@ from .card_a_coverage_policy import (
     reject_card_a_production_pass_injection,
 )
 from .manifests import (
+    FixtureManifest,
     MemorizationSelection,
     deserialize_fixture_manifest,
     select_memorization_episodes,
@@ -145,15 +147,40 @@ class CardAAuditPlan:
                 "step600_checkpoint_metadata_sha256",
                 self.step600_checkpoint_metadata_sha256,
             )
+        sealed_domains = MappingProxyType(
+            _normalize_domain_episode_hashes(self.domain_episode_hashes)
+        )
+        object.__setattr__(self, "domain_episode_hashes", sealed_domains)
+        object.__setattr__(self, "arms", tuple(self.arms))
+        object.__setattr__(self, "paired_run_seeds", tuple(self.paired_run_seeds))
+        object.__setattr__(self, "audited_model_states", tuple(self.audited_model_states))
+        object.__setattr__(self, "mutation_cuts", tuple(self.mutation_cuts))
+        expected_cells = (
+            sum(len(hashes) for hashes in sealed_domains.values())
+            * len(self.arms)
+            * len(self.paired_run_seeds)
+            * len(self.audited_model_states)
+        )
+        expected_forwards = expected_cells * self.forwards_per_episode_state
+        if self.cell_count != expected_cells:
+            raise ContractValidationError(
+                "cell_count must equal domain×arm×seed×state membership product"
+            )
+        if self.forward_count != expected_forwards:
+            raise ContractValidationError(
+                "forward_count must equal cell_count × forwards_per_episode_state"
+            )
         expected = _plan_digest_payload(
             dataset_manifest_sha256=self.dataset_manifest_sha256,
-            domain_episode_hashes=self.domain_episode_hashes,
+            domain_episode_hashes=sealed_domains,
             arms=self.arms,
             paired_run_seeds=self.paired_run_seeds,
             audited_model_states=self.audited_model_states,
             mutation_cuts=self.mutation_cuts,
             mutation_operator=self.mutation_operator,
             forwards_per_episode_state=self.forwards_per_episode_state,
+            cell_count=self.cell_count,
+            forward_count=self.forward_count,
             synthetic_fixture=self.synthetic_fixture,
             registered_population_complete=self.registered_population_complete,
             step0_model_state_sha256=self.step0_model_state_sha256,
@@ -166,6 +193,16 @@ class CardAAuditPlan:
                 raise ContractValidationError(
                     "registered-complete Card A plans cannot be synthetic fixtures"
                 )
+            assert_card_a_population_complete(
+                domain_episode_counts={
+                    domain: len(hashes) for domain, hashes in sealed_domains.items()
+                }
+            )
+            assert_card_a_model_coverage(
+                arms=self.arms,
+                seeds=self.paired_run_seeds,
+                model_states=self.audited_model_states,
+            )
             if self.cell_count != CARD_A_AUDIT_CELL_COUNT:
                 raise ContractValidationError(
                     "registered Card A plan must contain exactly 122880 audit cells"
@@ -223,12 +260,6 @@ def materialize_card_a_c3_audit_plan(
     """Build a reconstructible C3 plan from sealed membership inputs."""
 
     require_sha256("dataset_manifest_sha256", dataset_manifest_sha256)
-    if dataset_manifest_bytes is not None:
-        sealed = deserialize_fixture_manifest(bytes(dataset_manifest_bytes))
-        if sealed.dataset_manifest_sha256 != dataset_manifest_sha256:
-            raise ContractValidationError(
-                "dataset_manifest_bytes digest disagrees with dataset_manifest_sha256"
-            )
     assert_card_a_model_coverage(
         arms=arms, seeds=paired_run_seeds, model_states=audited_model_states
     )
@@ -243,6 +274,12 @@ def materialize_card_a_c3_audit_plan(
         raise ContractValidationError("unregistered Card A mutation operator")
 
     normalized = _normalize_domain_episode_hashes(domain_episode_hashes)
+    _bind_plan_membership_to_dataset_manifest(
+        dataset_manifest_sha256=dataset_manifest_sha256,
+        dataset_manifest_bytes=dataset_manifest_bytes,
+        train_episodes=train_episodes,
+        domain_episode_hashes=normalized,
+    )
     counts = {domain: len(hashes) for domain, hashes in normalized.items()}
     if synthetic_fixture:
         _validate_synthetic_population(
@@ -292,6 +329,8 @@ def materialize_card_a_c3_audit_plan(
         mutation_cuts=tuple(mutation_cuts),
         mutation_operator=mutation_operator,
         forwards_per_episode_state=forwards_per_episode_state,
+        cell_count=cell_count,
+        forward_count=forward_count,
         synthetic_fixture=synthetic_fixture,
         registered_population_complete=registered_complete,
         step0_model_state_sha256=step0_model_state_sha256,
@@ -360,13 +399,14 @@ def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]
 
 
 def classify_plan_authority(plan: CardAAuditPlan) -> CardAEvidenceState:
-    """Authority for executing planned cells; missing refs stay MISSING."""
+    """Authority for executing planned cells; missing refs stay MISSING.
+
+    Present step-0/step-600 references are planning readiness only. This helper
+    never returns production PASS.
+    """
 
     if plan.step0_model_state_sha256 is None or plan.step600_checkpoint_metadata_sha256 is None:
         return CardAEvidenceState.MISSING
-    # Present references are still not a production PASS under inactive contract.
-    if CARD_A_NORMATIVE_PRODUCTION_PASS_ACTIVE:
-        return CardAEvidenceState.PASS
     return CardAEvidenceState.MISSING
 
 
@@ -499,6 +539,65 @@ def _normalize_domain_episode_hashes(
     return normalized
 
 
+_DOMAIN_SPLIT = {
+    "memorization": Split.MEMORIZATION,
+    "seen_composition": Split.SEEN_COMPOSITION,
+    "unseen_binding": Split.UNSEEN_BINDING,
+    "heldout_composition": Split.HELDOUT_COMPOSITION,
+}
+
+
+def _bind_plan_membership_to_dataset_manifest(
+    *,
+    dataset_manifest_sha256: str,
+    dataset_manifest_bytes: bytes | None,
+    train_episodes: Sequence[GeneratedEpisode],
+    domain_episode_hashes: Mapping[str, tuple[str, ...]],
+) -> None:
+    """Bind plan membership to sealed fixture/dataset bytes when provided."""
+
+    if dataset_manifest_bytes is None:
+        return
+    sealed = deserialize_fixture_manifest(bytes(dataset_manifest_bytes))
+    if sealed.dataset_manifest_sha256 != dataset_manifest_sha256:
+        raise ContractValidationError(
+            "dataset_manifest_bytes digest disagrees with dataset_manifest_sha256"
+        )
+    _assert_train_and_domain_membership_match_sealed(
+        sealed=sealed,
+        train_episodes=train_episodes,
+        domain_episode_hashes=domain_episode_hashes,
+    )
+
+
+def _assert_train_and_domain_membership_match_sealed(
+    *,
+    sealed: FixtureManifest,
+    train_episodes: Sequence[GeneratedEpisode],
+    domain_episode_hashes: Mapping[str, tuple[str, ...]],
+) -> None:
+    sealed_train = tuple(
+        episode.hashes.episode_sha256
+        for episode in sealed.episodes
+        if episode.spec.split is Split.TRAIN
+    )
+    claimed_train = tuple(episode.hashes.episode_sha256 for episode in train_episodes)
+    if claimed_train != sealed_train:
+        raise ContractValidationError(
+            "train episode hashes disagree with sealed dataset manifest projection"
+        )
+    sealed_by_split: dict[Split, tuple[str, ...]] = {}
+    for split_manifest in sealed.split_manifests:
+        sealed_by_split[split_manifest.split] = split_manifest.episode_hashes
+    for domain, split in _DOMAIN_SPLIT.items():
+        if split not in sealed_by_split:
+            continue
+        if tuple(domain_episode_hashes[domain]) != sealed_by_split[split]:
+            raise ContractValidationError(
+                f"{domain} membership disagrees with sealed dataset manifest split"
+            )
+
+
 def _plan_digest_payload(
     *,
     dataset_manifest_sha256: str,
@@ -509,6 +608,8 @@ def _plan_digest_payload(
     mutation_cuts: Sequence[int],
     mutation_operator: str,
     forwards_per_episode_state: int,
+    cell_count: int,
+    forward_count: int,
     synthetic_fixture: bool,
     registered_population_complete: bool,
     step0_model_state_sha256: str | None,
@@ -517,11 +618,13 @@ def _plan_digest_payload(
     return {
         "arms": list(arms),
         "audited_model_states": list(audited_model_states),
+        "cell_count": cell_count,
         "coverage_strategy": CARD_A_COVERAGE_STRATEGY,
         "dataset_manifest_sha256": dataset_manifest_sha256,
         "domain_episode_hashes": {
             domain: list(domain_episode_hashes[domain]) for domain in CARD_A_DOMAIN_ORDER
         },
+        "forward_count": forward_count,
         "forwards_per_episode_state": forwards_per_episode_state,
         "gate": CARD_A_GATE,
         "mutation_cuts": list(mutation_cuts),

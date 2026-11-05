@@ -283,6 +283,46 @@ def test_mutation_contract_constants_match_policy() -> None:
     assert len(CARD_A_REGISTERED_SEEDS) == 10
 
 
+def test_rejects_sealed_census_tamper_and_unbound_train_bytes() -> None:
+    train, memorization, domains, dataset = _synthetic_population()
+    plan = materialize_card_a_c3_audit_plan(
+        dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+        dataset_manifest_bytes=serialize_fixture_manifest(dataset),
+        domain_episode_hashes=domains,
+        train_episodes=train,
+        memorization_selection=memorization,
+        synthetic_fixture=True,
+    )
+    with pytest.raises(ContractValidationError, match="cell_count must equal"):
+        plan.__class__(
+            **{
+                **{key: value for key, value in plan.__dict__.items()},
+                "cell_count": 1,
+                "forward_count": 4,
+                "plan_sha256": plan.plan_sha256,
+            }
+        )
+    other_train = (
+        sealed_episode(
+            episode_id=91, template=LayoutTemplate.T0, query_family=QueryFamily.DIRECT
+        ),
+        sealed_episode(
+            episode_id=92,
+            template=LayoutTemplate.T0,
+            query_family=QueryFamily.COMPOSITION,
+        ),
+    )
+    with pytest.raises(ContractValidationError, match="sealed dataset manifest projection"):
+        materialize_card_a_c3_audit_plan(
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            dataset_manifest_bytes=serialize_fixture_manifest(dataset),
+            domain_episode_hashes=domains,
+            train_episodes=other_train,
+            memorization_selection=select_memorization_episodes(other_train, per_family=1),
+            synthetic_fixture=True,
+        )
+
+
 def test_rejects_incorrect_state_coverage_and_detects_cell_gaps() -> None:
     train, memorization, domains, dataset = _synthetic_population()
     with pytest.raises(ContractValidationError, match="model states"):
