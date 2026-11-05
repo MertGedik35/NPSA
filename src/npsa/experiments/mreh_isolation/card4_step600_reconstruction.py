@@ -243,17 +243,16 @@ def _placeholder_evidence(
         seed = checkpoint.paired_run_seed
         run_id = checkpoint.run_id
         result_id = checkpoint.result_id
-    payload = {
-        "arm": arm_value,
-        "disposition": disposition.value,
-        "paired_run_seed": seed,
-        "reasons": list(reasons),
-        "reconstruction_implementation_id": STEP600_RECONSTRUCTION_IMPLEMENTATION_ID,
-        "schema": STEP600_EVIDENCE_SCHEMA,
-        "scope": STEP600_RECONSTRUCTION_SCOPE,
-        "status": STEP600_EVIDENCE_STATUS,
-    }
-    return Step600ReconstructionEvidence(
+    note_tuple = notes + (
+        (
+            "FAIL_outranks_MISSING"
+            if disposition is Step600ReconstructionDisposition.FAIL
+            else "MISSING_is_not_PASS"
+        ),
+        "structural_identity_is_not_scientific_PASS",
+        MISSING_STEP600_PUBLICATION_REQUIREMENT,
+    )
+    provisional = Step600ReconstructionEvidence(
         disposition=disposition,
         schema=STEP600_EVIDENCE_SCHEMA,
         status=STEP600_EVIDENCE_STATUS,
@@ -271,15 +270,38 @@ def _placeholder_evidence(
         environment_identity_sha256=env_digest,
         checkpoint_bundle_relative_directory=None,
         reconstruction_implementation_id=STEP600_RECONSTRUCTION_IMPLEMENTATION_ID,
-        reconstruction_evidence_sha256=_seal_evidence_digest(payload),
+        reconstruction_evidence_sha256="0" * 64,
         synthetic_fixture=synthetic_fixture,
         reasons=reasons,
-        notes=notes
-        + (
-            "FAIL_outranks_MISSING" if disposition is Step600ReconstructionDisposition.FAIL else "MISSING_is_not_PASS",
-            "structural_identity_is_not_scientific_PASS",
-            MISSING_STEP600_PUBLICATION_REQUIREMENT,
+        notes=note_tuple,
+    )
+    digest = _seal_evidence_digest(provisional.payload_without_hash())
+    return Step600ReconstructionEvidence(
+        disposition=provisional.disposition,
+        schema=provisional.schema,
+        status=provisional.status,
+        arm=provisional.arm,
+        paired_run_seed=provisional.paired_run_seed,
+        completed_step=provisional.completed_step,
+        run_id=provisional.run_id,
+        result_id=provisional.result_id,
+        run_manifest_sha256=provisional.run_manifest_sha256,
+        checkpoint_metadata_sha256=provisional.checkpoint_metadata_sha256,
+        model_state_sha256=provisional.model_state_sha256,
+        model_configuration_sha256=provisional.model_configuration_sha256,
+        encoder_version=provisional.encoder_version,
+        experiment_source_commit=provisional.experiment_source_commit,
+        environment_identity_sha256=provisional.environment_identity_sha256,
+        checkpoint_bundle_relative_directory=(
+            provisional.checkpoint_bundle_relative_directory
         ),
+        reconstruction_implementation_id=(
+            provisional.reconstruction_implementation_id
+        ),
+        reconstruction_evidence_sha256=digest,
+        synthetic_fixture=provisional.synthetic_fixture,
+        reasons=provisional.reasons,
+        notes=provisional.notes,
     )
 
 
@@ -336,46 +358,52 @@ def reconstruct_registered_step600_checkpoint_identity(
             synthetic_fixture=True,
         )
 
-    if run_manifest is None and run_manifest_bytes is None:
+    manifest: RunManifest | None = None
+    if run_manifest is not None or run_manifest_bytes is not None:
+        try:
+            manifest = _load_run_manifest(
+                run_manifest=run_manifest,
+                run_manifest_bytes=run_manifest_bytes,
+            )
+        except ContractValidationError as error:
+            return _placeholder_evidence(
+                disposition=Step600ReconstructionDisposition.FAIL,
+                arm="A",
+                paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
+                reasons=(f"WP4 run manifest validation failed: {error}",),
+            )
+    else:
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
             arm="A",
             paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
             reasons=("sealed WP4 run manifest is missing",),
         )
+
+    assert manifest is not None
     if checkpoint_metadata_bytes is None:
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
-            arm="A",
-            paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
             reasons=("sealed checkpoint metadata bytes are missing",),
+            run_manifest=manifest,
         )
     if checkpoint_bundle_root is None:
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
-            arm="A",
-            paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
             reasons=("checkpoint bundle root is missing",),
+            run_manifest=manifest,
         )
     if checkpoint_tensor_allowlist is None:
         return _placeholder_evidence(
             disposition=Step600ReconstructionDisposition.MISSING,
-            arm="A",
-            paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
+            arm=manifest.arm_id,
+            paired_run_seed=manifest.paired_run_seed,
             reasons=("checkpoint tensor allowlist is missing",),
-        )
-
-    try:
-        manifest = _load_run_manifest(
-            run_manifest=run_manifest,
-            run_manifest_bytes=run_manifest_bytes,
-        )
-    except ContractValidationError as error:
-        return _placeholder_evidence(
-            disposition=Step600ReconstructionDisposition.FAIL,
-            arm="A",
-            paired_run_seed=REGISTERED_PAIRED_RUN_SEEDS[0],
-            reasons=(f"WP4 run manifest validation failed: {error}",),
+            run_manifest=manifest,
         )
 
     try:

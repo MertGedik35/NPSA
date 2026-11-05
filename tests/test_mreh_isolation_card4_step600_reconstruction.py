@@ -430,8 +430,80 @@ def test_fabricated_verified_object_and_step0_substitution(
     assert fail_bind.state is Card4BindingState.MISMATCH
 
 
+def test_fail_outranks_missing_when_checkpoint_sources_are_present(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[4]
+    manifest, run_bytes = _manifest(arm="B", paired_run_seed=seed)
+    bundle = workspace_tmp_path / "ckpt"
+    bundle.mkdir()
+    encoded, allowlist = _build_synthetic_checkpoint_bundle(
+        bundle,
+        arm="B",
+        paired_run_seed=seed,
+        run_id=manifest.run_id,
+        result_id=manifest.result_id,
+    )
+    tensor_path = bundle / "tensors" / "model.weight.bin"
+    tensor_path.write_bytes(tensor_path.read_bytes() + b"x")
+
+    missing_evidence = reconstruct_registered_step600_checkpoint_identity(
+        synthetic_fixture=True,
+    )
+    assert missing_evidence.disposition is Step600ReconstructionDisposition.MISSING
+
+    # Incomplete Card 4 census sources would otherwise soft-MISSING, but sealed
+    # checkpoint failure must outrank that disposition.
+    bound = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=600,
+            run_manifest_bytes=run_bytes,
+            checkpoint_metadata_bytes=encoded.metadata_bytes,
+            checkpoint_bundle_root=bundle,
+            checkpoint_tensor_allowlist=allowlist,
+            step600_reconstruction_evidence=missing_evidence,
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert bound.state is Card4BindingState.MISMATCH
+    assert any(
+        "tensor" in reason.lower() or "checkpoint" in reason.lower()
+        for reason in bound.reasons
+    )
+
+
+def test_available_manifest_fails_before_unrelated_missing_inputs() -> None:
+    bad = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=b"{}\n",
+        checkpoint_metadata_bytes=None,
+        checkpoint_bundle_root=None,
+        checkpoint_tensor_allowlist=None,
+    )
+    assert bad.disposition is Step600ReconstructionDisposition.FAIL
+    assert any("run manifest" in reason.lower() for reason in bad.reasons)
+
+
+def test_placeholder_evidence_round_trips_through_durable_api() -> None:
+    missing = reconstruct_registered_step600_checkpoint_identity(
+        synthetic_fixture=True,
+    )
+    assert missing.disposition is Step600ReconstructionDisposition.MISSING
+    raw = serialize_step600_reconstruction_evidence(missing)
+    assert deserialize_step600_reconstruction_evidence(raw) == missing
+
+    failed = reconstruct_registered_step600_checkpoint_identity(
+        run_manifest_bytes=b"{}\n",
+    )
+    assert failed.disposition is Step600ReconstructionDisposition.FAIL
+    failed_raw = serialize_step600_reconstruction_evidence(failed)
+    assert deserialize_step600_reconstruction_evidence(failed_raw) == failed
+
+
 def test_fail_precedence_and_production_pass_firewall() -> None:
     assert CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE is False
+    assert STEP600_NORMATIVE_PUBLICATION_ACTIVE is False
+    assert MISSING_STEP600_PUBLICATION_REQUIREMENT
+    assert STEP600_EVIDENCE_STATUS == "PROSPECTIVE_NOT_ACTIVATED"
     with pytest.raises(ContractValidationError, match="cannot inject production"):
         assert_production_pass_still_blocked()
     with pytest.raises(ContractValidationError, match="cannot inject production"):

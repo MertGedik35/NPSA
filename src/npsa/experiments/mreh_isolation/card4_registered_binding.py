@@ -39,6 +39,7 @@ from .card4_step600_reconstruction import (
     Step600ReconstructionDisposition,
     Step600ReconstructionEvidence,
     independently_verify_step600_reconstruction_evidence,
+    reconstruct_registered_step600_checkpoint_identity,
 )
 from .card4_provisional_evidence import (
     Card4EvidenceState,
@@ -335,14 +336,21 @@ def bind_card4_registered_sources(
                 )
             if (
                 step600_evidence.disposition
-                is Step600ReconstructionDisposition.MISSING
+                is Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
             ):
-                reasons.append("step-600 reconstruction evidence is MISSING")
+                pass
             elif (
                 step600_evidence.disposition
-                is not Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+                is Step600ReconstructionDisposition.MISSING
             ):
-                reasons.append("step-600 reconstruction evidence disposition is unknown")
+                # Do not let a MISSING evidence object short-circuit sealed
+                # checkpoint validation (FAIL ≻ MISSING). Fall through to the
+                # raw checkpoint source checks and later bundle verification.
+                pass
+            else:
+                reasons.append(
+                    "step-600 reconstruction evidence disposition is unknown"
+                )
         if sources.checkpoint_metadata_bytes is None:
             reasons.append("step-600 sealed checkpoint metadata bytes are missing")
         if sources.checkpoint_bundle_root is None:
@@ -354,6 +362,27 @@ def bind_card4_registered_sources(
     if sources.train_episodes is None or sources.memorization_selection is None:
         reasons.append("sealed train/memorization sources are missing")
     if reasons:
+        # FAIL ≻ MISSING: when sealed step-600 checkpoint sources are present,
+        # validate them before soft-missing on unrelated incomplete fields.
+        if (
+            sources.audited_step == 600
+            and sources.run_manifest_bytes is not None
+            and sources.checkpoint_metadata_bytes is not None
+            and sources.checkpoint_bundle_root is not None
+            and sources.checkpoint_tensor_allowlist is not None
+        ):
+            probe = reconstruct_registered_step600_checkpoint_identity(
+                run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                checkpoint_metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
+                checkpoint_bundle_root=sources.checkpoint_bundle_root,
+                checkpoint_tensor_allowlist=sources.checkpoint_tensor_allowlist,
+            )
+            if probe.disposition is Step600ReconstructionDisposition.FAIL:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(probe.reasons)
+                    or ("step-600 sealed checkpoint sources failed validation",),
+                )
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
             reasons=tuple(reasons),
