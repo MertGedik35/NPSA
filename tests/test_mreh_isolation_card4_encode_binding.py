@@ -262,6 +262,7 @@ def test_wp4_manifest_field_placement_is_authoritative() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -295,6 +296,7 @@ def test_wrong_study_id_and_wrong_experiment_commit() -> None:
         run_manifest_bytes=serialize_run_manifest(manifest),
         step0_model_state_sha256=state,
         step0_model_state_reconstructed=True,
+        synthetic_step0_compatibility=True,
         dataset_manifest_sha256=dataset.dataset_manifest_sha256,
         train_episodes=train,
         memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -322,6 +324,7 @@ def test_wrong_study_id_and_wrong_experiment_commit() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state2,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -369,6 +372,7 @@ def test_encode_prepare_digest_mismatch_is_rejected() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -413,6 +417,7 @@ def test_observer_fail_and_missing_override_matching_identities() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -435,6 +440,7 @@ def test_observer_fail_and_missing_override_matching_identities() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -455,6 +461,7 @@ def test_observer_fail_and_missing_override_matching_identities() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -518,6 +525,27 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
     assert caller_only.state is Card4BindingState.MISSING
     assert any("reconstruction" in reason for reason in caller_only.reasons)
 
+    boolean_only = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            run_manifest=manifest,
+            run_manifest_bytes=serialize_run_manifest(manifest),
+            step0_model_state_sha256=state,
+            step0_model_state_reconstructed=True,
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            train_episodes=train,
+            memorization_selection=select_memorization_episodes(train, per_family=1),
+            selected_episode=train[0],
+            encoder_version=encoder,
+            session_trace_block_ids=(0, 1, 2),
+            provisional_evidence=evidence,
+            encode_observations=sealed,
+            experiment_commit=COMMIT,
+        )
+    )
+    assert boolean_only.state is Card4BindingState.MISSING
+    assert any("standalone" in reason for reason in boolean_only.reasons)
+
     # Individually sealed encode rows without model-state identity remain MISSING.
     no_state_rows = []
     for item in sealed:
@@ -542,6 +570,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -562,6 +591,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
             run_manifest=manifest,
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -597,6 +627,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),
@@ -627,6 +658,7 @@ def test_missing_model_state_authority_and_unreconstructed_step0() -> None:
             run_manifest_bytes=serialize_run_manifest(manifest),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=other,
             memorization_selection=select_memorization_episodes(other, per_family=1),
@@ -660,6 +692,7 @@ def test_tampered_wp4_manifest_and_checkpoint_bytes_rejected() -> None:
             run_manifest_bytes=bytes(encoded),
             step0_model_state_sha256=state,
             step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
             dataset_manifest_sha256=dataset.dataset_manifest_sha256,
             train_episodes=train,
             memorization_selection=select_memorization_episodes(train, per_family=1),

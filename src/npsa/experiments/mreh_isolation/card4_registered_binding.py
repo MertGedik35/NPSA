@@ -30,6 +30,11 @@ from .card4_freeze_candidate import (
     Card4IdentityAuthority,
     select_card4_diagnostic_episodes,
 )
+from .card4_step0_reconstruction import (
+    Step0ReconstructionDisposition,
+    Step0ReconstructionEvidence,
+    independently_verify_step0_reconstruction_evidence,
+)
 from .card4_provisional_evidence import (
     Card4EvidenceState,
     Card4ProvisionalEvidence,
@@ -92,6 +97,8 @@ class Card4AuthoritativeSources:
     ) = None
     step0_model_state_sha256: str | None = None
     step0_model_state_reconstructed: bool = False
+    step0_reconstruction_evidence: Step0ReconstructionEvidence | None = None
+    synthetic_step0_compatibility: bool = False
     dataset_manifest_sha256: str | None = None
     dataset_manifest_bytes: bytes | None = None
     train_episodes: tuple[GeneratedEpisode, ...] | None = None
@@ -109,6 +116,16 @@ class Card4AuthoritativeSources:
         if not isinstance(self.step0_model_state_reconstructed, bool):
             raise ContractValidationError(
                 "step0_model_state_reconstructed must be a bool"
+            )
+        if not isinstance(self.synthetic_step0_compatibility, bool):
+            raise ContractValidationError(
+                "synthetic_step0_compatibility must be a bool"
+            )
+        if self.step0_reconstruction_evidence is not None and not isinstance(
+            self.step0_reconstruction_evidence, Step0ReconstructionEvidence
+        ):
+            raise ContractValidationError(
+                "step0_reconstruction_evidence must be Step0ReconstructionEvidence"
             )
         if self.step0_model_state_sha256 is not None:
             require_sha256("step0_model_state_sha256", self.step0_model_state_sha256)
@@ -241,12 +258,57 @@ def bind_card4_registered_sources(
     if sources.dataset_manifest_sha256 is None:
         reasons.append("dataset_manifest_sha256 source is missing")
     if sources.audited_step == 0:
-        if sources.step0_model_state_sha256 is None:
-            reasons.append("step-0 reconstructible model_state_sha256 is missing")
-        elif not sources.step0_model_state_reconstructed:
+        step0_evidence = sources.step0_reconstruction_evidence
+        if step0_evidence is not None:
+            if step0_evidence.disposition is Step0ReconstructionDisposition.FAIL:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(step0_evidence.reasons)
+                    or ("step-0 reconstruction evidence reports FAIL",),
+                )
+            if step0_evidence.disposition is Step0ReconstructionDisposition.MISSING:
+                reasons.append("step-0 reconstruction evidence is MISSING")
+            elif (
+                step0_evidence.disposition
+                is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                if sources.step0_model_state_sha256 is None:
+                    # Authoritative path may omit the legacy digest field when
+                    # verified reconstruction evidence is present.
+                    pass
+                elif (
+                    sources.step0_model_state_sha256
+                    != step0_evidence.model_state_sha256
+                ):
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            "step0_model_state_sha256 disagrees with reconstruction "
+                            "evidence",
+                        ),
+                    )
+            else:
+                reasons.append("step-0 reconstruction evidence disposition is unknown")
+        elif sources.synthetic_step0_compatibility:
+            # Explicit non-production compatibility path only.
+            if sources.step0_model_state_sha256 is None:
+                reasons.append("step-0 reconstructible model_state_sha256 is missing")
+            elif not sources.step0_model_state_reconstructed:
+                reasons.append(
+                    "step-0 model_state_sha256 is caller-supplied without "
+                    "reconstruction proof"
+                )
+        elif sources.step0_model_state_reconstructed:
+            reasons.append(
+                "step0_model_state_reconstructed=True is not standalone "
+                "reconstruction proof; provide verified step0_reconstruction_evidence"
+            )
+        elif sources.step0_model_state_sha256 is not None:
             reasons.append(
                 "step-0 model_state_sha256 is caller-supplied without reconstruction proof"
             )
+        else:
+            reasons.append("step-0 reconstructible model_state_sha256 is missing")
     if sources.audited_step == 600:
         if sources.checkpoint_metadata_bytes is None:
             reasons.append("step-600 sealed checkpoint metadata bytes are missing")
@@ -345,8 +407,86 @@ def bind_card4_registered_sources(
         )
 
     if sources.audited_step == 0:
-        assert sources.step0_model_state_sha256 is not None
-        model_state = sources.step0_model_state_sha256
+        step0_evidence = sources.step0_reconstruction_evidence
+        if (
+            step0_evidence is not None
+            and step0_evidence.disposition
+            is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+        ):
+            if sources.run_manifest_bytes is None:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISSING,
+                    reasons=(
+                        "authoritative step-0 verification requires sealed "
+                        "run_manifest_bytes",
+                    ),
+                )
+            try:
+                verified = independently_verify_step0_reconstruction_evidence(
+                    step0_evidence,
+                    run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"step-0 independent verification failed: {error}",),
+                )
+            if (
+                verified.disposition
+                is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(verified.reasons)
+                    or ("step-0 evidence failed independent reconstruction",),
+                )
+            model_state = verified.model_state_sha256
+            if verified.arm != run.arm_id:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=("step-0 reconstruction arm disagrees with run manifest",),
+                )
+            if verified.paired_run_seed != run.paired_run_seed:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-0 reconstruction paired seed disagrees with run manifest",
+                    ),
+                )
+            if verified.run_manifest_sha256 != run.run_manifest_sha256:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-0 reconstruction run_manifest_sha256 disagrees with "
+                        "sealed run",
+                    ),
+                )
+            if verified.experiment_source_commit != sealed_commit:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-0 reconstruction commit disagrees with sealed environment",
+                    ),
+                )
+            if verified.encoder_version != encoder_version:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-0 reconstruction encoder_version disagrees with observed "
+                        "encoder",
+                    ),
+                )
+        else:
+            assert sources.step0_model_state_sha256 is not None
+            model_state = sources.step0_model_state_sha256
+            if not sources.synthetic_step0_compatibility:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISSING,
+                    reasons=(
+                        "authoritative step-0 path requires verified reconstruction "
+                        "evidence",
+                    ),
+                )
         if encoder_state != model_state:
             return Card4BindingResult(
                 state=Card4BindingState.MISMATCH,
@@ -585,15 +725,12 @@ def bind_card4_registered_sources(
             census_selection=census,
         )
 
-    # Step-0 reconstruction remains a caller Boolean without a sealed artifact.
-    # Do not claim complete registered-run authority from self-attested init.
+    # Under 0.1.3-draft, independently verified step-0 structural identity still
+    # does not unlock Card4BindingState.VERIFIED / production PASS.
     if sources.audited_step == 0:
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
-            reasons=(
-                "step-0 model-state reconstruction is self-attested; "
-                "sealed reconstruction artifact unavailable",
-            ),
+            reasons=(classify_step0_terminal_missing_reason(sources),),
             derived_authority=derived,
             census_selection=census,
         )
@@ -604,6 +741,40 @@ def bind_card4_registered_sources(
         derived_authority=derived,
         census_selection=census,
     )
+
+
+def classify_step0_terminal_missing_reason(sources: Card4AuthoritativeSources) -> str:
+    """Behaviorally distinguish authoritative / synthetic / unsupported step-0 modes.
+
+    Always returns a MISSING-class reason under 0.1.3-draft; never unlocks PASS.
+    """
+
+    if sources.audited_step != 0:
+        raise ContractValidationError(
+            "step-0 terminal reason classification requires audited_step=0"
+        )
+    if (
+        sources.step0_reconstruction_evidence is not None
+        and sources.step0_reconstruction_evidence.disposition
+        is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+        and not sources.synthetic_step0_compatibility
+    ):
+        return (
+            "step-0 structural model identity independently verified; "
+            "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft "
+            "pending sealed reconstruction publication artifact"
+        )
+    if sources.synthetic_step0_compatibility:
+        return (
+            "synthetic step-0 compatibility path is non-authoritative under "
+            "0.1.3-draft"
+        )
+    if sources.step0_model_state_reconstructed:
+        return (
+            "step0_model_state_reconstructed=True is not standalone "
+            "reconstruction proof; provide verified step0_reconstruction_evidence"
+        )
+    return "step-0 authoritative binding remains MISSING under 0.1.3-draft"
 
 
 def assert_production_pass_still_blocked() -> None:
@@ -824,4 +995,5 @@ __all__ = [
     "assert_registered_card4_census_requirements",
     "bind_card4_registered_sources",
     "classify_registered_census_gate",
+    "classify_step0_terminal_missing_reason",
 ]
