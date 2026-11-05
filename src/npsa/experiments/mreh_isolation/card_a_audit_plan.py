@@ -72,6 +72,7 @@ class CardAAuditCellRef:
     arm: str
     paired_run_seed: int
     audited_step: int
+    required_model_authority_sha256: str | None
 
     def __post_init__(self) -> None:
         if (
@@ -89,6 +90,11 @@ class CardAAuditCellRef:
             raise ContractValidationError("audit cell seed is not registered")
         if self.audited_step not in CARD_A_AUDITED_MODEL_STATES:
             raise ContractValidationError("audit cell audited_step must be 0 or 600")
+        if self.required_model_authority_sha256 is not None:
+            require_sha256(
+                "required_model_authority_sha256",
+                self.required_model_authority_sha256,
+            )
 
 
 @dataclass(frozen=True)
@@ -315,6 +321,19 @@ def materialize_card_a_c3_audit_plan(
     )
 
 
+def required_model_authority_for_step(
+    plan: CardAAuditPlan,
+    audited_step: int,
+) -> str | None:
+    """Resolve planned authority reference for a model state; never invent digests."""
+
+    if audited_step == 0:
+        return plan.step0_model_state_sha256
+    if audited_step == 600:
+        return plan.step600_checkpoint_metadata_sha256
+    raise ContractValidationError("audited_step must be 0 or 600")
+
+
 def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]:
     """Stream all planned cells in deterministic lexicographic order."""
 
@@ -331,6 +350,9 @@ def iter_card_a_audit_cells(plan: CardAAuditPlan) -> Iterator[CardAAuditCellRef]
                             arm=arm,
                             paired_run_seed=seed,
                             audited_step=step,
+                            required_model_authority_sha256=required_model_authority_for_step(
+                                plan, step
+                            ),
                         )
                         index += 1
     if index != plan.cell_count:
@@ -346,6 +368,27 @@ def classify_plan_authority(plan: CardAAuditPlan) -> CardAEvidenceState:
     if CARD_A_NORMATIVE_PRODUCTION_PASS_ACTIVE:
         return CardAEvidenceState.PASS
     return CardAEvidenceState.MISSING
+
+
+def detect_audit_cell_coverage_gaps(
+    plan: CardAAuditPlan,
+    claimed_cell_indexes: Sequence[int],
+) -> tuple[frozenset[int], frozenset[int]]:
+    """Return (missing, duplicated) indexes relative to the frozen plan census."""
+
+    expected = frozenset(range(plan.cell_count))
+    counts: dict[int, int] = {}
+    for index in claimed_cell_indexes:
+        if not isinstance(index, int) or isinstance(index, bool) or index < 0:
+            raise ContractValidationError("claimed cell indexes must be nonnegative ints")
+        counts[index] = counts.get(index, 0) + 1
+    claimed = frozenset(counts)
+    missing = expected - claimed
+    duplicated = frozenset(index for index, count in counts.items() if count > 1)
+    extras = claimed - expected
+    if extras:
+        raise ContractValidationError("claimed audit cells include indexes outside the plan")
+    return missing, duplicated
 
 
 def aggregate_plan_execution_state(
@@ -560,7 +603,9 @@ __all__ = [
     "aggregate_plan_execution_state",
     "assert_memorization_projection_registered",
     "classify_plan_authority",
+    "detect_audit_cell_coverage_gaps",
     "iter_card_a_audit_cells",
     "materialize_card_a_c3_audit_plan",
     "reconstruct_card_a_c3_audit_plan_from_sealed_fields",
+    "required_model_authority_for_step",
 ]

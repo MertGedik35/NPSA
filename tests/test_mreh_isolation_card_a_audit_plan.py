@@ -7,6 +7,7 @@ from npsa.experiments.mreh_isolation.card_a_audit_plan import (
     CardAAuditEvidenceLedger,
     aggregate_plan_execution_state,
     classify_plan_authority,
+    detect_audit_cell_coverage_gaps,
     iter_card_a_audit_cells,
     materialize_card_a_c3_audit_plan,
     reconstruct_card_a_c3_audit_plan_from_sealed_fields,
@@ -107,6 +108,7 @@ def test_synthetic_plan_ordering_digest_and_reconstruction() -> None:
     assert cells[0].arm == "A"
     assert cells[0].paired_run_seed == CARD_A_REGISTERED_SEEDS[0]
     assert cells[0].audited_step == 0
+    assert cells[0].required_model_authority_sha256 is None
     rebuilt = reconstruct_card_a_c3_audit_plan_from_sealed_fields(
         plan,
         train_episodes=train,
@@ -279,3 +281,39 @@ def test_mutation_contract_constants_match_policy() -> None:
     assert CARD_A_AUDITED_MODEL_STATES == (0, 600)
     assert CARD_A_REGISTERED_ARMS == ("A", "B", "C")
     assert len(CARD_A_REGISTERED_SEEDS) == 10
+
+
+def test_rejects_incorrect_state_coverage_and_detects_cell_gaps() -> None:
+    train, memorization, domains, dataset = _synthetic_population()
+    with pytest.raises(ContractValidationError, match="model states"):
+        materialize_card_a_c3_audit_plan(
+            dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+            domain_episode_hashes=domains,
+            train_episodes=train,
+            memorization_selection=memorization,
+            audited_model_states=(0,),
+            synthetic_fixture=True,
+        )
+    plan = materialize_card_a_c3_audit_plan(
+        dataset_manifest_sha256=dataset.dataset_manifest_sha256,
+        domain_episode_hashes=domains,
+        train_episodes=train,
+        memorization_selection=memorization,
+        step0_model_state_sha256="a" * 64,
+        synthetic_fixture=True,
+    )
+    assert plan.step600_checkpoint_metadata_sha256 is None
+    cells = list(iter_card_a_audit_cells(plan))
+    assert all(
+        (cell.required_model_authority_sha256 == "a" * 64)
+        if cell.audited_step == 0
+        else (cell.required_model_authority_sha256 is None)
+        for cell in cells
+    )
+    missing, duplicated = detect_audit_cell_coverage_gaps(
+        plan, [0, 0, 1, plan.cell_count - 1]
+    )
+    assert 0 in duplicated
+    assert missing
+    with pytest.raises(ContractValidationError, match="outside the plan"):
+        detect_audit_cell_coverage_gaps(plan, [plan.cell_count])
