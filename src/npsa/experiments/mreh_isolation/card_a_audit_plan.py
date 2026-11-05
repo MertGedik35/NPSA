@@ -43,8 +43,12 @@ from .manifests import (
     deserialize_fixture_manifest,
     select_memorization_episodes,
 )
+from .registered_dataset import (
+    RegisteredDatasetIdentity,
+    deserialize_registered_dataset_identity,
+)
 from .schema import ContractValidationError, GeneratedEpisode, Split
-from .serialization import canonical_json_bytes, sha256_hex
+from .serialization import canonical_json_bytes, compute_episode_hashes, sha256_hex
 
 
 CARD_A_AUDIT_PLAN_SCHEMA = "npsa-g0-mreh-card-a-c3-audit-plan-v1"
@@ -120,6 +124,7 @@ class CardAAuditPlan:
     plan_sha256: str
     synthetic_fixture: bool
     registered_population_complete: bool
+    authoritative_registered_source: bool
     model_authority_by_run_step: Mapping[str, str]
 
     def __post_init__(self) -> None:
@@ -138,6 +143,18 @@ class CardAAuditPlan:
         if not isinstance(self.registered_population_complete, bool):
             raise ContractValidationError(
                 "registered_population_complete must be a bool"
+            )
+        if not isinstance(self.authoritative_registered_source, bool):
+            raise ContractValidationError(
+                "authoritative_registered_source must be a bool"
+            )
+        if self.registered_population_complete and not self.authoritative_registered_source:
+            raise ContractValidationError(
+                "registered_population_complete requires authoritative sealed source"
+            )
+        if self.authoritative_registered_source and self.synthetic_fixture:
+            raise ContractValidationError(
+                "authoritative registered source cannot be a synthetic fixture"
             )
         sealed_domains = MappingProxyType(
             _normalize_domain_episode_hashes(self.domain_episode_hashes)
@@ -184,6 +201,7 @@ class CardAAuditPlan:
             forward_count=self.forward_count,
             synthetic_fixture=self.synthetic_fixture,
             registered_population_complete=self.registered_population_complete,
+            authoritative_registered_source=self.authoritative_registered_source,
             model_authority_by_run_step=sealed_authority,
         )
         if self.plan_sha256 != sha256_hex(canonical_json_bytes(expected)):
@@ -192,6 +210,10 @@ class CardAAuditPlan:
             if self.synthetic_fixture:
                 raise ContractValidationError(
                     "registered-complete Card A plans cannot be synthetic fixtures"
+                )
+            if not self.authoritative_registered_source:
+                raise ContractValidationError(
+                    "registered-complete Card A plans require authoritative source"
                 )
             assert_card_a_population_complete(
                 domain_episode_counts={
@@ -252,6 +274,7 @@ def materialize_card_a_c3_audit_plan(
     train_episodes: Sequence[GeneratedEpisode],
     memorization_selection: MemorizationSelection,
     dataset_manifest_bytes: bytes | None = None,
+    registered_dataset_identity_bytes: bytes | None = None,
     model_authority_by_run_step: Mapping[str, str] | None = None,
     arms: Sequence[str] = CARD_A_REGISTERED_ARMS,
     paired_run_seeds: Sequence[int] = CARD_A_REGISTERED_SEEDS,
@@ -276,14 +299,40 @@ def materialize_card_a_c3_audit_plan(
         mutation_cuts
     ) != CARD_A_MUTATION_CUTS:
         raise ContractValidationError("unregistered Card A mutation operator")
+    if (
+        registered_dataset_identity_bytes is not None
+        and dataset_manifest_bytes is not None
+    ):
+        raise ContractValidationError(
+            "provide either fixture bytes or registered identity bytes, not both"
+        )
 
     normalized = _normalize_domain_episode_hashes(domain_episode_hashes)
-    _bind_plan_membership_to_dataset_manifest(
-        dataset_manifest_sha256=dataset_manifest_sha256,
-        dataset_manifest_bytes=dataset_manifest_bytes,
-        train_episodes=train_episodes,
-        domain_episode_hashes=normalized,
-    )
+    authoritative = False
+    if registered_dataset_identity_bytes is not None:
+        if synthetic_fixture:
+            raise ContractValidationError(
+                "registered identity bytes cannot authorize a synthetic fixture plan"
+            )
+        _bind_plan_membership_to_registered_identity(
+            dataset_manifest_sha256=dataset_manifest_sha256,
+            registered_dataset_identity_bytes=registered_dataset_identity_bytes,
+            train_episodes=train_episodes,
+            memorization_selection=memorization_selection,
+            domain_episode_hashes=normalized,
+        )
+        authoritative = True
+    elif dataset_manifest_bytes is not None:
+        if not synthetic_fixture:
+            raise ContractValidationError(
+                "fixture manifests cannot authorize registered Card A C3 completeness"
+            )
+        _bind_plan_membership_to_dataset_manifest(
+            dataset_manifest_sha256=dataset_manifest_sha256,
+            dataset_manifest_bytes=dataset_manifest_bytes,
+            train_episodes=train_episodes,
+            domain_episode_hashes=normalized,
+        )
     counts = {domain: len(hashes) for domain, hashes in normalized.items()}
     if synthetic_fixture:
         _validate_synthetic_population(
@@ -293,15 +342,15 @@ def materialize_card_a_c3_audit_plan(
             memorization_hashes=normalized["memorization"],
         )
         registered_complete = False
-    else:
+    elif authoritative:
         assert_card_a_population_complete(domain_episode_counts=counts)
         assert_no_card_a_sampling(selected_count=sum(counts.values()))
-        assert_memorization_projection_registered(
-            train_episodes=train_episodes,
-            memorization_selection=memorization_selection,
-            memorization_hashes=normalized["memorization"],
-        )
         registered_complete = True
+    else:
+        # Full C3 shape without sealed registered identity remains non-authoritative.
+        assert_card_a_population_complete(domain_episode_counts=counts)
+        assert_no_card_a_sampling(selected_count=sum(counts.values()))
+        registered_complete = False
 
     episode_total = sum(counts.values())
     cell_count = (
@@ -311,7 +360,7 @@ def materialize_card_a_c3_audit_plan(
         * len(tuple(audited_model_states))
     )
     forward_count = cell_count * forwards_per_episode_state
-    if not synthetic_fixture:
+    if registered_complete:
         if cell_count != CARD_A_AUDIT_CELL_COUNT:
             raise ContractValidationError("registered Card A cell census mismatch")
         if forward_count != CARD_A_PLANNED_FORWARD_COUNT:
@@ -337,6 +386,7 @@ def materialize_card_a_c3_audit_plan(
         forward_count=forward_count,
         synthetic_fixture=synthetic_fixture,
         registered_population_complete=registered_complete,
+        authoritative_registered_source=authoritative,
         model_authority_by_run_step=authority,
     )
     digest = sha256_hex(canonical_json_bytes(payload))
@@ -358,6 +408,7 @@ def materialize_card_a_c3_audit_plan(
         plan_sha256=digest,
         synthetic_fixture=synthetic_fixture,
         registered_population_complete=registered_complete,
+        authoritative_registered_source=authoritative,
         model_authority_by_run_step=authority,
     )
 
@@ -578,7 +629,7 @@ def _bind_plan_membership_to_dataset_manifest(
     train_episodes: Sequence[GeneratedEpisode],
     domain_episode_hashes: Mapping[str, tuple[str, ...]],
 ) -> None:
-    """Bind plan membership to sealed fixture/dataset bytes when provided."""
+    """Bind plan membership to sealed fixture bytes when provided."""
 
     if dataset_manifest_bytes is None:
         return
@@ -592,6 +643,73 @@ def _bind_plan_membership_to_dataset_manifest(
         train_episodes=train_episodes,
         domain_episode_hashes=domain_episode_hashes,
     )
+
+
+def _bind_plan_membership_to_registered_identity(
+    *,
+    dataset_manifest_sha256: str,
+    registered_dataset_identity_bytes: bytes,
+    train_episodes: Sequence[GeneratedEpisode],
+    memorization_selection: MemorizationSelection,
+    domain_episode_hashes: Mapping[str, tuple[str, ...]],
+) -> RegisteredDatasetIdentity:
+    """Require cryptographically verified registered identity before C3 completeness."""
+
+    identity = deserialize_registered_dataset_identity(
+        bytes(registered_dataset_identity_bytes)
+    )
+    if identity.dataset_manifest_sha256 != dataset_manifest_sha256:
+        raise ContractValidationError(
+            "registered identity digest disagrees with dataset_manifest_sha256"
+        )
+    expected_domains = identity.domain_episode_hashes()
+    for domain, hashes in expected_domains.items():
+        if tuple(domain_episode_hashes[domain]) != hashes:
+            raise ContractValidationError(
+                f"{domain} membership disagrees with sealed registered identity"
+            )
+    if memorization_selection != identity.memorization_selection:
+        raise ContractValidationError(
+            "memorization selection disagrees with sealed registered identity"
+        )
+    # Authoritative C3 completeness requires sealed train bodies so the
+    # algorithmic 256+256 projection can be recomputed, not merely asserted.
+    if len(train_episodes) != len(identity.train_episode_hashes()):
+        raise ContractValidationError(
+            "authoritative registered Card A requires the full sealed train episode set"
+        )
+    if any(episode.spec.split is not Split.TRAIN for episode in train_episodes):
+        raise ContractValidationError("memorization projection source must be train")
+    for episode in train_episodes:
+        if episode.hashes != compute_episode_hashes(episode.spec):
+            raise ContractValidationError(
+                "train episode hashes disagree with recomputed token/metadata digests"
+            )
+        if episode.spec.dataset_seed != identity.dataset_seed:
+            raise ContractValidationError(
+                "train episode dataset_seed disagrees with sealed registered identity"
+            )
+        if episode.spec.source_commit != identity.source_commit:
+            raise ContractValidationError(
+                "train episode source_commit disagrees with sealed registered identity"
+            )
+        if episode.spec.generator_version != identity.generator_version:
+            raise ContractValidationError(
+                "train episode generator_version disagrees with sealed registered identity"
+            )
+    train_hashes = tuple(
+        sorted(episode.hashes.episode_sha256 for episode in train_episodes)
+    )
+    if train_hashes != identity.train_episode_hashes():
+        raise ContractValidationError(
+            "train episode hashes disagree with sealed registered identity"
+        )
+    assert_memorization_projection_registered(
+        train_episodes=train_episodes,
+        memorization_selection=memorization_selection,
+        memorization_hashes=domain_episode_hashes["memorization"],
+    )
+    return identity
 
 
 def _assert_train_and_domain_membership_match_sealed(
@@ -662,11 +780,13 @@ def _plan_digest_payload(
     forward_count: int,
     synthetic_fixture: bool,
     registered_population_complete: bool,
+    authoritative_registered_source: bool,
     model_authority_by_run_step: Mapping[str, str],
 ) -> dict[str, object]:
     return {
         "arms": list(arms),
         "audited_model_states": list(audited_model_states),
+        "authoritative_registered_source": authoritative_registered_source,
         "cell_count": cell_count,
         "coverage_strategy": CARD_A_COVERAGE_STRATEGY,
         "dataset_manifest_sha256": dataset_manifest_sha256,
@@ -696,17 +816,22 @@ def reconstruct_card_a_c3_audit_plan_from_sealed_fields(
     train_episodes: Sequence[GeneratedEpisode] | None = None,
     memorization_selection: MemorizationSelection | None = None,
     dataset_manifest_bytes: bytes | None = None,
+    registered_dataset_identity_bytes: bytes | None = None,
 ) -> CardAAuditPlan:
     """Rebuild a plan and verify digest equality against sealed inputs."""
 
-    if plan.registered_population_complete:
-        if train_episodes is None or memorization_selection is None:
+    if train_episodes is None or memorization_selection is None:
+        raise ContractValidationError(
+            "plan reconstruction requires sealed train projection sources"
+        )
+    if plan.authoritative_registered_source or plan.registered_population_complete:
+        if registered_dataset_identity_bytes is None:
             raise ContractValidationError(
-                "registered plan reconstruction requires sealed train projection sources"
+                "authoritative registered plan reconstruction requires sealed identity bytes"
             )
         rebuilt = materialize_card_a_c3_audit_plan(
             dataset_manifest_sha256=plan.dataset_manifest_sha256,
-            dataset_manifest_bytes=dataset_manifest_bytes,
+            registered_dataset_identity_bytes=registered_dataset_identity_bytes,
             domain_episode_hashes=plan.domain_episode_hashes,
             train_episodes=train_episodes,
             memorization_selection=memorization_selection,
@@ -720,10 +845,6 @@ def reconstruct_card_a_c3_audit_plan_from_sealed_fields(
             synthetic_fixture=False,
         )
     else:
-        if train_episodes is None or memorization_selection is None:
-            raise ContractValidationError(
-                "synthetic plan reconstruction requires sealed train projection sources"
-            )
         rebuilt = materialize_card_a_c3_audit_plan(
             dataset_manifest_sha256=plan.dataset_manifest_sha256,
             dataset_manifest_bytes=dataset_manifest_bytes,
@@ -737,7 +858,7 @@ def reconstruct_card_a_c3_audit_plan_from_sealed_fields(
             mutation_cuts=plan.mutation_cuts,
             mutation_operator=plan.mutation_operator,
             forwards_per_episode_state=plan.forwards_per_episode_state,
-            synthetic_fixture=True,
+            synthetic_fixture=plan.synthetic_fixture,
         )
     if rebuilt.plan_sha256 != plan.plan_sha256:
         raise ContractValidationError("tampered or non-reconstructible Card A audit plan")
