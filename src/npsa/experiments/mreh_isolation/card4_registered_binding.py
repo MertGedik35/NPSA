@@ -35,6 +35,12 @@ from .card4_step0_reconstruction import (
     Step0ReconstructionEvidence,
     independently_verify_step0_reconstruction_evidence,
 )
+from .card4_step600_reconstruction import (
+    Step600ReconstructionDisposition,
+    Step600ReconstructionEvidence,
+    independently_verify_step600_reconstruction_evidence,
+    reconstruct_registered_step600_checkpoint_identity,
+)
 from .card4_provisional_evidence import (
     Card4EvidenceState,
     Card4ProvisionalEvidence,
@@ -99,6 +105,7 @@ class Card4AuthoritativeSources:
     step0_model_state_reconstructed: bool = False
     step0_reconstruction_evidence: Step0ReconstructionEvidence | None = None
     synthetic_step0_compatibility: bool = False
+    step600_reconstruction_evidence: Step600ReconstructionEvidence | None = None
     dataset_manifest_sha256: str | None = None
     dataset_manifest_bytes: bytes | None = None
     train_episodes: tuple[GeneratedEpisode, ...] | None = None
@@ -126,6 +133,12 @@ class Card4AuthoritativeSources:
         ):
             raise ContractValidationError(
                 "step0_reconstruction_evidence must be Step0ReconstructionEvidence"
+            )
+        if self.step600_reconstruction_evidence is not None and not isinstance(
+            self.step600_reconstruction_evidence, Step600ReconstructionEvidence
+        ):
+            raise ContractValidationError(
+                "step600_reconstruction_evidence must be Step600ReconstructionEvidence"
             )
         if self.step0_model_state_sha256 is not None:
             require_sha256("step0_model_state_sha256", self.step0_model_state_sha256)
@@ -310,6 +323,34 @@ def bind_card4_registered_sources(
         else:
             reasons.append("step-0 reconstructible model_state_sha256 is missing")
     if sources.audited_step == 600:
+        step600_evidence = sources.step600_reconstruction_evidence
+        if step600_evidence is not None:
+            if (
+                step600_evidence.disposition
+                is Step600ReconstructionDisposition.FAIL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(step600_evidence.reasons)
+                    or ("step-600 reconstruction evidence reports FAIL",),
+                )
+            if (
+                step600_evidence.disposition
+                is Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                pass
+            elif (
+                step600_evidence.disposition
+                is Step600ReconstructionDisposition.MISSING
+            ):
+                # Do not let a MISSING evidence object short-circuit sealed
+                # checkpoint validation (FAIL ≻ MISSING). Fall through to the
+                # raw checkpoint source checks and later bundle verification.
+                pass
+            else:
+                reasons.append(
+                    "step-600 reconstruction evidence disposition is unknown"
+                )
         if sources.checkpoint_metadata_bytes is None:
             reasons.append("step-600 sealed checkpoint metadata bytes are missing")
         if sources.checkpoint_bundle_root is None:
@@ -321,6 +362,74 @@ def bind_card4_registered_sources(
     if sources.train_episodes is None or sources.memorization_selection is None:
         reasons.append("sealed train/memorization sources are missing")
     if reasons:
+        # FAIL ≻ MISSING: when sealed step-600 checkpoint sources are present,
+        # validate them before soft-missing on unrelated incomplete fields.
+        if sources.audited_step == 600 and sources.checkpoint_metadata_bytes is not None:
+            try:
+                _validated_checkpoint_metadata(
+                    metadata=sources.checkpoint,
+                    metadata_bytes=sources.checkpoint_metadata_bytes,
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"checkpoint validation failed: {error}",),
+                )
+        if (
+            sources.audited_step == 600
+            and sources.run_manifest_bytes is not None
+            and sources.checkpoint_metadata_bytes is not None
+            and sources.checkpoint_bundle_root is not None
+            and sources.checkpoint_tensor_allowlist is not None
+        ):
+            probe = reconstruct_registered_step600_checkpoint_identity(
+                run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                checkpoint_metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
+                checkpoint_bundle_root=sources.checkpoint_bundle_root,
+                checkpoint_tensor_allowlist=sources.checkpoint_tensor_allowlist,
+            )
+            if probe.disposition is Step600ReconstructionDisposition.FAIL:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(probe.reasons)
+                    or ("step-600 sealed checkpoint sources failed validation",),
+                )
+            step600_evidence = sources.step600_reconstruction_evidence
+            if (
+                step600_evidence is not None
+                and step600_evidence.disposition
+                is Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                try:
+                    verified = independently_verify_step600_reconstruction_evidence(
+                        step600_evidence,
+                        run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                        checkpoint_metadata_bytes=bytes(
+                            sources.checkpoint_metadata_bytes
+                        ),
+                        checkpoint_bundle_root=sources.checkpoint_bundle_root,
+                        checkpoint_tensor_allowlist=(
+                            sources.checkpoint_tensor_allowlist
+                        ),
+                    )
+                except ContractValidationError as error:
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            f"step-600 independent verification failed: {error}",
+                        ),
+                    )
+                if (
+                    verified.disposition
+                    is not Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+                ):
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=tuple(verified.reasons)
+                        or (
+                            "step-600 evidence failed independent reconstruction",
+                        ),
+                    )
         return Card4BindingResult(
             state=Card4BindingState.MISSING,
             reasons=tuple(reasons),
@@ -495,8 +604,11 @@ def bind_card4_registered_sources(
                 ),
             )
     else:
+        assert sources.checkpoint_bundle_root is not None
+        assert sources.checkpoint_tensor_allowlist is not None
+        assert sources.checkpoint_metadata_bytes is not None
         try:
-            checkpoint = _validated_checkpoint_metadata(
+            sealed_checkpoint = _validated_checkpoint_metadata(
                 metadata=sources.checkpoint,
                 metadata_bytes=sources.checkpoint_metadata_bytes,
             )
@@ -505,60 +617,161 @@ def bind_card4_registered_sources(
                 state=Card4BindingState.MISMATCH,
                 reasons=(f"checkpoint validation failed: {error}",),
             )
-        if checkpoint.paired_run_seed != run.paired_run_seed or checkpoint.arm != run.arm_id:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=("checkpoint arm/seed disagree with run manifest",),
-            )
-        if checkpoint.run_id != run.run_id or checkpoint.result_id != run.result_id:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=("checkpoint run/result identity disagrees with run manifest",),
-            )
-        if checkpoint.model_state_sha256 != encoder_state:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=("checkpoint model state disagrees with encoder version",),
-            )
-        if checkpoint.encoder_version != encoder_version:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=("checkpoint encoder_version disagrees with observed encoder",),
-            )
-        assert sources.checkpoint_bundle_root is not None
-        assert sources.checkpoint_tensor_allowlist is not None
-        assert sources.checkpoint_metadata_bytes is not None
-        try:
-            bundled = validate_checkpoint_bundle(
-                root=sources.checkpoint_bundle_root,
-                metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
-                allowlist=sources.checkpoint_tensor_allowlist,
-            )
-        except ContractValidationError as error:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=(f"checkpoint bundle validation failed: {error}",),
-            )
-        if bundled != checkpoint:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=("checkpoint metadata disagrees with validated tensor bundle",),
-            )
-        try:
-            reconstructed_state = reconstruct_checkpoint_model_state_sha256(checkpoint)
-        except ContractValidationError as error:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=(f"checkpoint model-state reconstruction failed: {error}",),
-            )
-        if reconstructed_state != checkpoint.model_state_sha256:
-            return Card4BindingResult(
-                state=Card4BindingState.MISMATCH,
-                reasons=(
-                    "checkpoint model_state_sha256 disagrees with reconstructed tensor digest",
-                ),
-            )
-        model_state = reconstructed_state
+        step600_evidence = sources.step600_reconstruction_evidence
+        if (
+            step600_evidence is not None
+            and step600_evidence.disposition
+            is Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+        ):
+            if sources.run_manifest_bytes is None:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISSING,
+                    reasons=(
+                        "authoritative step-600 verification requires sealed "
+                        "run_manifest_bytes",
+                    ),
+                )
+            try:
+                verified = independently_verify_step600_reconstruction_evidence(
+                    step600_evidence,
+                    run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                    checkpoint_metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
+                    checkpoint_bundle_root=sources.checkpoint_bundle_root,
+                    checkpoint_tensor_allowlist=sources.checkpoint_tensor_allowlist,
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"step-600 independent verification failed: {error}",),
+                )
+            if (
+                verified.disposition
+                is not Step600ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(verified.reasons)
+                    or ("step-600 evidence failed independent reconstruction",),
+                )
+            if (
+                verified.arm != run.arm_id
+                or verified.paired_run_seed != run.paired_run_seed
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstruction arm/seed disagree with run manifest",
+                    ),
+                )
+            if (
+                verified.run_id != run.run_id
+                or verified.result_id != run.result_id
+                or verified.run_manifest_sha256 != run.run_manifest_sha256
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstruction run identity disagrees with sealed run",
+                    ),
+                )
+            if verified.experiment_source_commit != sealed_commit:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstruction commit disagrees with sealed environment",
+                    ),
+                )
+            if verified.encoder_version != encoder_version:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstruction encoder_version disagrees with observed "
+                        "encoder",
+                    ),
+                )
+            if verified.model_state_sha256 != encoder_state:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstructed model state disagrees with encoder "
+                        "version",
+                    ),
+                )
+            if (
+                verified.model_state_sha256 != sealed_checkpoint.model_state_sha256
+                or verified.encoder_version != sealed_checkpoint.encoder_version
+                or verified.checkpoint_metadata_sha256
+                != sealed_checkpoint.checkpoint_metadata_sha256
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "step-600 reconstruction disagrees with sealed checkpoint "
+                        "metadata",
+                    ),
+                )
+            model_state = verified.model_state_sha256
+        else:
+            checkpoint = sealed_checkpoint
+            if (
+                checkpoint.paired_run_seed != run.paired_run_seed
+                or checkpoint.arm != run.arm_id
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=("checkpoint arm/seed disagree with run manifest",),
+                )
+            if checkpoint.run_id != run.run_id or checkpoint.result_id != run.result_id:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=("checkpoint run/result identity disagrees with run manifest",),
+                )
+            if checkpoint.model_state_sha256 != encoder_state:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=("checkpoint model state disagrees with encoder version",),
+                )
+            if checkpoint.encoder_version != encoder_version:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=("checkpoint encoder_version disagrees with observed encoder",),
+                )
+            try:
+                bundled = validate_checkpoint_bundle(
+                    root=sources.checkpoint_bundle_root,
+                    metadata_bytes=bytes(sources.checkpoint_metadata_bytes),
+                    allowlist=sources.checkpoint_tensor_allowlist,
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"checkpoint bundle validation failed: {error}",),
+                )
+            if bundled != checkpoint:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "checkpoint metadata disagrees with validated tensor bundle",
+                    ),
+                )
+            try:
+                reconstructed_state = reconstruct_checkpoint_model_state_sha256(
+                    checkpoint
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(f"checkpoint model-state reconstruction failed: {error}",),
+                )
+            if reconstructed_state != checkpoint.model_state_sha256:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        "checkpoint model_state_sha256 disagrees with reconstructed "
+                        "tensor digest",
+                    ),
+                )
+            model_state = reconstructed_state
 
     try:
         validate_episode_contract(selected_episode)
