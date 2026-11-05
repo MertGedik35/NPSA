@@ -522,15 +522,19 @@ def verify_dataset_generation_authorization_candidate(
     refs = cross_refs or DatasetGenerationAuthorizationCrossRefs()
     missing: list[DatasetGenerationMissingAuthorityReason] = [
         DatasetGenerationMissingAuthorityReason.CONTRACT_SCHEMA_NOT_NORMATIVE,
-        DatasetGenerationMissingAuthorityReason.NORMATIVE_ACTIVATION_FALSE,
         DatasetGenerationMissingAuthorityReason.TRUSTED_APPROVAL_SOURCE_NOT_INTEGRATED,
         DatasetGenerationMissingAuthorityReason.GO_DECISION_UNVERIFIED,
         DatasetGenerationMissingAuthorityReason.PREFLIGHT_EVIDENCE_UNVERIFIED,
     ]
+    if not DATASET_GENERATION_AUTHORIZATION_NORMATIVE_ACTIVE:
+        missing.append(
+            DatasetGenerationMissingAuthorityReason.NORMATIVE_ACTIVATION_FALSE
+        )
     rejected: list[DatasetGenerationRejectionReason] = []
     notes = [
         MISSING_TRUSTED_APPROVAL_REQUIREMENT,
         "digest_integrity_is_not_authorization_authenticity",
+        "cross_refs_cannot_supply_trusted_approval_or_verified_preflight_pass",
         f"DATASET_GENERATION_AUTHORIZATION_NORMATIVE_ACTIVE="
         f"{DATASET_GENERATION_AUTHORIZATION_NORMATIVE_ACTIVE}",
     ]
@@ -588,15 +592,15 @@ def verify_dataset_generation_authorization_candidate(
     ) == {"0"}:
         rejected.append(DatasetGenerationRejectionReason.MISSING_PREFLIGHT_EVIDENCE)
     claimed = candidate.official_preflight_result_claimed.strip().upper()
-    if claimed in {"PASS", "PASSED", "OK"}:
+    if claimed in {"PASS", "PASSED", "OK", "SUCCESS"}:
         missing.append(
             DatasetGenerationMissingAuthorityReason.CLAIMED_PREFLIGHT_PASS_NOT_AUTHORITATIVE
         )
-        if not refs.verified_official_preflight_pass:
-            rejected.append(DatasetGenerationRejectionReason.FABRICATED_PREFLIGHT_PASS)
-            notes.append(
-                "claimed official preflight PASS without verified sealed evidence"
-            )
+        # Never accept CrossRefs.verified_official_preflight_pass as authority.
+        rejected.append(DatasetGenerationRejectionReason.FABRICATED_PREFLIGHT_PASS)
+        notes.append(
+            "claimed official preflight PASS without verified sealed evidence"
+        )
     elif claimed in {"", "NONE", "MISSING"}:
         rejected.append(DatasetGenerationRejectionReason.MISSING_PREFLIGHT_EVIDENCE)
     if (
@@ -642,8 +646,7 @@ def verify_dataset_generation_authorization_candidate(
             "generation authority"
         )
 
-    if not refs.trusted_approval_source_present:
-        notes.append("no trusted approval source present for GO authenticity")
+    notes.append("no trusted approval source present for GO authenticity")
 
     if rejected:
         return _fail(

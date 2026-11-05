@@ -10,6 +10,7 @@ from npsa.experiments.mreh_isolation.dataset_generation_authorization import (
     DatasetGenerationAuthorizationCandidate,
     DatasetGenerationAuthorizationCrossRefs,
     DatasetGenerationAuthorizationDisposition,
+    DatasetGenerationAuthorizationVerification,
     DatasetGenerationMissingAuthorityReason,
     DatasetGenerationRejectionReason,
     build_dataset_generation_authorization_candidate,
@@ -258,6 +259,35 @@ def test_invalid_authorization_with_valid_manifest_path_still_blocks_generation(
             dataset_authorization_candidate=candidate,
         )
     assert not any(tmp_path.iterdir())
+
+
+def test_activated_status_and_illegal_verification_flag() -> None:
+    activated = _candidate(status="ACTIVATED")
+    verification = verify_dataset_generation_authorization_candidate(activated)
+    assert (
+        DatasetGenerationRejectionReason.WRONG_SCHEMA_OR_STATUS
+        in verification.rejection_reasons
+    )
+    assert verification.authorized_for_registered_generation is False
+    wrong_op = _candidate(permitted_operation="train-models")
+    verification = verify_dataset_generation_authorization_candidate(wrong_op)
+    assert (
+        DatasetGenerationRejectionReason.WRONG_PERMITTED_OPERATION
+        in verification.rejection_reasons
+    )
+    with pytest.raises(ContractValidationError, match="cannot claim registered"):
+        DatasetGenerationAuthorizationVerification(
+            disposition=(
+                DatasetGenerationAuthorizationDisposition.STRUCTURALLY_VALID_NOT_AUTHORIZED
+            ),
+            authorized_for_registered_generation=True,
+            digest_integrity_ok=True,
+            structural_fields_ok=True,
+            missing_authority_reasons=(),
+            rejection_reasons=(),
+            candidate_authorization_record_sha256=_digest("x"),
+            notes=(),
+        )
 
 
 def test_contradictory_identity_and_revocation() -> None:
