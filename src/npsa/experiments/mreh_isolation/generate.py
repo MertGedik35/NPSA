@@ -278,6 +278,93 @@ def episode_family_schedule(spec: SplitSpec) -> tuple[tuple[int, QueryFamily], .
     return tuple(schedule)
 
 
+def _require_nonnegative_int(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ContractValidationError(f"{name} must be a nonnegative int")
+    return value
+
+
+def validate_synthetic_fixture_population_request(
+    *,
+    dataset_seed: object,
+    train_direct: object,
+    train_composition: object,
+    seen_composition: object,
+    unseen_direct: object,
+    unseen_composition: object,
+    heldout_composition: object,
+    memorization_per_family: object = 1,
+) -> int:
+    """Validate synthetic population counts before any episode generation.
+
+    Returns the requested physical episode total. Does not generate episodes or
+    publish artifacts. Rejects registered scientific seed ``20261102`` and any
+    aggregate population above the fixture 64-episode envelope.
+    """
+
+    assert_fixture_limit_preserved()
+    if (
+        isinstance(dataset_seed, bool)
+        or not isinstance(dataset_seed, int)
+        or dataset_seed < 0
+    ):
+        raise ContractValidationError("dataset_seed must be a nonnegative int")
+    if dataset_seed == REGISTERED_DATASET_SEED:
+        raise ContractValidationError(
+            "synthetic fixture publication must not use registered scientific seed 20261102"
+        )
+    train_direct_n = _require_nonnegative_int("train_direct", train_direct)
+    train_composition_n = _require_nonnegative_int(
+        "train_composition", train_composition
+    )
+    seen_composition_n = _require_nonnegative_int(
+        "seen_composition", seen_composition
+    )
+    unseen_direct_n = _require_nonnegative_int("unseen_direct", unseen_direct)
+    unseen_composition_n = _require_nonnegative_int(
+        "unseen_composition", unseen_composition
+    )
+    heldout_composition_n = _require_nonnegative_int(
+        "heldout_composition", heldout_composition
+    )
+    memorization_n = _require_nonnegative_int(
+        "memorization_per_family", memorization_per_family
+    )
+    family_totals = (
+        train_direct_n + train_composition_n,
+        seen_composition_n,
+        unseen_direct_n + unseen_composition_n,
+        heldout_composition_n,
+    )
+    if any(total <= 0 for total in family_totals):
+        raise ContractValidationError(
+            "each synthetic physical split must request a positive episode count"
+        )
+    for name, count in (
+        ("train", train_direct_n + train_composition_n),
+        ("seen_composition", seen_composition_n),
+        ("unseen_binding", unseen_direct_n + unseen_composition_n),
+        ("heldout_composition", heldout_composition_n),
+    ):
+        if count > MAX_FIXTURE_MANIFEST_EPISODES:
+            raise ContractValidationError(
+                f"synthetic {name} population exceeds the fixture 64-episode envelope"
+            )
+    physical_total = sum(family_totals)
+    if physical_total > MAX_FIXTURE_MANIFEST_EPISODES:
+        raise ContractValidationError(
+            "synthetic fixture aggregate population exceeds the fixture "
+            "64-episode envelope before generation"
+        )
+    if memorization_n > train_direct_n or memorization_n > train_composition_n:
+        raise ContractValidationError(
+            "memorization_per_family exceeds available train family counts"
+        )
+    if memorization_n <= 0:
+        raise ContractValidationError("memorization_per_family must be positive")
+    return physical_total
+
+
 def generate_synthetic_split_episodes(
     *,
     source_commit: str,
@@ -297,16 +384,9 @@ def generate_synthetic_split_episodes(
         )
     if split is Split.MEMORIZATION:
         raise ContractValidationError("memorization cannot be generated")
-    if (
-        isinstance(direct_count, bool)
-        or isinstance(composition_count, bool)
-        or not isinstance(direct_count, int)
-        or not isinstance(composition_count, int)
-        or direct_count < 0
-        or composition_count < 0
-    ):
-        raise ContractValidationError("synthetic family counts must be nonnegative ints")
-    total = direct_count + composition_count
+    direct_n = _require_nonnegative_int("direct_count", direct_count)
+    composition_n = _require_nonnegative_int("composition_count", composition_count)
+    total = direct_n + composition_n
     if total <= 0:
         raise ContractValidationError("synthetic split must be nonempty")
     if total > MAX_FIXTURE_MANIFEST_EPISODES:
@@ -316,8 +396,8 @@ def generate_synthetic_split_episodes(
     episodes: list[GeneratedEpisode] = []
     next_id = episode_id_base
     for family, count in (
-        (QueryFamily.DIRECT, direct_count),
-        (QueryFamily.COMPOSITION, composition_count),
+        (QueryFamily.DIRECT, direct_n),
+        (QueryFamily.COMPOSITION, composition_n),
     ):
         for _ in range(count):
             episode = generate_fixture_episode(
@@ -352,10 +432,16 @@ def publish_synthetic_fixture_dataset_bundle(
 
     require_authorization(ExecutionMode.SYNTHETIC, authorization)
     require_git_sha("source_commit", source_commit)
-    if dataset_seed == REGISTERED_DATASET_SEED:
-        raise ContractValidationError(
-            "synthetic fixture publication must not use registered scientific seed 20261102"
-        )
+    validate_synthetic_fixture_population_request(
+        dataset_seed=dataset_seed,
+        train_direct=train_direct,
+        train_composition=train_composition,
+        seen_composition=seen_composition,
+        unseen_direct=unseen_direct,
+        unseen_composition=unseen_composition,
+        heldout_composition=heldout_composition,
+        memorization_per_family=memorization_per_family,
+    )
     train = generate_synthetic_split_episodes(
         source_commit=source_commit,
         split=Split.TRAIN,
@@ -385,7 +471,7 @@ def publish_synthetic_fixture_dataset_bundle(
         composition_count=heldout_composition,
     )
     physical = train + seen + unseen + heldout
-    if len(physical) > 64:
+    if len(physical) > MAX_FIXTURE_MANIFEST_EPISODES:
         raise ContractValidationError("synthetic bundle exceeds fixture episode envelope")
     allocation = allocate_relation_pairs(dataset_seed)
     validate_fixture_balance(physical, allocation=allocation)
@@ -574,5 +660,6 @@ __all__ = [
     "publish_synthetic_fixture_dataset_bundle",
     "refuse_registered_scientific_dataset_generation",
     "run_registered_validation_gates",
+    "validate_synthetic_fixture_population_request",
     "verify_published_dataset_bundle",
 ]

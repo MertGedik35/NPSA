@@ -169,6 +169,77 @@ def test_synthetic_publish_and_fixture_limit(tmp_path: Path) -> None:
         )
 
 
+def test_aggregate_over_fixture_limit_rejected_before_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from npsa.experiments.mreh_isolation import generate as generate_mod
+    from npsa.experiments.mreh_isolation.generate import (
+        validate_synthetic_fixture_population_request,
+    )
+
+    generation_calls: list[object] = []
+
+    def _forbid_episode_generation(**kwargs: object) -> object:
+        generation_calls.append(kwargs)
+        raise AssertionError("episode generation must not run for oversized aggregate")
+
+    monkeypatch.setattr(
+        generate_mod, "generate_fixture_episode", _forbid_episode_generation
+    )
+    auth = ExecutionAuthorization.synthetic_fixture("aggregate-cap")
+    # Individually each split is ≤64; aggregate physical population is 80.
+    with pytest.raises(
+        ContractValidationError, match="aggregate population exceeds"
+    ):
+        publish_synthetic_fixture_dataset_bundle(
+            source_commit=SOURCE_COMMIT,
+            root=tmp_path,
+            relative_directory="synthetic/too-large",
+            authorization=auth,
+            dataset_seed=7,
+            train_direct=20,
+            train_composition=20,
+            seen_composition=10,
+            unseen_direct=10,
+            unseen_composition=10,
+            heldout_composition=10,
+        )
+    assert generation_calls == []
+    assert not (tmp_path / "synthetic" / "too-large").exists()
+    assert (
+        validate_synthetic_fixture_population_request(
+            dataset_seed=7,
+            train_direct=2,
+            train_composition=2,
+            seen_composition=2,
+            unseen_direct=1,
+            unseen_composition=1,
+            heldout_composition=2,
+        )
+        == 10
+    )
+    with pytest.raises(ContractValidationError, match="nonnegative int"):
+        validate_synthetic_fixture_population_request(
+            dataset_seed=7,
+            train_direct=True,  # type: ignore[arg-type]
+            train_composition=2,
+            seen_composition=2,
+            unseen_direct=1,
+            unseen_composition=1,
+            heldout_composition=2,
+        )
+    with pytest.raises(ContractValidationError, match="nonnegative int"):
+        validate_synthetic_fixture_population_request(
+            dataset_seed=7,
+            train_direct=-1,
+            train_composition=2,
+            seen_composition=2,
+            unseen_direct=1,
+            unseen_composition=1,
+            heldout_composition=2,
+        )
+
+
 def test_invalid_counts_and_overlap_rejection() -> None:
     with pytest.raises(ContractValidationError, match="nonempty"):
         generate_synthetic_split_episodes(
