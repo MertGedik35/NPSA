@@ -61,7 +61,10 @@ CARD4_MAX_BLOCK_ATTESTATION_COUNT = (
     CARD4_MAX_SESSION_ENVELOPE_COUNT * len(CARD4_EXPECTED_BLOCKS_PER_SESSION)
 )
 
-# Compatibility aliases for the maximum complete-census counts.
+# Compatibility aliases for the *maximum* complete-census counts only.
+# Realized counts come from Card4DiagnosticSelection / card4_census_counts
+# and shrink when strata are missing; do not treat these aliases as proof that
+# a sealed selection actually supports all four strata.
 CARD4_SESSION_ENVELOPE_COUNT = CARD4_MAX_SESSION_ENVELOPE_COUNT
 CARD4_BLOCK_ATTESTATION_COUNT = CARD4_MAX_BLOCK_ATTESTATION_COUNT
 

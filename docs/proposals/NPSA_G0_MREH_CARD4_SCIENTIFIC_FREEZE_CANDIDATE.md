@@ -83,14 +83,18 @@ stratum is **not** substituted. The realized census shrinks via
 Inputs:
 
 1. Sealed **train** episodes (original `split=train` identities).
-2. Explicit sealed **`MemorizationSelection`** (or equivalent hash manifest).
+2. Explicit sealed **`MemorizationSelection`** (preferred) or a diagnostic-only
+   hash sequence. Production/freeze packaging must use `MemorizationSelection`
+   so query-family membership is verified against sealed train episodes; a raw
+   hash list cannot carry family bindings.
 
 Procedure (`select_card4_diagnostic_episodes`):
 
 1. Reject any source episode whose `split != train`.
 2. Reject any attempt to feed relabeled `split=memorization` episodes.
 3. Verify every memorization-selection hash exists in the sealed train set;
-   reject duplicates, missing hashes, and corrupted digests.
+   reject duplicates, missing hashes, and corrupted digests. When the input is
+   a `MemorizationSelection`, also reject family↔train mismatches.
 4. Project eligible episodes = train episodes whose `episode_sha256` is in the
    memorization selection.
 5. For each stratum `(template_id, query_family)`:
