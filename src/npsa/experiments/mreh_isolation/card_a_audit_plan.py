@@ -203,6 +203,11 @@ class CardAAuditPlan:
                 seeds=self.paired_run_seeds,
                 model_states=self.audited_model_states,
             )
+            assert_card_a_mutation_operator_unchanged(
+                cuts=self.mutation_cuts,
+                operator=self.mutation_operator,
+                forwards_per_episode_state=self.forwards_per_episode_state,
+            )
             if self.cell_count != CARD_A_AUDIT_CELL_COUNT:
                 raise ContractValidationError(
                     "registered Card A plan must contain exactly 122880 audit cells"
