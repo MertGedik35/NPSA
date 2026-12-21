@@ -16,6 +16,8 @@ Start with the [software architecture](docs/architecture/README.md), [API entry 
 
 Use descriptive English titles for issues, pull requests, documentation and research phases. Define scientific acronyms on first use where needed, and keep established mechanism names, hypothesis labels and mathematical notation. Reserve legacy milestone, experiment and work-package identifiers for exact references to specifications, code and historical evidence. Do not rename or rewrite frozen artifacts solely to change terminology.
 
+Follow the [naming and compatibility standard](docs/architecture/NAMING.md) for new code and any proposed migration.
+
 ## Credit and rights
 
 Credit prior work and contributors. Academic authorship is determined by substantive contributions and agreement, not automatically by a pull request. Do not submit third-party material without permission. By submitting a contribution, you agree to license material you have authority to contribute under the applicable terms in [LICENSING.md](LICENSING.md). Identify any third-party exceptions explicitly.

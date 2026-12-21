@@ -12,6 +12,8 @@
 
 Use descriptive English research-phase names in public-facing prose, issue and pull-request titles, templates and diagrams. Preserve scientific acronyms, hypothesis identifiers, mathematical notation, exact code and file paths, frozen contracts and historical evidence. The publication index maps legacy phase identifiers to readable names. Naming changes must not imply scientific progress or authorization.
 
+Apply the [naming and compatibility standard](docs/architecture/NAMING.md) to new code and documentation. Preserve registered identities and existing import paths.
+
 ## Development order
 
 1. Preserve and rerun existing **75 G0-Core tests**; keep the original historical report unchanged.

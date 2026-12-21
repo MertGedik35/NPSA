@@ -19,3 +19,5 @@ The [conceptual figure](../../assets/npsa-architecture.png) describes the broade
 ## Engineering boundaries
 
 Keep experiment policy and evidence handling separate from model mechanisms. Preserve existing imports, registered configuration identities and historical report paths. Changes to causal contracts require explicit review. See the [API entry points](../reference/README.md), [test map](../../tests/README.md) and [reproduction guide](../REPRODUCIBILITY.md).
+
+See [naming and compatibility](NAMING.md) for conventions and migration boundaries.
