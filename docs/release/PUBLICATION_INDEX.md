@@ -3,6 +3,7 @@
 This index identifies the existing research materials. It is not a peer-reviewed publication or a claim of independent replication.
 
 ## Primary documents
+- [Scientific research proposal v1.7 (English translation draft, PDF)](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) · [LaTeX](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.tex)
 - [NPSA architecture specification v1.4 (PDF)](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [LaTeX](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex)
 - [MREH v0.3.1 (PDF)](../research/NPSA_MREH_v0_3_1.pdf) · [LaTeX](../research/NPSA_MREH_v0_3_1.tex)
 - [v1.4.1 addendum](../spec/NPSA_v1.4.1_ADDENDUM.md)
@@ -22,8 +23,16 @@ The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI 
 
 ## Publication language policy
 
-The public repository will publish English-language research documents only. Additional English research proposal and technical architecture documents are pending translation and scientific review. Turkish source documents are retained privately by the author and will not be uploaded.
+The public repository will publish English-language research documents only. The English research proposal translation draft is available for review. The additional technical architecture document is pending translation and scientific review. Turkish source documents are retained privately by the author and will not be uploaded.
 
 ## Original PDF preflight — 2026-12-21
 
 All four supplied originals were inspected locally. English specification: 29 pages, SHA-256 `a424166aba3a3cf53389c9b613bacdc36fe46485f6fcb01f64727735d8619b34`; MREH: 24 pages, SHA-256 `3f3c296eb12e7e0158d82b803b54733a5b3a3df165188c63f4e45e41572ec193`. No encryption, JavaScript, email-pattern matches in extracted text/basic metadata, or page annotations detected. MREH contains a Content Credentials attachment; no plain email-pattern matches were reported. Cryptographic provenance and complete embedded metadata were not verified. No PDF edits or new binary uploads performed in this preflight. Original NPSA material is now licensed under CC BY 4.0 per LICENSING.md; third-party rights remain reserved.
+
+## English research proposal translation draft — 2026-12-21
+
+- Historical source dated 11 November 2026; source filename indicates v1.7, while the embedded metadata contains earlier revision labels (1.2 and v1.6). The translation preserves the dated scientific status; it is not a new experimental result, independent reproduction, or a scientific revision.
+- Original source SHA-256: `eeb2d906d90b88f651f271effa24d171140ce8ab367d0273280ae9d3e71fdfbc`. The source remains private.
+- English PDF: 15 A4 pages; SHA-256 `6b67780c36bc53fdfeaa5780ff4e02821060635c3053d5672ae7a4f68962b9dc`. LaTeX SHA-256: `a952a0bb47657fe2f8ec039115b78a0bd8288155b1d8ac32feff470213eefba4`.
+- Built with Tectonic 0.17.0; rebuild with `tectonic NPSA_Scientific_Research_Proposal_v1_7_EN.tex` (DejaVu fonts required). Layout inspected; no email-pattern matches in the rendered text/basic metadata, attachments, encryption or JavaScript detected. Independent translation accuracy, citation verification and rights review remain necessary before final publication.
+- No experiment, data generation, training, repository visibility change, or release gate authorization is implied.
