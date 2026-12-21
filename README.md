@@ -46,6 +46,38 @@ The initial architecture separates learned processing depth from memory hierarch
 
 A complementary research direction, **MREH**, investigates heterogeneous relational graph states and energy-based updates. Its foundational research note and the scoped integration contract must be distinguished from the original v1.4 specification.
 
+## Architectural positioning
+
+The following is a comparison of design emphasis, not a benchmark or a novelty determination.
+
+| Research family | Typical mechanism | NPSA question |
+| --- | --- | --- |
+| Transformers | Attention over token representations | Can bounded detail access preserve useful context? |
+| Structured state-space models | Structured recurrent state evolution | Can nested access and local nonlinear computation complement recurrence? |
+| Delta-rule memory (e.g. DeltaNet) | Learned associative memory updates | Can exact session-local retrieval complement fast associative memory? |
+| Hierarchical retrieval | Coarse-to-fine selection | Can selected detail participate in learned state computation? |
+| Relational energy models | Energy-based state refinement | Does explicit relational refinement add measurable benefit? |
+
+These families overlap with NPSA. A systematic prior-art review and controlled comparisons are required before claiming originality or superiority.
+
+### Scoped G0 reference architecture
+
+```mermaid
+flowchart LR
+    X[Token and position] --> S1[Core stage 1]
+    S1 --> S2[Core stage 2]
+    K[Immutable block-start KIA snapshot] --> S1
+    K --> S2
+    S2 --> G[Dense MREH refinement]
+    S2 --> F[Residual late fusion]
+    G --> F
+    F --> O[Next-token logits]
+    S2 --> P[Post-output KIA publication]
+    P -. next block .-> K
+```
+
+Each Core stage owns its own delta memory and structured scan state. The MREH graph is ephemeral and does not feed back into Core or KIA in this reference. The diagram omits tensor-level details; the integration contract is authoritative.
+
 ## Research documents
 
 | Document | Purpose |
@@ -139,6 +171,10 @@ Start with the [research documents](#research-documents), browse [open issues](h
 
 Independent criticism is as welcome as implementation support. Contributors do not need to endorse the architecture to participate. Researchers with access to computational resources are invited to collaborate on controlled experiments; hardware access is not a prerequisite for theoretical review.
 
+## Open research questions
+
+See the [research question register](docs/research/OPEN_QUESTIONS.md) for concrete entry points in mathematics, causality, relational ablation, prior art and cost accounting. See [CONTRIBUTING.md](CONTRIBUTING.md) for the review and experiment workflow.
+
 ## Scientific principles
 
 - Separate hypotheses, mathematical results, implementation evidence and measured performance.
@@ -147,9 +183,13 @@ Independent criticism is as welcome as implementation support. Contributors do n
 - Preserve historical specifications and reports; document changes rather than rewriting evidence.
 - Credit original work and individual contributions transparently.
 
-## Attribution
+## Citation and attribution
 
-NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently.
+NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). No DOI or peer-review status is claimed.
+
+## Licensing status
+
+Reuse terms are pending an explicit licensing decision. Public visibility alone does not grant an open-source license.
 
 ---
 
