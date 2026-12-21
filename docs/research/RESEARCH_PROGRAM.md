@@ -134,3 +134,21 @@ Original §21 and Appendix B also specify copy/MQAR, induction/parity, oracle ro
 | §25, Eq. 38 and §25.7 five falsification gates | #44, #50, #54 |
 
 Reviewed against the original 24-page PDF text. This focused crosswalk does not certify every equation or proof in the note.
+
+## Technical architecture and proposal coverage
+
+Reviewed section headings and selected substantive passages in the editorial technical architecture and English proposal LaTeX sources.
+
+| Source scope | Issues |
+| --- | --- |
+| Technical architecture §§1–2: scope, state ownership, clock and dependency | #34, #37, #38, #45 |
+| §3: mathematical definitions, boundary cases and disclosed choices | #34–36, #45, #47, #48, #53 |
+| §§4–5: record integrity, APIs, algorithms and learning | #34, #36, #45, #50, #56 |
+| §6: invariants, conditional causality, gradients, complexity and acceptance | #34, #36, #44, #45, #53 |
+| §7 and Appendices B/E: independent reproduction, serialization and hash | #34, #35, #43, #45 |
+| §8 and Appendices A/C/D/F: limitations, alternatives, regional design and multiscale mathematics | #37, #44, #46, #52–57 |
+| Proposal RQ1/H1, RQ2/H3, RQ3/H2 | #36, #34, #35 |
+| Proposal RQ4 failure causes, RQ5/H4 scaling | #35, #36, #37, #44, #51 |
+| Proposal work plan, resources, ethics and data management | #39, #40 |
+
+The proposed 24-week sequence is conditional on scientific and resource decisions, not a promised calendar. Independent research remains welcome. This section-level mapping does not establish exhaustive equation coverage or independent mathematical validity.
