@@ -225,6 +225,8 @@ NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When ref
 
 ## Open science and open-source commitment
 
+Publication readiness is tracked in the [public release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md).
+
 **Open Science. Open Source. Independent Research. Sustainable Innovation.**
 
 NPSA aims to enable academic and commercial use, modification, redistribution and collaborative development without mandatory licensing fees. The intended licensing model is Apache License 2.0 for original source code and Creative Commons Attribution 4.0 International (CC BY 4.0) for original scientific documents, subject to a rights review and publication of the applicable license files. Third-party materials retain their respective terms. Until those license files are published, this statement describes the intended policy rather than granting a license.
