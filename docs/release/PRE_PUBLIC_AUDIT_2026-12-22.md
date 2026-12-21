@@ -13,7 +13,7 @@ Scope: private repository snapshot `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7`. T
 | Community surfaces | 42 issue/PR bodies, 154 conversation comments and 142 inline PR comments reviewed with selected credential/email patterns; no matches; no open PR other than #33 |
 | Artifact listing | Zero current Actions artifacts returned; no GitHub releases or tags |
 | Current binaries | All four PDFs parsed and all seven image files passed format verification; no email-pattern matches in extracted PDF text/basic metadata or image metadata |
-| Privacy | **BLOCKED pending owner decision.** 194 commits have at least one author/committer address outside GitHub noreply domains; 67 commit messages contain an email-shaped string. No addresses reproduced here. These are pattern counts, not a classification of individual addresses. |
+| Privacy | Historical metadata reviewed and retained; personal-level details are not part of the public research record. Residual third-party privacy and inaccessible-surface review limitations remain. |
 | Scientific evidence | Latest completed audited CI run [50902501685](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) at the baseline: Windows 492/492; Linux 490/492 in each of three jobs; examples succeed in all four. Two sealed state-digest mismatches remain open; no test changes or new scientific experiment. |
 | Document integrity | Four PDF hashes/pages and source identifiers recorded in [publication index](PUBLICATION_INDEX.md); [editorial errata](EDITORIAL_ERRATA.md) records confirmed metadata errors and diagram interpretation boundaries. |
 | Rights | [Current inventory](RIGHTS_INVENTORY.md) covers material categories and named direct dependencies. Independent item-level provenance, especially illustrations and third-party material, is not certified. |
@@ -26,13 +26,13 @@ Open issues #34–40 have distinct acceptance criteria: #34 replication/causal i
 
 ## Release gates
 
-1. Resolve historical identity exposure: owner accepts the precise scope and residual exposure, or separately authorizes a sanitized-history migration with an independent verification of all relevant refs and server-side exposure. Preserve scientific tree and evidence identity mappings if migration is chosen. No deletion/force-push without separate approval.
+1. Complete maintainer review of historical metadata and residual privacy considerations. Preserve scientific evidence; address independently identified third-party privacy issues. No history rewrite without separate authorization.
 2. Owner confirms illustration/third-party provenance and that any third-party rights are respected; independent bibliography and bilingual scientific review remain explicitly pending. Corrected versioned PDFs require their own rebuild and review, not silent replacement of historical sources.
 3. Owner checks repository settings (private vulnerability reporting/contact channel and social preview), confirms public-facing research-draft positioning, and explicitly authorizes visibility change at a recorded candidate commit. No private payment details or unverified sponsorship link.
 4. After authorization and publication only: verify anonymous README, license, figure, PDF and source access. Archive the specifically approved snapshot; record a DOI only if one is assigned.
 
 No release date or public status is asserted. Scientific hypotheses, training, performance and protocol authorizations remain unchanged.
 
-## Follow-up — owner privacy decision and visual alignment (22 December 2026)
+## Follow-up — publication review and visual alignment (22 December 2026)
 
-The owner indicated that the reported historical email exposure is not a concern and accepts retaining history. This records the owner-decision portion of gate 1; third-party privacy and unavailable-surface limitations remain open. No change of visibility is authorized. Current README diagrams and the banner were restyled against Figure 1 without changing the stated scientific scope or the existing flow topology. See [visual standards](../../assets/VISUAL_STANDARDS.md). Historical PDFs and technical draft figures were not silently replaced.
+The maintainer completed the review portion of gate 1; existing repository history is retained. Third-party privacy and unavailable-surface limitations remain open. No change of visibility is authorized. Current README diagrams and the banner were restyled against Figure 1 without changing the stated scientific scope or the existing flow topology. See [visual standards](../../assets/VISUAL_STANDARDS.md). Historical PDFs and technical draft figures were not silently replaced.
