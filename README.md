@@ -1,63 +1,91 @@
 # NPSA — Nested Predictive State Architecture
 
-An independent research effort toward a learnable, multiscale relational AI architecture. The repository now contains the first scoped **G0-Integrated D=2 reference** connecting G0-Core, G0-KIA and dense G0-MREH by late fusion. It is not a Transformer add-on and is not a model-quality or efficiency claim.
+**An open research initiative investigating brain-inspired, multiscale relational computation for artificial intelligence.**
 
-## Current actual code status
+![Research status](https://img.shields.io/badge/research-experimental-blue)
+![Validation](https://img.shields.io/badge/validation-G0%20reference-orange)
+![Contributions](https://img.shields.io/badge/contributions-welcome-brightgreen)
 
-Implemented in `src/npsa/core/`:
+[Research documents](#research-documents) · [Experimental status](#experimental-status) · [Reproduce](#reproduce-the-reference) · [Contribute](#call-for-research-collaboration)
 
-- bounded nonlinear dendritic feature operator (`dendrite.py`);
-- per-coordinate lower-triangular 2x2 affine recurrence and associative prefix scan (`scan.py`);
-- causal delta-rule associative memory and correctness-oriented chunkwise implementation (`memory.py`).
+## Why NPSA?
 
-Implemented in `src/npsa/kia/`:
+Must an intelligent system actively process every available detail to produce a useful answer? Can it maintain a coarse representation of its context, recover relevant details on demand, and update relationships locally without sacrificing accuracy?
 
-- two-level session-local root plus immutable exact chunk store;
-- absolute routing blocks, causal block-start snapshots and atomic publication;
-- deterministic StableTopW/StableTopK with selected-score weighted reads;
-- exact spans, hashes, encoder-version checks and logical access-byte accounting.
+NPSA investigates these questions through an independent architecture candidate rather than a mandatory Transformer extension. Its inspiration comes from local nonlinear dendritic computation, hippocampal indexing, multiple memory timescales, and mathematical multiresolution representations. These are sources of design hypotheses, not claims of biological equivalence.
 
-Implemented in `src/npsa/mreh/`:
+The long-term ambition is to understand whether selective access, nested representations and relational state dynamics can improve the quality–cost trade-off of learned computation.
 
-- finite heterogeneous graph state and explicit cross-scale edge shapes;
-- prototype-free cue and relational energies with the group-change penalty;
-- dense, synchronous finite-round full-gradient proximal updates;
-- causal standalone projection/readout harness for a minimal trainability smoke test.
+## The research hypothesis
 
-Implemented in `src/npsa/model/`:
+**Progressive Relational Expansion (PRE)** is the central hypothesis of the v1.4 specification: maintain an addressable coarse representation, select a bounded number of relevant details, expand them, and use them to correct the active state.
 
-- learned token/absolute-position input and two independent NPSA stages;
-- per-stage causal delta memory, dendritic compute and full structured 2x2 state;
-- one shared block-start KIA snapshot/query/shortlist with two stage reads;
-- existing dense finite-round MREH followed by the scoped late-fusion head;
-- independent session clocks, post-output exact publication and auditable traces.
+```mermaid
+flowchart TD
+    A[Input and causal query] --> B[Coarse context and index]
+    B --> C[Budgeted detail selection]
+    C --> D[Selected exact records or residuals]
+    A --> E[Local nonlinear computation]
+    D --> E
+    F[Causal associative memory] --> E
+    E --> G[Structured state evolution]
+    G --> H[Output representation]
+```
 
-The historical G0-Core report documents **75 passed** CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests over the existing 154-test Core/KIA/MREH baseline. The first registered tiny CPU/float64 run reduced next-token loss and reached 100% diagnostic recall, but graph-off and relation-disabled controls also reached 100%; graph-specific relational benefit is therefore **unconfirmed**. See the timestamped report for exact executed evidence. G1 has not begun.
+*Conceptual PRE flow; not a complete execution graph of the integrated implementation.*
 
-## Mathematical source and contract map
+The initial architecture separates learned processing depth from memory hierarchy depth, uses causal delta-rule associative memory and structured affine state transitions, and retains autoregressive output. The episodic store is restricted to the current task or session.
 
-| File | Authority and role |
-|---|---|
-| `docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex` (+ `.pdf`) | frozen v1.4 original core |
-| `docs/spec/NPSA_v1.4.1_ADDENDUM.md` | frozen G0-KIA timing, exact store, routing and 12 tests |
-| `docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md` | scoped-frozen v0.2 first **G0-MREH + integrated** reference bridge |
-| `docs/research/NPSA_MREH_v0_3_1.pdf` (+ `.tex`) | foundational MREH research note; not itself a passed implementation |
-| `docs/G0_CORE_MATH.md` | frozen G0-Core equation-to-code map and status annotations |
-| `reports/G0_CORE_REPORT.md` | historical operator test evidence (do not rewrite) |
-| `reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md` | G0-KIA implementation and compulsory-check evidence |
-| `reports/G0_INTEGRATION_EXPERIMENT_CARD.md` | frozen preregistration and append-only first-run results |
-| `docs/G0_INTEGRATED_MATH.md` | integrated equation, tensor, clock and code map |
-| `reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md` | implementation, verification and first training evidence |
+A complementary research direction, **MREH**, investigates heterogeneous relational graph states and energy-based updates. Its foundational research note and the scoped integration contract must be distinguished from the original v1.4 specification.
 
-## Next development milestones
+## Research documents
 
-1. **Review G0-Integrated:** independently review the scoped contract, code, tests and experiment evidence in the open PR.
-2. **Investigate the unconfirmed mechanism only under a separately authorized experiment:** the first recall diagnostic did not distinguish graph-on from its controls.
-3. **Decide G1 separately:** no G1 or optimization begins from this implementation automatically.
+| Document | Purpose |
+| --- | --- |
+| [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation gates |
+| [NPSA MREH v0.3.1](docs/research/NPSA_MREH_v0_3_1.pdf) | Foundational relational-energy research note |
+| [v1.4.1 addendum](docs/spec/NPSA_v1.4.1_ADDENDUM.md) | Frozen KIA timing, exact storage and routing contract |
+| [G0 integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) | Scoped reference integration |
+| [Core mathematical map](docs/G0_CORE_MATH.md) | Equation-to-code mapping |
+| [Integrated mathematical map](docs/G0_INTEGRATED_MATH.md) | Integrated equations, tensors and execution clocks |
 
-GPU acceleration, safe sparsity optimization, novel runtime methods, model-quality superiority and G1 are **not** part of this immediate milestone.
+The documents distinguish established mathematics and biological findings from proposed mechanisms and unresolved questions. Related work includes DeltaNet, structured state-space models, sparse attention, hierarchical retrieval and nested learning. Scientific novelty remains to be established.
 
-## Install and run the current G0 reference tests
+## Experimental status
+
+**NPSA is a research hypothesis, not a validated replacement for existing architectures.**
+
+The repository contains a scoped G0-Integrated D=2 reference connecting Core, KIA and dense MREH through late fusion.
+
+| Component | Current reference implementation |
+| --- | --- |
+| [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine scans and causal delta memory |
+| [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and access-byte accounting |
+| [MREH](src/npsa/mreh/) | Heterogeneous graph state, relational energies and dense finite-round proximal updates |
+| [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
+
+The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** These are historical reported results, not a new independent replication.
+
+### Evidence and reproducibility
+
+- [G0-Core report](reports/G0_CORE_REPORT.md)
+- [G0-KIA implementation report](reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md)
+- [Registered integration experiment card and results](reports/G0_INTEGRATION_EXPERIMENT_CARD.md)
+- [G0-Integrated implementation report](reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md)
+
+## Research roadmap
+
+| Gate | Research objective | Status |
+| --- | --- | --- |
+| G-1 | Mathematical consistency and causal contracts | Specified; independent review welcome |
+| G0 | Numerical correctness, causality and reference implementation | Scoped implementation and historical evidence available; independent review needed |
+| G1 | Incremental benefit of PRE under matched budgets | Not started |
+| G2 | Fair language-model comparisons | Pending earlier gates |
+| G3 | Real hardware cost, throughput, memory traffic and latency | Pending earlier gates |
+
+The next priority is independent review of G0 and a separately registered investigation capable of distinguishing relational mechanisms from controls. G1 and optimization must not begin automatically. Negative results and failed hypotheses are valuable research outcomes.
+
+## Reproduce the reference
 
 Windows PowerShell:
 
@@ -75,4 +103,37 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -ra
 ```
 
-The dependencies and test configuration are in `pyproject.toml`. This command runs G0-Core, G0-KIA, dense standalone G0-MREH and G0-Integrated correctness/trainability tests. The registered experiment is run explicitly with `scripts/run_g0_integrated_experiment.py`; neither command starts G1.
+Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment starts G1.
+
+## Call for research collaboration
+
+NPSA originated as an independent investigation. I am opening this work to the wider research community because meaningful evaluation requires perspectives, expertise and computational resources beyond those available to one individual. My current access to experimental hardware is limited.
+
+I welcome researchers, academics, engineers, students, independent contributors and research laboratories who are interested in investigating the hypothesis — including those who disagree with it.
+
+| Area | Valuable contributions |
+| --- | --- |
+| Neuroscience and cognitive science | Assess biological motivation and identify misleading analogies |
+| Mathematics and theoretical ML | Check derivations, stability, complexity and counterexamples |
+| Architecture research | Identify prior work, stronger baselines and discriminating ablations |
+| Software engineering | Review correctness, causality, numerical tests and reproducibility |
+| Experimental research | Independently replicate results and design controlled experiments |
+| Computing resources | Provide access to suitable CPU/GPU environments or collaborate on registered experiments |
+
+Start with the [research documents](#research-documents), browse [open issues](https://github.com/MertGedik35/NPSA/issues), or submit a [pull request](https://github.com/MertGedik35/NPSA/pulls). A useful contribution can be a single counterexample, a relevant paper, a reproducible failure, or a careful mathematical correction. No specialized hardware is required for many forms of review.
+
+## Scientific principles
+
+- Separate hypotheses, mathematical results, implementation evidence and measured performance.
+- Register experiments and acceptance criteria before execution; preserve negative results.
+- Compare against strong baselines with matched budgets and account for routing and storage overhead.
+- Preserve historical specifications and reports; document changes rather than rewriting evidence.
+- Credit original work and individual contributions transparently.
+
+## Attribution
+
+NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently.
+
+---
+
+**The objective is not to prove NPSA right. It is to discover whether the hypothesis survives rigorous investigation.**
