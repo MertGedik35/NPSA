@@ -1,6 +1,6 @@
 # NPSA — Nested Predictive State Architecture
 
-**An open research initiative investigating brain-inspired, multiscale relational computation for artificial intelligence.**
+**An open research initiative investigating brain-inspired, multiscale local computation, selective memory access and relational state updates for artificial intelligence.**
 
 ![Research status](https://img.shields.io/badge/research-experimental-blue)
 ![Validation](https://img.shields.io/badge/validation-G0%20reference-orange)
@@ -22,11 +22,37 @@ Must an intelligent system actively process every available detail to produce a 
 
 NPSA investigates these questions through an independent architecture candidate rather than a mandatory Transformer extension. Its inspiration comes from local nonlinear dendritic computation, hippocampal indexing, multiple memory timescales, and mathematical multiresolution representations. These are sources of design hypotheses, not claims of biological equivalence.
 
-The long-term ambition is to understand whether selective access, nested representations and relational state dynamics can improve the quality–cost trade-off of learned computation.
+The long-term ambition is to understand whether selective access, nested representations and relational state dynamics can improve the quality–cost trade-off of learned computation. NPSA is neither a biological brain simulation nor a physical chip design.
 
-## The research hypothesis
+## The research vision
 
-**Progressive Relational Expansion (PRE)** is the central hypothesis of the v1.4 specification: maintain an addressable coarse representation, select a bounded number of relevant details, expand them, and use them to correct the active state.
+The long-term hypothesis is that local computational units can form specialized functional regions, exchanging summaries and addresses and selectively opening relevant details rather than activating every region for every task. This is a proposed organizational principle, not an implemented multilevel architecture.
+
+```mermaid
+flowchart LR
+ A[Local computation] --> B[Summary and address]
+ B --> C[Selective detail access]
+ C --> D[Relational state update]
+ D --> E[Resummarize]
+ E -. proposed cross-scale reuse .-> A
+```
+
+The current G0 reference has D=2 learned processing stages and L=2 memory levels. Neither denotes the number of functional-region scales. G0–G3 are evaluation gates, not architectural layers.
+
+## Testable research hypotheses
+
+| Hypothesis | Proposed evaluation |
+| --- | --- |
+| H1 — Selective memory access | Against full scan and per-token flat Top-K on identical records: at most 2 percentage points accuracy loss against each, and at least 10% fewer logical access bytes than flat Top-K, with at least three seeds. |
+| H2 — Relational contribution | Test unseen relation combinations against graph-output-off and relation-disabled controls; fix practical and statistical thresholds before data generation. |
+| H3 — Causality and integrity | Reject benefit claims if causality, record integrity or source fidelity fails. |
+| H4 — Multiscale organization | Compare future selective functional regions with all-region activation at matched quality; define cross-scale consistency and total resource cost before implementation. |
+
+These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
+
+## Progressive Relational Expansion (PRE / KIA)
+
+**Progressive Relational Expansion (PRE)** is a central mechanism investigated in the v1.4 specification: maintain an addressable coarse representation, select a bounded number of relevant details, expand them, and use them to correct the active state.
 
 ```mermaid
 flowchart TD
@@ -104,7 +130,7 @@ The repository contains a scoped G0-Integrated D=2 reference connecting Core, KI
 | [MREH](src/npsa/mreh/) | Heterogeneous graph state, relational energies and dense finite-round proximal updates |
 | [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
 
-The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** These are historical reported results, not a new independent replication.
+The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** The early training run predates subsequent parameter-definition corrections and cannot establish results for the corrected version. These are historical reported results, not a new independent replication.
 
 ### Evidence and reproducibility
 
@@ -119,9 +145,11 @@ The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The in
 | --- | --- | --- |
 | G-1 | Mathematical consistency and causal contracts | Specified; independent review welcome |
 | G0 | Numerical correctness, causality and reference implementation | Scoped implementation and historical evidence available; independent review needed |
-| G1 | Incremental benefit of PRE under matched budgets | Not started |
-| G2 | Fair language-model comparisons | Pending earlier gates |
+| G1 | Selective exact-record access benefit under matched budgets | Not started |
+| G2 | Larger controlled learning experiments and fair language-model comparisons | Pending earlier gates |
 | G3 | Real hardware cost, throughput, memory traffic and latency | Pending earlier gates |
+
+Multilevel functional-region organization requires a separate future specification and validation decision; it is not an automatic extension of G0.
 
 The next priority is independent review of G0 and a separately registered investigation capable of distinguishing relational mechanisms from controls. G1 and optimization must not begin automatically. Negative results and failed hypotheses are valuable research outcomes.
 
