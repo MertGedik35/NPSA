@@ -2,6 +2,8 @@
 
 Critical review, counterexamples, negative results and independent replication are welcome. No endorsement of NPSA is required.
 
+Start with the [software architecture](docs/architecture/README.md), [API entry points](docs/reference/README.md) and [test map](tests/README.md). Preserve existing import paths and historical evidence identifiers unless a reviewed compatibility migration is agreed.
+
 ## Research workflow
 
 1. Read the [specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf), [MREH note](docs/research/NPSA_MREH_v0_3_1.pdf) and applicable [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md).

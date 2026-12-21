@@ -14,6 +14,14 @@ NPSA is an independent research investigation, not a validated alternative to ex
 | [Contribution guide](../CONTRIBUTING.md) | How to submit evidence, criticism and code |
 | [Research support](release/RESEARCH_SUPPORT.md) | Financial and in-kind collaboration |
 
+## Developer navigation
+
+- [Software architecture](architecture/README.md)
+- [Developer and researcher guides](guides/README.md)
+- [Python API entry points](reference/README.md)
+- [Test map](../tests/README.md)
+- [Benchmark status](../benchmarks/README.md)
+
 ## Detailed navigation
 
 - [Reproduction guide](REPRODUCIBILITY.md): install, smoke test, historical environment, fingerprint diagnostics.

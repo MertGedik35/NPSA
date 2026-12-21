@@ -94,6 +94,10 @@ The broader research proposal, *Nested Predictive State Architecture (NPSA): A S
 
 The documents distinguish established mathematics and biological findings from proposed mechanisms and unresolved questions. Related work includes DeltaNet, structured state-space models, sparse attention, hierarchical retrieval and nested learning. Scientific novelty remains to be established.
 
+## Developer navigation
+
+[Software architecture](docs/architecture/README.md) · [API entry points](docs/reference/README.md) · [Developer guides](docs/guides/README.md) · [Examples](examples/README.md) · [Test map](tests/README.md) · [Benchmark status](benchmarks/README.md)
+
 ## Quick start
 
 Clone the repository (access is required while it is private):
@@ -147,6 +151,8 @@ On 21 December 2026, [automated reference checks](https://github.com/MertGedik35
 On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) at commit `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. A tensor-level comparison shows 55 differing randomly initialized tensors and 28 matching deterministic tensors; [read-only diagnostic procedure](docs/REPRODUCIBILITY.md) records the next isolation step. These checks do not establish scientific benefit or model quality.
 
 </details>
+
+The subsequent [fixed-state diagnostic](https://github.com/MertGedik35/NPSA/issues/34#issuecomment-7928408568) found identical synthetic state and configuration hashes across Windows and Linux, with a maximum absolute output difference of 2.22e-16 for one float64 input. Historical sealed fingerprints still differ; this is not a general equivalence guarantee.
 
 ### Evidence and reproducibility
 
