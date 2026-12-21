@@ -26,3 +26,7 @@ tectonic NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.tex
 ```
 
 The Markdown is the editable text source, with the LaTeX output and figure files included to support document review. Toolchain versions and font availability may affect pagination.
+
+## Internal consistency review — 21 December 2026
+
+Compared the English research proposal (PR #41), this technical architecture draft (PR #42), the G0 integration contract and the v1.4.1 KIA addendum. Reviewed statements agree on D=2, shared past-only block-start KIA selection, output-only MREH late fusion, joint G1 accuracy/byte thresholds, and historical software tests versus unconfirmed scientific benefits. H2 remains unconfirmed and H4 prospective. This targeted internal review is not a complete bilingual audit, independent peer review, bibliography verification or experiment rerun. Public research-draft publication need not await hypothesis confirmation; review limitations must remain visible.
