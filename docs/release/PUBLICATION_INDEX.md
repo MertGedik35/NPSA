@@ -30,3 +30,7 @@ Both dated 2026-11-11; preserve the supplied original bytes. These are complemen
 | NPSA_Matematiksel_Teknik_Mimari_v2_3_1.pdf | 4404cf589d8d36ccd64579a164e8e4a0cb693f2425d23e5b02facb4d708ff8de | Pending upload |
 
 The technical document identifies historical evidence baseline main@6ac1a6379f05065715f625f96a20b5f63f8434d8 (2026-11-05). Neither document establishes new experimental results. English translations remain pending.
+
+## Original PDF preflight — 2026-12-21
+
+All four supplied originals were inspected locally. The two Turkish SHA-256 digests above were reproduced. English specification: 29 pages, SHA-256 `a424166aba3a3cf53389c9b613bacdc36fe46485f6fcb01f64727735d8619b34`; MREH: 24 pages, SHA-256 `3f3c296eb12e7e0158d82b803b54733a5b3a3df165188c63f4e45e41572ec193`. Turkish proposal: 13 pages; technical architecture: 50 pages. No encryption, JavaScript, email-pattern matches in extracted text/basic metadata, or page annotations detected. MREH and Turkish technical PDF each contain a Content Credentials attachment (24,296 bytes, C2PA/JUMBF header); no plain email-pattern matches in those attachments. Cryptographic provenance and complete embedded metadata were not verified. Proposal filename v1.7 differs from metadata revision 1.2; preserve original bytes and clarify version before formal archival publication. No PDF edits or new binary uploads performed in this preflight. Original NPSA material is now licensed under CC BY 4.0 per LICENSING.md; third-party rights remain reserved.
