@@ -107,6 +107,10 @@ D=2 processing stages and L=2 memory levels do not denote functional-region scal
 
 Counts are not additive and were not independently rerun for this README. The early training run predates parameter-definition corrections; it does not establish results for the corrected version. **Graph-specific benefit remains unconfirmed.** Formal three-arm scientific training and final evaluation remain incomplete.
 
+### Current automated verification
+
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50870305214) at commit `8fa090d068f4e581e530b58e1de3c9b06cbcc33a` reproduced **488 passing tests** on Windows with Python 3.13.5, PyTorch 2.15.0+cpu and NumPy 2.5.4. Both Linux jobs passed 487 of 488 tests; the remaining failure concerns the historical initialization fingerprint. The untrained CPU example passed in all three environments. Cross-platform bitwise reproducibility remains under investigation; these checks do not establish scientific benefit or model quality.
+
 ### Evidence and reproducibility
 
 - [Core implementation report](reports/G0_CORE_REPORT.md)
