@@ -1,77 +1,38 @@
+<div align="center">
+
 # NPSA — Nested Predictive State Architecture
 
-![NPSA research identity](assets/npsa-banner.svg)
+<img src="assets/npsa-banner.svg" alt="NPSA research identity" width="760">
 
-**Open Science. Open Source. Independent Research. Sustainable Innovation.**
+**Open Science · Open Source · Independent Research**
 
-![Research status](https://img.shields.io/badge/research-experimental-blue)
-![Validation](https://img.shields.io/badge/validation-G0%20reference-orange)
-![Contributions](https://img.shields.io/badge/contributions-welcome-brightgreen)
+[![Software license](https://img.shields.io/badge/code-Apache%202.0-blue)](LICENSE)
+[![Research license](https://img.shields.io/badge/research-CC%20BY%204.0-blue)](LICENSES/CC-BY-4.0.txt)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](pyproject.toml)
+[![Stage](https://img.shields.io/badge/stage-G0%20reference-orange)](#experimental-status)
 
-[Research documents](#research-documents) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships) · [Origin story](#authors-note--the-origin-of-npsa)
+[Research documents](#research-documents) · [Quick start](#quick-start) · [Architecture](#architecture-at-a-glance) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships)
+
+</div>
 
 ## The research vision
 
 **What if an AI system could develop increasingly specialized computational regions without activating every region for every task?**
 
-NPSA investigates an independent AI architecture combining local nonlinear computation, nested representations, selective memory access and relational state updates. Inspired by biological information processing and mathematical multiresolution representations, it asks whether computation can be organized more selectively without sacrificing quality.
+NPSA investigates an independent AI architecture combining local nonlinear computation, selective exact-record memory access and relational state updates. Inspired by biological information processing and mathematical multiresolution representations, it asks whether computation can be organized more selectively without sacrificing quality.
 
-```mermaid
-flowchart LR
- subgraph N["Nested computational organization"]
- direction LR
- A["Local units"] --> B["Regional summaries"]
- B --> C["Selective detail access"]
- C --> D["Relational update"]
- D --> E["Updated summaries"]
- E -. proposed cross-scale reuse .-> B
- end
- classDef active fill:#126b78,color:#fff,stroke:#126b78
- class C,D active
-```
+**Current status:** a scoped G0 reference implementation and historical CPU evidence; not a validated replacement for existing architectures. Multiscale functional regions, efficiency gains and scientific novelty remain research questions.
 
-*Conceptual vision, not an implemented multilevel system. NPSA is neither a brain simulation nor a chip design. Scientific novelty and performance advantages remain unestablished.*
+![Proposed multiscale research vision](assets/npsa-research-vision.svg)
 
-[Read the architecture specification (PDF)](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [Read the MREH research note (PDF)](docs/research/NPSA_MREH_v0_3_1.pdf)
+NPSA is neither a brain simulation nor a chip design.
 
-## Architecture at a glance
+**[Explore open research questions](docs/research/OPEN_QUESTIONS.md) · [Join the research](#research-opportunities) · [Support independent research](#sponsorship-and-partnerships)**
 
-| Mechanism | Role |
-| --- | --- |
-| Core | Nonlinear dendritic features, structured affine recurrence and causal delta-rule associative memory |
-| PRE / KIA | Coarse-to-fine access to bounded, exact session-local records |
-| MREH | Heterogeneous relational graph states and energy-based refinement |
+## News
 
-### Scoped G0 reference architecture
-
-```mermaid
-flowchart LR
-    X[Token and position] --> S1[Core stage 1]
-    S1 --> S2[Core stage 2]
-    K[Immutable block-start KIA snapshot] --> S1
-    K --> S2
-    S2 --> G[Dense MREH refinement]
-    S2 --> F[Residual late fusion]
-    G --> F
-    F --> O[Next-token logits]
-    S2 --> P[Post-output KIA publication]
-    P -. next block .-> K
-```
-
-Each Core stage owns its own delta memory and structured scan state. The MREH graph is ephemeral and does not feed back into Core or KIA in this reference. The diagram omits tensor-level details; the integration contract is authoritative.
-
-The reference has D=2 processing stages and L=2 memory levels; neither denotes functional-region scales. PRE (Progressive Relational Expansion) is a proposed mechanism for selecting and expanding relevant detail to correct active state. The current flat block-start scan costs approximately O(Nr); logical access bytes are not physical memory traffic. Related work includes Transformers, structured state-space models, DeltaNet, hierarchical retrieval and relational energy models; systematic prior-art review is needed.
-
-## Testable research hypotheses
-
-| Hypothesis | Proposed evaluation |
-| --- | --- |
-| H1 — Selective memory access | Against full scan and per-token flat Top-K on identical records: at most 2 percentage points accuracy loss against each, and at least 10% fewer logical access bytes than flat Top-K, with at least three seeds. |
-| H2 — Relational contribution | Test unseen relation combinations against graph-output-off and relation-disabled controls; fix practical and statistical thresholds before data generation. |
-| H3 — Causality and integrity | Reject benefit claims if causality, record integrity or source fidelity fails. |
-| H4 — Multiscale organization | Compare future selective functional regions with all-region activation at matched quality; define cross-scale consistency and total resource cost before implementation. |
-
-These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
+- **2026-12-21:** English research proposal v1.7 and technical architecture v2.3.1 review drafts added; contribution and research support documentation expanded.
+- **2026-11:** G0 reference implementation and historical experimental reports documented.
 
 ## Research documents
 
@@ -90,20 +51,59 @@ The broader research proposal, *Nested Predictive State Architecture (NPSA): A S
 
 The documents distinguish established mathematics and biological findings from proposed mechanisms and unresolved questions. Related work includes DeltaNet, structured state-space models, sparse attention, hierarchical retrieval and nested learning. Scientific novelty remains to be established.
 
-## Experimental status
+## Quick start
 
-**NPSA is a research hypothesis, not a validated replacement for existing architectures.**
+Clone the repository first (access is required while it is private):
 
-The repository contains a scoped G0-Integrated D=2 reference connecting Core, KIA and dense MREH through late fusion.
+```bash
+git clone https://github.com/MertGedik35/NPSA.git
+cd NPSA
+```
 
-| Component | Current reference implementation |
+Windows PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pytest -ra
+```
+
+macOS/Linux:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e '.[test]'
+.venv/bin/python -m pytest -ra
+```
+
+Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment starts G1.
+
+## Architecture at a glance
+
+| Mechanism | Scoped G0 implementation |
 | --- | --- |
-| [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine scans and causal delta memory |
-| [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and access-byte accounting |
-| [MREH](src/npsa/mreh/) | Heterogeneous graph state, relational energies and dense finite-round proximal updates |
+| [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine recurrence and causal delta-rule associative memory |
+| [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and logical access-byte accounting |
+| [MREH](src/npsa/mreh/) | Heterogeneous relational graph states and dense finite-round proximal energy updates |
 | [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
 
-The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** The early training run predates subsequent parameter-definition corrections and cannot establish results for the corrected version. These are historical reported results, not a new independent replication. The November research proposal additionally records 171 passing tests for the 2 November integrated version and 447 for a different 5 November version including experiment infrastructure. These counts are not additive and have not been independently re-run for this README. The formal three-arm scientific training and final evaluation remain incomplete.
+![Scoped G0 integrated architecture](assets/npsa-g0-architecture.svg)
+
+Each Core stage owns its own delta memory and structured scan state. MREH is ephemeral and does not feed back into Core or KIA. The [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) is authoritative.
+
+D=2 processing stages and L=2 memory levels do not denote functional-region scales. PRE (Progressive Relational Expansion) is the proposed mechanism; KIA is the established implementation identifier. Future selective functional regions require separate specification and validation.
+
+## Experimental status
+
+| Historical evidence | Reported result | Interpretation |
+| --- | --- | --- |
+| G0-Core, 1 Nov 2026 | 75 passing CPU tests | Local reference correctness |
+| Integrated implementation | 16 deterministic tests added to a 154-test baseline | Scoped integration checks |
+| Integrated version, 2 Nov | 171 passing tests | Historical version |
+| Experiment infrastructure version, 5 Nov | 447 passing tests | Different historical version |
+| Tiny registered CPU/float64 experiment | Reduced next-token loss; 100% diagnostic recall | Graph-off and relation-disabled controls also reached 100% |
+
+Counts are not additive and were not independently rerun for this README. The early training run predates parameter-definition corrections; it does not establish results for the corrected version. **Graph-specific benefit remains unconfirmed.** Formal three-arm scientific training and final evaluation remain incomplete.
 
 ### Evidence and reproducibility
 
@@ -111,6 +111,17 @@ The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The in
 - [G0-KIA implementation report](reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md)
 - [Registered integration experiment card and results](reports/G0_INTEGRATION_EXPERIMENT_CARD.md)
 - [G0-Integrated implementation report](reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md)
+
+## Testable research hypotheses
+
+| Hypothesis | Proposed evaluation |
+| --- | --- |
+| H1 — Selective memory access | Against full scan and per-token flat Top-K on identical records: at most 2 percentage points accuracy loss against each, and at least 10% fewer logical access bytes than flat Top-K, with at least three seeds. |
+| H2 — Relational contribution | Test unseen relation combinations against graph-output-off and relation-disabled controls; fix practical and statistical thresholds before data generation. |
+| H3 — Causality and integrity | Reject benefit claims if causality, record integrity or source fidelity fails. |
+| H4 — Multiscale organization | Compare future selective functional regions with all-region activation at matched quality; define cross-scale consistency and total resource cost before implementation. |
+
+These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
 
 ## Research roadmap
 
@@ -141,26 +152,6 @@ The next priority is independent review of G0 and a separately registered invest
 **Research entry points:** [G0 replication #34](https://github.com/MertGedik35/NPSA/issues/34) · [MREH #35](https://github.com/MertGedik35/NPSA/issues/35) · [Memory access #36](https://github.com/MertGedik35/NPSA/issues/36) · [Multiscale regions #37](https://github.com/MertGedik35/NPSA/issues/37) · [Prior art #38](https://github.com/MertGedik35/NPSA/issues/38) · [Compute collaboration #39](https://github.com/MertGedik35/NPSA/issues/39).
 
 Start with the [research question register](docs/research/OPEN_QUESTIONS.md) and [contribution guide](CONTRIBUTING.md). [Open a research issue](https://github.com/MertGedik35/NPSA/issues/new) or [browse existing issues](https://github.com/MertGedik35/NPSA/issues). No specialized hardware is needed for theoretical review. Independent criticism and negative results are welcome. Agree on experimental scope and acceptance criteria before substantial implementation or training.
-
-## Reproduce the reference
-
-Windows PowerShell:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
-.\.venv\Scripts\python.exe -m pytest -ra
-```
-
-macOS/Linux:
-
-```bash
-python3 -m venv .venv
-.venv/bin/python -m pip install -e '.[test]'
-.venv/bin/python -m pytest -ra
-```
-
-Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment starts G1.
 
 ## Sponsorship and partnerships
 
@@ -227,20 +218,10 @@ Independent Researcher · Originator of NPSA
 
 NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). No DOI or peer-review status is claimed.
 
-## Open science and open-source commitment
+## License and open science
 
-Publication readiness is tracked in the [public release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md).
+Original software: [Apache 2.0](LICENSE). Original scientific documents and illustrations: [CC BY 4.0](LICENSES/CC-BY-4.0.txt). See [LICENSING.md](LICENSING.md) for scope and third-party exceptions. Academic and commercial use do not require mandatory licensing fees.
 
-**Open Science. Open Source. Independent Research. Sustainable Innovation.**
-
-NPSA aims to enable academic and commercial use, modification, redistribution and collaborative development without mandatory licensing fees. Original software is licensed under [Apache License 2.0](LICENSE); original scientific documents and illustrations are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). See [LICENSING.md](LICENSING.md) for scope and third-party exceptions.
-
-Financial sustainability is intended to come from voluntary sponsorship, funded research, consulting, partnerships and optional products or services, not mandatory fees for exercising open-source rights.
-
----
+[Publication index](docs/release/PUBLICATION_INDEX.md) · [Release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md)
 
 **The objective is not to prove NPSA right. It is to discover whether the hypothesis survives rigorous investigation.**
-
-
-
-For a consolidated index of versioned scientific documents and replication materials, see the [Research publication index](docs/release/PUBLICATION_INDEX.md).
