@@ -82,6 +82,22 @@ Dependencies are defined in [pyproject.toml](pyproject.toml). The registered int
 
 ## Architecture at a glance
 
+### Core architecture
+
+<p align="center">
+  <img src="assets/npsa-architecture.png"
+       alt="Nested Predictive State Architecture (NPSA)"
+       width="850">
+</p>
+
+<p align="center">
+  <em>Figure 1 — NPSA core architecture hypothesis.</em>
+</p>
+
+NPSA is a research hypothesis subject to experimental validation.
+
+### Integrated reference architecture
+
 | Mechanism | Reference implementation |
 | --- | --- |
 | [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine recurrence and causal delta-rule associative memory |
