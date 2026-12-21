@@ -16,3 +16,6 @@ The main tree inventory found two PDFs, one SVG and two staged license texts; fi
 Owner must confirm authority to license original contributions and identify exceptions. Do not infer ownership from repository administration or commit authorship. Preserve attribution, and do not license external material under NPSA's licenses without permission.
 
 See [LICENSING.md](../../LICENSING.md) and issue #40.
+
+## Owner clearance — 2026-12-21
+Owner explicitly confirmed authority to license original NPSA material under the agreed licenses, with third-party rights reserved. Independent item-level provenance review remains outstanding. Operative scope is in ../../LICENSING.md.

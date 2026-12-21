@@ -4,9 +4,9 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 
 ## Rights and licensing
 - [ ] Inventory original and third-party code, figures, text, data and dependencies.
-- [ ] Confirm rights to release original code under Apache-2.0 and original scientific documents under CC BY 4.0.
-- [ ] Add canonical license texts, explicit scope and retained third-party notices.
-- [ ] Align README, CONTRIBUTING and package metadata.
+- [x] Owner confirmed rights to release original code under Apache-2.0 and original scientific documents under CC BY 4.0.
+- [x] Add canonical license texts, explicit scope and retained third-party notices.
+- [x] Align README, CONTRIBUTING and package metadata.
 
 ## Privacy and security
 - [x] Record preliminary connector-based credential-pattern review in [SECURITY_REVIEW.md](release/SECURITY_REVIEW.md). This is not the full audit.

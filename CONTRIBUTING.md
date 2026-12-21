@@ -12,6 +12,6 @@ Critical review, counterexamples, negative results and independent replication a
 
 ## Credit and rights
 
-Credit prior work and contributors. Academic authorship is determined by substantive contributions and agreement, not automatically by a pull request. Do not submit third-party material without permission. Until licensing terms are explicitly established, public availability must not be interpreted as a general reuse license.
+Credit prior work and contributors. Academic authorship is determined by substantive contributions and agreement, not automatically by a pull request. Do not submit third-party material without permission. By submitting a contribution, you agree to license material you have authority to contribute under the applicable terms in [LICENSING.md](LICENSING.md). Identify any third-party exceptions explicitly.
 
 Keep discussions respectful and evidence-focused.

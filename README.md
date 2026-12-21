@@ -229,7 +229,7 @@ Publication readiness is tracked in the [public release checklist](docs/PUBLIC_R
 
 **Open Science. Open Source. Independent Research. Sustainable Innovation.**
 
-NPSA aims to enable academic and commercial use, modification, redistribution and collaborative development without mandatory licensing fees. The intended licensing model is Apache License 2.0 for original source code and Creative Commons Attribution 4.0 International (CC BY 4.0) for original scientific documents, subject to a rights review and publication of the applicable license files. Third-party materials retain their respective terms. Until those license files are published, this statement describes the intended policy rather than granting a license.
+NPSA aims to enable academic and commercial use, modification, redistribution and collaborative development without mandatory licensing fees. Original software is licensed under [Apache License 2.0](LICENSE); original scientific documents and illustrations are licensed under [CC BY 4.0](LICENSES/CC-BY-4.0.txt). See [LICENSING.md](LICENSING.md) for scope and third-party exceptions.
 
 Financial sustainability is intended to come from voluntary sponsorship, funded research, consulting, partnerships and optional products or services, not mandatory fees for exercising open-source rights.
 

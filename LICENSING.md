@@ -1,21 +1,9 @@
-# Licensing scope — proposed release policy
+# Licensing scope
 
-The intended release policy is Apache-2.0 for original software (src/, tests/, scripts/) and CC BY 4.0 for original scientific writing and illustrations (docs/, reports/). Third-party materials retain their own terms. Dependencies are not relicensed.
+Effective 2026-12-21, with owner authorization.
 
-This document is a scope proposal, not a license grant. The applicable canonical license texts and confirmed rights inventory must be published before this policy becomes effective.
+- Original software, tests, scripts, configuration and other original repository material not assigned below: [Apache-2.0](LICENSE).
+- Original scientific writing, reports, LaTeX, authored PDFs and illustrations in docs/, reports/ and assets/: [CC BY 4.0](LICENSES/CC-BY-4.0.txt). Software embedded in these documents is Apache-2.0 where originally authored for NPSA.
+- Third-party materials, quotations, dependencies and license texts retain their own terms. No rights are granted over material the licensor does not control. Preserve applicable attribution and notices.
 
-## Rights review
-
-- Confirm ownership or permission for contributions and externally sourced code, figures, datasets and text.
-- Preserve existing attribution and notices.
-- Record exceptions by path before release.
-- Do not treat citations alone as permission to redistribute third-party material.
-
-Track unresolved items in [release readiness #40](https://github.com/MertGedik35/NPSA/issues/40).
-
-## Staged license texts
-
-- [Apache-2.0](docs/release/license-drafts/Apache-2.0.txt) — [SPDX source](https://github.com/spdx/license-list-data/blob/main/text/Apache-2.0.txt).
-- [CC-BY-4.0](docs/release/license-drafts/CC-BY-4.0.txt) — [SPDX source](https://github.com/spdx/license-list-data/blob/main/text/CC-BY-4.0.txt).
-
-These copies are staged for review only. They do not activate the proposed licensing policy.
+Copyright and attribution: Mert Gedik and respective contributors. Cite scientific work using CITATION.cff. The owner confirmed authority over original NPSA materials; this is not independent third-party rights verification.
