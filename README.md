@@ -1,5 +1,7 @@
 # NPSA — Nested Predictive State Architecture
 
+![NPSA research identity](assets/npsa-banner.svg)
+
 **Open Science. Open Source. Independent Research. Sustainable Innovation.**
 
 ![Research status](https://img.shields.io/badge/research-experimental-blue)
@@ -133,6 +135,8 @@ The next priority is independent review of G0 and a separately registered invest
 | Neuroscience and prior art | Identify relevant literature and misleading biological analogies |
 | Future multiscale organization | Specify functional regions and cross-scale consistency before implementation |
 | Experimental infrastructure | Offer CPU/GPU access or collaborate on registered experiments |
+
+**Research entry points:** [G0 replication #34](https://github.com/MertGedik35/NPSA/issues/34) · [MREH #35](https://github.com/MertGedik35/NPSA/issues/35) · [Memory access #36](https://github.com/MertGedik35/NPSA/issues/36) · [Multiscale regions #37](https://github.com/MertGedik35/NPSA/issues/37) · [Prior art #38](https://github.com/MertGedik35/NPSA/issues/38) · [Compute collaboration #39](https://github.com/MertGedik35/NPSA/issues/39).
 
 Start with the [research question register](docs/research/OPEN_QUESTIONS.md) and [contribution guide](CONTRIBUTING.md). [Open a research issue](https://github.com/MertGedik35/NPSA/issues/new) or [browse existing issues](https://github.com/MertGedik35/NPSA/issues). No specialized hardware is needed for theoretical review. Independent criticism and negative results are welcome. Agree on experimental scope and acceptance criteria before substantial implementation or training.
 
