@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "npsa"
 version = "0.1.0"
-description = "Research implementation of NPSA G0-Core, G0-KIA, dense G0-MREH, and scoped G0-Integrated references"
+description = "Reference implementation of Nested Predictive State Architecture (NPSA)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE"}

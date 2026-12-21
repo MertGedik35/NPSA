@@ -11,7 +11,7 @@
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](pyproject.toml)
 [![Stage](https://img.shields.io/badge/stage-reference%20implementation-orange)](#experimental-status)
 
-[Research documents](#research-documents) · [Quick start](#quick-start) · [Architecture](#architecture-at-a-glance) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships)
+[Documentation](docs/README.md) · [Research documents](#research-documents) · [Quick start](#quick-start) · [Architecture](#architecture-at-a-glance) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships)
 
 </div>
 
@@ -75,6 +75,8 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[test]'
 .venv/bin/python -m pytest -ra
 ```
+
+For a small untrained CPU forward pass, run `python examples/reference.py` using the activated environment (or its Python executable). See the [example source](examples/reference.py). Expected logits shape: `(1, 5, 17)`. This is a usage demonstration, not a training result or benchmark.
 
 Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment authorizes the next phase of selective memory evaluation.
 
@@ -217,6 +219,16 @@ Independent Researcher · Originator of NPSA
 ## Citation and attribution
 
 NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). No DOI or peer-review status is claimed.
+
+```bibtex
+@misc{gedik2026npsa,
+  author = {Gedik, Mert},
+  title = {NPSA: Nested Predictive State Architecture},
+  year = {2026},
+  howpublished = {\\url{https://github.com/MertGedik35/NPSA}},
+  note = {Research software; specify the commit used}
+}
+```
 
 ## License and open science
 
