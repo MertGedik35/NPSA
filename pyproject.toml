@@ -28,4 +28,9 @@ addopts = "-ra --strict-markers"
 testpaths = ["tests"]
 markers = [
     "stability: longer-running numerical stability checks",
+    "core_mechanisms: core mathematical mechanisms",
+    "selective_memory: exact-record memory and routing",
+    "relational_refinement: relational graph mechanisms",
+    "integration: integrated reference model",
+    "experiment_infrastructure: registered experiment infrastructure",
 ]
