@@ -75,10 +75,11 @@ These are proposed acceptance conditions, not achieved results. Logical bytes ar
 
 ## Research documents
 
-The broader research proposal, *Nested Predictive State Architecture (NPSA): A Scientific Research Proposal for Multiscale Local Computation, Selective Memory Access and Relational State Updates* (Mert Gedik, 11 November 2026; English title translation), sets out H1–H4, controlled experiments and a conditional research plan. Publication of the proposal files is pending; the technical documents below describe the existing reference.
+The broader research proposal, *Nested Predictive State Architecture (NPSA): A Scientific Research Proposal for Multiscale Local Computation, Selective Memory Access and Relational State Updates* (Mert Gedik, 11 November 2026; English title translation), sets out H1–H4, controlled experiments and a conditional research plan. An English translation draft is available for review; the technical documents below describe the existing reference.
 
 | Document | Purpose |
 | --- | --- |
+| [Scientific research proposal v1.7 (English translation draft)](docs/research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Research questions, H1–H4, experimental controls and conditional plan; translation and scientific review pending |
 | [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation gates |
 | [NPSA MREH v0.3.1](docs/research/NPSA_MREH_v0_3_1.pdf) | Foundational relational-energy research note |
 | [v1.4.1 addendum](docs/spec/NPSA_v1.4.1_ADDENDUM.md) | Frozen KIA timing, exact storage and routing contract |

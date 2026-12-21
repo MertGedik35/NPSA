@@ -1,0 +1,282 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,geometry,booktabs,tabularx,longtable,array,xcolor,hyperref,fancyhdr,tikz,caption}
+\usetikzlibrary{arrows.meta,positioning}
+\geometry{top=23mm,bottom=23mm,left=22mm,right=22mm,headheight=15pt}
+\definecolor{navy}{HTML}{15314A}
+\definecolor{teal}{HTML}{147D87}
+\definecolor{pale}{HTML}{EAF3F7}
+\hypersetup{colorlinks=true,urlcolor=teal,linkcolor=teal,pdftitle={NPSA: Scientific Research Proposal (English translation)},pdfauthor={Mert Gedik}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.15}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{navy} NPSA / Scientific research proposal}
+\fancyhead[R]{\small\sffamily English translation draft}
+\fancyfoot[L]{\footnotesize\sffamily Source dated 11 November 2026}
+\fancyfoot[R]{\thepage}
+\captionsetup{font=small,labelfont=bf}
+\newcommand{\flow}[5]{%
+\begin{tikzpicture}[node distance=2.3mm,every node/.style={draw=teal,fill=pale,rounded corners=2pt,text width=24mm,minimum height=14mm,align=center,font=\footnotesize\sffamily},>=Stealth]
+\node (a) {#1};
+\node[right=of a] (b) {#2};
+\node[right=of b] (c) {#3};
+\node[right=of c] (d) {#4};
+\node[right=of d] (e) {#5};
+\foreach \i/\j in {a/b,b/c,c/d,d/e}{\draw[->,teal] (\i)--(\j);}
+\end{tikzpicture}}
+\begin{document}
+{\sffamily\color{navy}\LARGE\bfseries Nested Predictive State Architecture (NPSA): A Scientific Research Proposal for Multiscale Local Computation, Selective Memory Access and Relational State Updates\par}
+\vspace{2mm}
+\textbf{Author:} Mert Gedik\hfill\textbf{Date:} 11 November 2026
+
+{\small\textit{Translation note: English draft of the source distributed under filename version v1.7. Embedded PDF metadata contains older revision labels (1.2 and v1.6). The original date and scientific status are retained; this translation is not a new scientific revision or independent validation. Original NPSA documentation is licensed under CC BY 4.0; third-party rights are reserved.}}
+
+\section*{Abstract}
+Nested Predictive State Architecture (NPSA) is a proposed independent artificial intelligence architecture inspired by local dendritic computation, associative recall and distinct timescales in biological nervous systems. Its main objective is to investigate an organization in which small computational units process local information and relations, can form larger specialized regions, and need not activate every detail for every query as the system grows. To this end, summarization, addressing, selective access to relevant details and state updates are considered together at different functional scales. The first testable software model contains two consecutive processing stages, two levels of record memory and temporary relational graph computation. Progressive Relational Expansion (PRE) aims to retrieve the necessary original information from previous records; the Multiscale Relational Energy Hypothesis (MREH) aims to test the consistency of relational states. Although preliminary software tests provide limited findings on mathematical correctness and learnability, relational superiority, large-scale selective computation and hardware efficiency have not yet been demonstrated. Planned experiments will compare recall accuracy, source fidelity, the amount of data accessed and actual computational costs. Multilevel regional scaling is a separate hypothesis for future research.
+
+\textbf{Keywords:} NPSA, multiscale computation, selective memory access, relational state, causality.
+
+\section{Research Problem and Scientific Rationale}
+\subsection{Research problem: selective processing in a growing information and computational space}
+As the information and relations processed by an AI system grow, reading all previous records or running every computational unit for each new query can be costly. NPSA is an independent architectural proposal addressing this problem. Its main goal is to enable units that process local information to form larger functional regions, and to select only the information and computation needed for a task. The central research question is whether it is necessary to process every detail of every region each time in order to reach a correct result as the system grows.
+
+“Local computation” refers to operations on a limited part of the input or memory; a “functional region” is a collection of units responsible for particular tasks; a “scale” denotes the organizational level between a region's details and its representation within a larger whole. A “summary” is brief information about a region useful for routing; an “access address” provides access to detailed original records when necessary. A summary and a full record are not the same: a summary indicating what a region concerns may not preserve an exact number or word in the record.
+
+The proposed common processing pattern consists of processing local information, creating a summary and address, selectively expanding relevant subordinate details, updating states and relations, and conveying the result back to the higher level. Repeating these steps at different functional scales is a long-term hypothesis; it does not imply proven computational savings or an unlimited system. The initial G0 software implements only a limited part of this vision; a multilevel hierarchy selectively activating computational regions has not yet been implemented.
+
+\begin{figure}[ht]
+\centering
+\flow{1. Compute locally}{2. Create summary and address}{3. Expand relevant detail}{4. Update relations}{5. Summarize again}
+\caption{Proposed local computation, summarization, selective access and state-update cycle for NPSA. This illustrates an organizational principle to be investigated, not a completed multilevel implementation.}
+\end{figure}
+
+Three concepts must not be conflated: $D$ is the number of consecutive learnable processing stages; $L$ denotes memory levels such as summaries and full records; functional scale denotes the organization of computational regions of different breadths. G0--G3 are stages of scientific evaluation, not internal levels of the model. The initial software's use of $D=2$ and $L=2$ does not mean that multiscale regional computation has been completed.
+
+\subsection{First testable subproblem: memory access and relational processing}
+In a large computational system that grows over time, the main difficulty is not merely storing more parameters or information, but determining which information and operations are needed at a given time. Opening all source records or actively computing all relations for every query may incur time, memory and data-transfer costs. The first experimental subproblem is a testable form of this general question in the context of long text. “Context” denotes previously processed information; a “token” is the textual unit processed by the model. Dense or sparse attention, state-based computation and external memory systems address such cost problems in different ways (Yang et al., 2024; Yuan et al., 2025). In NPSA, selective activation and accurate access to original information are the first measurable aspects of the long-term multiscale organizational idea.
+
+PRE is not the entire vision, but the first technical example of descending into details when necessary. A general summary of the past may indicate what detail to look for, but it cannot guarantee recovery of lost original details. For example, if a previous record states “Box B's code is 4172,” the relevant part of the source text must be opened instead of guessing the answer to “What is B's code?” from the general summary. PRE aims to select the original record matching the query using higher-level summaries and record addresses. This is not a claim that all information is compressed losslessly or that all records can be found without searching; the accuracy and cost of selecting records must be tested separately.
+
+The architecture distinguishes three information carriers: model parameters updated during training; a short-lived delta memory matrix carrying key--value relations between tokens; and the PRE store retaining full records, addresses and summaries of completed blocks of the current session. MREH also computes temporary relational graph states; these do not replace the source records. This separation enables independent tests of the benefits of each mechanism.
+
+Two measurable benefit hypotheses are prioritized in near-term research: that PRE reduces the amount of data accessed while preserving source fidelity, and that MREH makes a contribution to completing unseen relations that can be distinguished from control models. Beyond these, the vision is to process task-relevant regions and relations without activating every computational region as the system grows, and to preserve summary--detail consistency across scales. These broader claims about selective computation and scalability are not results of the current G0 tests; they require separate designs, comparisons and hardware measurements.
+
+The first reference is a causal, autoregressive model predicting the next token in text sequences: the output at time $t$ depends only on current and past inputs. Two processing stages ($D=2$) and two storage levels ($L=2$: root summary and full source records) are different structures. Although output tokens are produced sequentially, some internal operations can mathematically be composed or executed in parallel; this is not a claim that all generation is parallel. The model is designed neither as a direct simulation of the biological brain, nor as a physical chip plan, nor as an auxiliary module attached to a Transformer layer. The ability to expand a digital workspace does not imply unlimited physical resources.
+
+\subsection{Reading guide: key concepts and abbreviations}
+The names used in this proposal are defined below. Abbreviations designate components and evaluation stages under investigation, not scientific results or patented methods.
+
+\begingroup
+\renewcommand{\theHtable}{glossary.\arabic{table}}
+\begin{longtable}{@{}>{\bfseries}P{35mm}P{116mm}@{}}
+\toprule Term & Meaning in this proposal\\\midrule
+\endhead
+NPSA & Nested Predictive State Architecture: the proposed independent AI architecture.\\
+PRE & Progressive Relational Expansion: opening a limited number of original records through summaries and addresses.\\
+MREH & Multiscale Relational Energy Hypothesis: candidate for testing graph relations through energy-based computation.\\
+G0, G1, G2, G3 & Local correctness, memory-access benefit, larger learning experiment, and actual hardware cost evaluation, respectively.\\
+Top-K, $W$, $K$ & Top-K selects the $K$ highest-scoring records; $W$ limits candidates per block and $K$ limits records that can be opened per token.\\
+Causal / autoregressive & Predicting the next token using only current and past information, without future data.\\
+Delta memory / graph & A short-lived updated matrix; a graph is a computational structure of relational nodes and connections.\\
+Functional scale / region & A computational unit in which local states and relations can be processed and connected to a larger organization; use at different scales is a long-term hypothesis.\\
+Selective activation & Aim of examining only relevant information or computational regions in detail according to the task. Memory access is implemented in G0; its benefit will be tested in G1.\\
+\bottomrule
+\end{longtable}
+\endgroup
+\addtocounter{table}{-1}
+
+\section{Literature, Research Gap and Scientific Contribution}
+\subsection{From neuroscientific observations to computational assumptions}
+A dendrite is an extension of a biological neuron that receives signals from other cells. Poirazi, Brannon and Mel (2003) modeled how nonlinear operations in neuronal branches may enable richer computation than a single simple sum. Gidon et al. (2020) observed distinctive electrical events in human cortical neuronal dendrites. NPSA draws from these works the idea that different inputs first undergo small local transformations and are then combined. This does not imply that NPSA computation is mathematically or biophysically identical to an actual neuron: biological findings, numerical design and untested benefit claims are kept separate.
+
+The hippocampus is one of the brain structures associated with learning and recall. Nakazawa et al. (2002) demonstrated the importance of particular receptors in the hippocampal CA3 region for associative recall from incomplete cues. Teyler and DiScenna (1986) proposed the theory that the hippocampus may have an indexing role reactivating different components of a memory. Hopfield (1982) investigated mathematical networks that move toward stable patterns from partial examples. Inspired by these works, NPSA investigates retrieving records by keys and completing them from relations; it does not claim that there is a digital file index corresponding to PRE in the physical brain.
+
+Murray et al. (2014) showed that cortical regions exhibit different activity timescales; Fusi, Drew and Abbott (2005) showed that rapid changes and persistent synaptic memory can be balanced by different mechanisms. Attwell and Laughlin (2001) investigated the measurable energy cost of biological signaling. These observations provide biological motivation for separating instantaneous state, working memory and more persistent learned parameters, but do not prove that digital NPSA will save energy. Functional specialization in the brain is not identical to geometric duplication of uniform blocks.
+
+\subsection{Mathematical and engineering precedents}
+Rao and Ballard's (1999) predictive coding approach addresses the interaction between prediction and error. Mallat's (1989) multiresolution decomposition shows that the general form and scale-dependent details of the same object can be represented at different levels. These works do not imply that different functional regions of NPSA will behave identically or that computational cost must decrease as scale grows. PRE's summary--address--detail distinction adapts the established idea of multiresolution representation to a specific causal record-access problem: where an original word or number cannot be reconstructed from a lossy summary, the full source record is retained separately.
+
+NPSA's numerical core includes two operations: the “delta rule,” a matrix update bringing the memory value retrieved by a key closer to a newly observed value; and a “$2\times2$ affine state transition,” which transfers the short state so far to the next time using a two-component linear/translation rule. The ability to compose transitions under particular conditions relies on associative prefix computation; the possibility of composition does not prove that an actual program runs concurrently. These methods are not wholly unique to NPSA. In particular, the delta rule has been investigated in models such as Gated Delta Networks (Yang et al., 2024). NPSA's potential contribution is the measurable benefit arising from the controlled combined use of the components.
+
+RAPTOR (Recursive Abstractive Processing for Tree-Organized Retrieval) establishes retrieval through hierarchical summaries in documents (Sarthi et al., 2024). NSA (Native Sparse Attention) computes selected positions in long sequences through selective attention (Yuan et al., 2025). These examples show that selectivity and multilevel summarization are not novel in themselves. The combination under investigation in NPSA is causally published full records, short-lived delta memory, local structured state computation and separate relational computation within the same task. PRE's actual difference will be evaluated with experiments under equal record and cost conditions, and broader regional scaling through separate future hypotheses.
+
+\begin{longtable}{@{}P{34mm}P{57mm}P{58mm}@{}}
+\caption{Directly relevant approaches and limits for NPSA (sources indicated in each row).}\\
+\toprule Related work & Literature approach & Difference to be tested in NPSA\\\midrule
+\endfirsthead
+\toprule Related work & Literature approach & Difference to be tested in NPSA\\\midrule
+\endhead
+Dendritic computation and CA3 & Local nonlinear processing in branches; recall from incomplete cues (Poirazi et al., 2003; Nakazawa et al., 2002). & Does biological inspiration contribute to performance on new numerical tasks?\\
+Delta memory and state models & Key--value correction and short-state transitions (Yang et al., 2024). & Is there additional benefit when combined with full source-record selection?\\
+RAPTOR: summary-tree retrieval & Finding details in a document using summary levels (Sarthi et al., 2024). & Does PRE's full-record access achieve the same accuracy at lower cost?\\
+NSA: selective attention & Avoiding processing all positions in long sequences at the same density (Yuan et al., 2025). & Is there an access/efficiency difference at comparable quality and conditions?\\
+Attractor networks and proximal methods & Pattern completion and updates limiting state changes (Hopfield, 1982; Parikh and Boyd, 2014). & Does MREH contribute to completing unseen relations?\\
+\bottomrule
+\end{longtable}
+
+\subsection{Open research gap and proposed contribution}
+There are separate scientific precedents for dendritic computation, associative memory, multiresolution representation, fast matrix memory and selective access. The research gap is therefore not the discovery of these parts for the first time, but the conditions under which a system determining which parts of information should be actively computed at different temporal and organizational scales can operate accurately and economically. The first G0 reference covers only a specific part of this broad question. In the first small relational recall experiment, targets were reportedly learnable with the graph enabled as well as disabled; this is a preliminary finding that does not demonstrate an MREH-specific benefit and requires a more discriminating experiment. As raw test records are not publicly available, they are not treated as independently verified results.
+
+MREH is the abbreviation of the Multiscale Relational Energy Hypothesis; it investigates whether nodes at different levels in a single network can reach a mutually consistent state. A graph is a mathematical structure consisting of nodes and directed relations between them. The energy computed in MREH numerically assesses how closely node states agree with incoming cues and relational predictions. A proximal update aims both to reduce discrepancies and to limit unnecessarily large state changes (Parikh and Boyd, 2014). A decrease in energy alone does not prove that the true answer has been found; controlled relational tasks are therefore required.
+
+The scientific contribution will be to distinguish four testable topics: (1) Does selective access to full source records read less data while maintaining answer quality? (2) Does relational graph computation contribute to resolving new relational compositions beyond memorization of known records? (3) How do the accuracy and cost of these mechanisms change as record count, sequence length and computational size grow? (4) Can the same local computation--summary--access cycle in larger functional regions maintain representational consistency while providing benefits over full activation? The final question is an open hypothesis of the future research program, not a completed feature of the current G0 reference. No discovery of a general law of the brain, unlimited growth or hardware superiority is asserted.
+
+\section{Research Objective, Questions and Hypotheses}
+The general objective is to convert NPSA's multiscale and selective computation vision into technical questions testable through separate experiments. First, the causality, original-source fidelity and numerical correctness of the implemented G0 software will be reassessed. The benefits of PRE record access and the relational contribution of MREH will then be tested independently with matched controls. Finally, a conditional research design will be developed for the proportion of activated regions, access and computational cost, answer accuracy and representational consistency across scales as the system grows. Implementation of the broader hierarchy is not an automatic continuation of the current small model, but a separate stage requiring new technical definitions and approval.
+
+\textbf{RQ1:} With the same full records, how many bytes does PRE read and how accurately does it answer compared with flat Top-K and full scanning? \textbf{RQ2:} Can record integrity and correct processing order be maintained without using future information? \textbf{RQ3:} Does MREH outperform graph-disabled controls on relational combinations unseen during training? \textbf{RQ4:} Can errors be explained by record selection, memorization, data leakage, capacity differences or numerical instability? \textbf{RQ5:} Within what limits does the selective processing principle remain useful in terms of total computation and representational accuracy as record count and active computational regions increase?
+
+\textbf{H1 (selective memory access):} In at least three distinct random initializations and under identical boundary conditions, PRE must simultaneously meet three requirements: (a) no more than 2 percentage points loss in answer accuracy compared with full scanning; (b) no more than 2 percentage points loss compared with per-token flat Top-K selection; (c) at least 10\% fewer logical access bytes than flat Top-K. For example, if control accuracy is 90\%, the lower bound for PRE is 88\%; the intended difference is 2 percentage points, not “2\% less.” Access is the total bytes of indices, summaries and opened records that must be read. Actual runtime is measured separately and cannot substitute for the third condition.
+
+\textbf{H2 (relational contribution):} Full use of MREH must perform significantly and practically better than two separate control models on unseen relational examples. \textbf{H3 (prerequisites):} If causality, data integrity or source fidelity is violated, benefit hypotheses will not be judged successful. The practical significance threshold for relational contribution will be fixed before data generation and through independent methodological evaluation; a candidate 10-percentage-point difference discussed in an internal draft is neither evidence nor a final acceptance decision.
+
+\textbf{H4 (future scaling hypothesis):} The cycle of local computation, summarization, addressing and selective expansion may achieve lower total resource costs across more functional regions than an all-active control model at equal answer quality. The mathematical limits and experimental protocol for H4 will be frozen separately before moving from two-level G0 to a multilevel model; G0 success is not evidence for H4. G0 denotes local correctness, G1 access benefit, G2 larger learning experiments and G3 actual hardware cost. These labels are not physical or logical computational layers.
+
+\section{Research Method and Evaluation Plan}
+\subsection{Design and mathematical objects to be investigated}
+The method has three scopes. First, the version of the privately accessible NPSA source code to be examined will be fixed, and the core operations will be rerun under conditions open to independent evaluation. Next, two registered experiments will be conducted: (i) PRE full-record access and cost; (ii) the independent contribution of MREH to relational learning. The third scope is a prospective, conditional experimental design testing regional selectivity and summary--detail consistency at larger functional scales. The initial integrated reference consists of two consecutive learnable stages, a PRE path selecting full records, and MREH connected to the final stage output. Technical design decisions were fixed in the v1.4 core, v1.4.1 PRE, v0.2 limited integration and MREH v0.3.1 research versions, respectively; the necessary scope and operating rules are also described here.
+
+An input sequence $x_1,\ldots,x_T$ contains $T$ tokens. $\theta$ denotes learned parameters. $D=2$ denotes consecutive processing stages; $L=2$ denotes root-summary and full-source-record levels; $B$ is the number of tokens in a source block; $W$ is the candidate limit per block; and $K$ is the maximum number of full records that may be opened per token. The fast memory matrix $M$ is distinct from the exact records published during the session. No G0 parameter is fixed here for the number or depth of functional regions; $D$ and $L$ must not be confused with this future organizational dimension.
+
+Both processing stages read from the previous fast memory state, update that memory, add context from the full records selected by PRE to local nonlinear computations, and form a new state through lower-triangular $2\times2$ affine transitions. These short-state transitions can be composed mathematically; parallelizability of certain internal computations does not eliminate the sequential dependence of autoregressive token generation. The final-stage representation is supplied as a cue to an MREH graph with a fixed number of updates. Under the initial model's late fusion rule, graph output is combined only before answer generation; it does not feed back into earlier PRE selection or memory writes. The more general processing cycle to be reused between regions is not assumed to be identical to this limited technical flow.
+
+Three basic rules of the reference operation are illustrated by the following simplified equations; symbols are explained immediately afterward:
+\begin{equation}
+M_t=M_{t-1}+\beta_t(v_t-M_{t-1}k_t)k_t^{\mathsf T}
+\end{equation}
+\begin{equation}
+(T_2,\xi_2)\circ(T_1,\xi_1)=(T_2T_1,T_2\xi_1+\xi_2)
+\end{equation}
+\begin{equation}
+A_t=\operatorname{StableTopK}_{v\in S_c}(r_{t,v};K),\qquad |A_t|\le K
+\end{equation}
+Equation (1): $M$ is the fast memory matrix, $v$ the new value to be stored, $k$ the write key, and $\beta$ an update coefficient between 0 and 1. The difference between the old value associated with the same key $k$ and the new value is corrected. Reading memory uses a query $q$, which can differ from the write key. Equation (2): $T$ denotes the state transformation and $\xi$ the additive displacement vector; two consecutive transformations are converted into a single composite transformation. Equation (3): $A$ is a set of at most $K$ records chosen by score from past records. StableTopK is a deterministic selection rule producing the same result even for equal scores. The three equations do not prove the entire architecture; they exemplify testable basic operations.
+
+\subsection{PRE access path, full-record principle and causality}
+PRE's operation can be summarized in four steps. (1) Previous blocks containing a specified number of tokens are completed and stored as source records. (2) When a new block starts, only the summaries and addresses of completed blocks are read. (3) At most $W$ candidates are preselected from these old records; each token in the block can open and read up to $K$ original records. (4) The current block is published only after output computation has ended and can be selected in the next block. Thus the system cannot obtain assistance from future text it has not yet read. For comparison, flat Top-K reranks all visible record candidates at every token; full scanning opens all visible records. Data and scoring conditions will remain identical across all compared arms.
+
+Concrete example: let the first block contain “Box A: 23; Box B: 4172” and the second block “Box C: 91.” When the third block asks “What is B's code?”, the system does not settle for a general summary containing “boxes and codes”; it attempts to locate the original block containing B's record and directly read the sequence “4172.” The record's actual source tokens, start and end positions, and integrity digest are retained. Accessing an incorrect, incomplete or version-incompatible record will not count as success and will produce an explicit error. Dividing computation into small execution chunks cannot change the time block in which a record becomes visible.
+
+The model output is autoregressive: with the first $t$ tokens known, token $t+1$ is predicted. Supplying the correct next token as a training target does not permit that target to leak into earlier-stage inputs. MREH cues, fast memory, record selection and final output depend only on information available up to that time. To measure the graph's effect, responses from the final representation before and after adding MREH can be recorded separately. This comparison alone is not causal proof; separate control models and tests on new relations are required.
+
+\begin{figure}[ht]
+\centering
+\flow{1. Full records of previous blocks}{2. PRE: relevant record selection}{3. Two-stage fast memory and state computation}{4. MREH: relational graph computation}{5. Fusion and next-token prediction}
+\caption{Data and processing order in the initial two-stage G0-Integrated reference: schematic of the limited implemented numerical architecture.}
+\end{figure}
+
+In Figure 2, access to source records is a side input to fast memory and two-stage local state computation. MREH participates in output generation only after both stages have finished; there is no feedback path altering past writes or routing. The conceptual cycle to be reused at different scales in Figure 1 and the limited G0 software flow in Figure 2 have different levels of evidence.
+
+\subsection{MREH: relational energy research kept separate from the core}
+MREH, the Multiscale Relational Energy Hypothesis, uses a finite network of nodes and relations. Each node carries a numerical vector representing a particular piece of information. Connections measure what one node predicts about another. For example, given synthetic-task records “A is connected to B” and “B is connected to C,” the research measures whether the model can answer “Which item is two steps from A?” without having seen that exact composition before. The energy updating the graph evaluates consistency both with incoming cues and with mutual predictions between nodes. A group-sparse penalty limits unnecessarily large changes in nodes. Repeating this rule a fixed number of times does not mean that the correct relational result has been obtained.
+
+In the simplified mathematical representation of MREH, $z$ denotes node states, $q$ observed cues, $E$ the energy value, $\lambda$ the weight of the change penalty, and $R$ the number of update rounds. Energy is the sum of cue agreement, relational prediction agreement and a penalty on deviation from the initial state. Each round consists of a gradient step followed by proximal thresholding according to group magnitude (Parikh and Boyd, 2014). The first numerical reference computes all nodes densely; a fast hardware algorithm that never looks at irrelevant relations has not been implemented. Energy decrease, computability of training derivatives, correct answers and actual device speed are separate evaluation topics.
+
+Preliminary NPSA development reports dated 1--2 November 2026 state that integrated-model training loss decreased, but the same limited recall examples were solved when the graph output was disabled and when relational connections were not used. In addition, the first recorded full training experiment ran before certain parameter definitions were subsequently corrected; its result cannot automatically be transferred to the latest version. These data therefore do not justify the conclusion that “MREH learns relations.” The essential scientific investigation is to measure unseen relational combinations while controlling alternative memorization paths.
+
+\subsection{Data design, comparison models and experimental stages}
+MREH experiments will use a synthetic representation requiring no human data. Each example contains a collection of items, relations connecting them and a question the system must answer. Questions fall into two families: (a) direct recall, for example “Who is A's recorded neighbor?”; (b) two-step relational composition, for example given $A\to B$ and $B\to C$, “Who is two steps from A?” Records seen during training, application of seen relation pairs to new bindings, and relational combinations never seen during training will be separated into distinct datasets. The target answer will not leak back into records stored before the question; shortcuts permitting easy prediction from token position, text template or random identifier will be controlled.
+
+The MREH experiment will have three arms: A, the integrated model with all computation enabled; B, the model in which the graph may be computed but its contribution to the answer is zeroed; and C, the model retaining the graph's cue computation but removing the effect of inter-node relations. A control arm tests whether a particular element is genuinely beneficial by disabling that element of the same scientific question. All three arms use identical data, training duration and matched random initializations; another network will not be covertly added to replace a disabled element. Memorizing previously seen examples will not count as generalization to an unseen relation. An initial investigation will employ at least three seeds; the final sample size and statistical decision rule will be fixed before data generation.
+
+In the PRE experiment, all comparison arms will receive the same original-record store. PRE selects at most $W$ candidates at block start and at most $K$ full records per token; flat Top-K rescans all visible keys at each token; full scanning opens all visible records. This arrangement measures only the effect of the access policy. A quality comparison with a language model without a store may be a separate analysis; zero store bytes for that model do not constitute a fair advantage in a comparison of access to identical source records. The approximately linear-in-$N$ cost of scanning index keys at block start in the first two-level implementation will also be included; selective record opening does not automatically mean inexpensive routing. Sensitivities to record count, sequence length, $W$ and $K$ will be reported separately.
+
+The code version and dated test reports will be reverified first. Once the required scientific and security reviews have been conducted and data generation and acceptance conditions have been fixed, the three-arm MREH experiment and the separate G1 memory-access experiment may proceed. Additional region levels beyond initial G0 scope, dynamic routing policies or new feedback paths will not be silently added. G2, G3 and large-scale nested regional organization may be examined only following an explicit hypothesis, a new version contract and a separate resource decision.
+
+\begin{longtable}{@{}P{30mm}P{59mm}P{60mm}@{}}
+\caption{Research questions, comparison arms and observed outcomes (planned experiments).}\\
+\toprule Research question & Comparison setup & Evaluation metric\\\midrule
+\endfirsthead
+\toprule Research question & Comparison setup & Evaluation metric\\\midrule
+\endhead
+RQ1 / H1: memory access & Same data/records: PRE, per-token flat Top-K, full scanning. & Answer accuracy; selected-record correctness; complete byte accounting; H1's three joint conditions.\\
+RQ2 / H3: data integrity & Future-data mutation, corrupted records, wrong version and block-boundary tests. & Past outputs unchanged; invalid records rejected; exact source returned.\\
+RQ3 / H2: relational inference & Full graph, graph output disabled, relational connections disabled. & Accuracy on unseen bindings and two-step relations; confidence interval and paired comparison.\\
+RQ4: failure causes & Controls for memorization, template/position leakage and incorrect record selection. & Error types, reliance on incorrect information and experimental validity.\\
+RQ5 / H4: scalable organization & G0 sensitivity to $N,T,W,K$; selective regions and all-regions-active control in a future version. & Total scanning and expansion costs; active-region fraction; consistency error; resource use at equal quality.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Testing the scaling vision: present limits and future experiment}
+At the first measurement level, record count $N$, sequence length $T$ and access budgets $W$ and $K$ will be increased in a controlled manner without changing G0's $D=2$ processing and $L=2$ memory structures. The fraction of complete records opened per query, index scan at block start, total logical bytes read, incorrect record selection, accuracy, operation count, peak memory and actual latency will be measured separately. The present flat index scan has approximately $O(Nr)$ comparison cost per block, where $r$ is the routing-key dimension. Opening only a few records therefore does not show that total system runtime is independent of record count. These tests investigate the first selective-access cost necessary for multilevel scaling, not multilevel scaling of functional regions itself.
+
+To test the true multiscale hypothesis, a separate next version must define subregions specializing in different sizes and tasks; for each region, local state updates, transfer of summaries and addresses to the higher level, selective expansion of relevant subordinate detail, and consistency contracts with higher-level results must be mathematically fixed. The output difference between processing details in a subregion and summarizing the result upward, versus processing the higher-level summary first, may be defined in advance as a cross-scale consistency error. Against a baseline activating all regions at the same task and output quality, the active-region count, total computation, data transfer, peak memory, latency and quality loss must be reported. The two-level memory structure itself does not validate this assumption; mathematical or experimental success of the multilevel implementation has not yet been demonstrated.
+
+\subsection{Metrics, uncertainty and reproducibility conditions}
+Task performance will be measured with exact-match accuracy and, when appropriate, loss on the probability assigned to the target. MREH results will distinguish direct recall, two-step composition, previously unseen relational combinations and incorrect completion rates. PRE measurements will cover correct source-record selection, missed correct records, fidelity to the record's original text, and index/summary/record access bytes. In future scaling studies, active-region fraction and cross-scale consistency error will also be monitored. Logical bytes are not equivalent to physical transfer on storage or graphics processors; operation count, peak memory, actual device latency and energy are separate metrics.
+
+Before experiments begin, random initialization count (seeds), data splits, sample count, primary performance metric, comparison method and multiple-hypothesis correction will be recorded. A paired design matches the same initialization and data identities between alternatives for fair comparison. For the G1 access experiment, at least three separate initializations and all three H1 conditions will be required. For numeric verification using single-precision floating-point (FP32) computation, the tolerance $|\mathrm{error}|\le 10^{-5}+10^{-4}|\mathrm{reference}|$ applies only to suitable reference comparisons; this is not an answer-accuracy threshold. Statistical uncertainty will be reported through confidence intervals and appropriate prespecified tests.
+
+To enable reproduction, each run will retain the unique identifier of the code version, sample generation rules, random seeds, training steps, model-weight checkpoints, numerical precision, hardware, source records opened and result files. SHA-256 is a method for generating a numerical digest to detect subsequent file changes; alone it does not prove data quality or correctness. A Git commit identifier identifies only a particular code version. Without records and raw data available for external review, historical test reports in a private repository cannot be described as independent reproductions. Missing records, altered data and failed tests will be reported without concealment.
+
+\section{Feasibility, Work Plan and Resources}
+Preliminary study counts are based on dated internal reports that have not been rerun. G0-Core covers dendritic computation, delta memory and $2\times2$ state transitions; G0-PRE covers record access; G0-MREH covers graph energy and its derivatives; and G0-Integrated covers their two-stage combination. Reports describe 75 successful software tests for G0-Core, 171 for the integrated version on 2 November 2026, and 447 for a different version on 5 November. The last count includes experiment-infrastructure tests. These figures cannot be added together and do not constitute evidence of scientific benefit.
+
+Task generation, data identity and experiment auditing software exists in the private repository; however, formal three-arm scientific training and final evaluation have not been completed. Sample coverage, source integrity, post-training weight identity and independent review conditions must be fixed in advance. The labels “Card A,” “Card 4” and “freeze” in internal records refer respectively to auditing sample coverage, record integrity and fixing decisions in advance; reading these files is not required to understand this proposal.
+
+Preliminary code and dated reports are in a private-access repository; they are not presented as public, peer-reviewed or independently verified results. The repository is not required for understanding this document. Verification of the counts depends on authorized review of the code, test inputs, actual execution logs and version identifiers.
+
+\begin{longtable}{@{}P{18mm}P{78mm}P{53mm}@{}}
+\caption{Conditional 24-week plan proposed after preliminary work to date.}\\
+\toprule Weeks & Work / output & Condition required to proceed\\\midrule
+\endfirsthead
+\toprule Weeks & Work / output & Condition required to proceed\\\midrule
+\endhead
+1--4 & Source/code version inventory, independent verification, data access and privacy review. & Reproduction of basic numerical and source-integrity tests.\\
+5--8 & Sample, statistical and record audit for the three-arm relational experiment; capacity pretest. & Scientific acceptance rules and data-use authorization finalized.\\
+9--12 & Authorized synthetic data generation; paired learning experiment in three model arms. & Complete data/result identities and controlled run record.\\
+13--16 & New binding, two-step and memorization results; analysis of negative findings. & Report on whether relational contribution differs from controls.\\
+17--20 & PRE, flat Top-K and full-scan access experiment; $N/T/W/K$ sensitivity and full index cost. & Joint evaluation of H1's three conditions.\\
+21--24 & Independent audit, scientific limitations, methodological design of multiscale regional experiment, authorized results package. & New technical contract and separate GO decision for G2/G3 and multilevel architecture.\\
+\bottomrule
+\end{longtable}
+
+Small verifications can be conducted on CPU in the initial phase; time and memory budgets for the full relational experiment must be determined by capacity pretesting. Scientific, security and data-use conditions must be met beforehand; dated reports must not be presented as reproduced results unless the relevant code and test logs are opened to independent review.
+
+Outputs: independent reproduction record; version/evidence ledger; PRE and MREH comparison protocols; positive or negative mechanism results; access-cost data and multiscale experimental design. Where code or data cannot be published, the input/output contract, authorized sample data and sufficient methodological detail must be available for audit. Results equal to controls will not count as MREH superiority, and incomplete cost accounting will not count as hardware superiority.
+
+\section{Risks, Ethics and Data Management}
+A scientific risk is presenting dendritic computation, hippocampal recall and cortical timescales as a single proven law of the brain. NPSA is a candidate numerical architecture inspired by these findings; it is not a direct copy of the brain. The proposed multiscale organization does not imply unlimited memory, infinite computational capacity or proven superiority of selective processing. Software correctness tests, scientific mechanism contribution, scalability, actual hardware latency and energy efficiency require distinct experimental evidence.
+
+Methodological risks include memorizing easy examples without graph use, leakage of relation pairs between training and test, visibility of the correct answer from a future position, incorrect record selection, unequal capacities, increasing index-scan cost with large $N$, and numerical instability. Countermeasures are three matched model arms, semantically disjoint data splits, source/record integrity tests, future-data mutation, full accounting of routing costs and comparisons only at equal task quality. Energy decrease does not guarantee correct answers, fewer active records do not guarantee lower total computation, and theoretical parallel depth does not guarantee measured device speed.
+
+Initial experiments will use synthetic data without real persons; no human participants, patient records or animal experiments are envisaged. If data types change, permissions will be reassessed; third-party licensed texts will not be used without permission. Source code is in a private repository; public scientific publications are listed in the references, and internal technical records are explicitly identified as unverified preliminary work. Records to be shared will additionally be audited for privacy and data-use conditions.
+
+\clearpage
+\section*{References}
+\small
+Attwell, D. and Laughlin, S. B. (2001). An energy budget for signaling in the grey matter of the brain. Journal of Cerebral Blood Flow \& Metabolism, 21(10), 1133--1145. \url{https://doi.org/10.1097/00004647-200110000-00001}
+
+Fusi, S., Drew, P. J. and Abbott, L. F. (2005). Cascade models of synaptically stored memories. Neuron, 45(4), 599--611. \url{https://doi.org/10.1016/j.neuron.2005.02.001}
+
+Gidon, A. et al. (2020). Dendritic action potentials and computation in human layer 2/3 cortical neurons. Science, 367(6473), 83--87. \url{https://doi.org/10.1126/science.aax6239}
+
+Hopfield, J. J. (1982). Neural networks and physical systems with emergent collective computational abilities. Proceedings of the National Academy of Sciences, 79(8), 2554--2558. \url{https://doi.org/10.1073/pnas.79.8.2554}
+
+Mallat, S. (1989). A theory for multiresolution signal decomposition: The wavelet representation. IEEE Transactions on Pattern Analysis and Machine Intelligence, 11(7), 674--693. \url{https://doi.org/10.1109/34.192463}
+
+Murray, J. D. et al. (2014). A hierarchy of intrinsic timescales across primate cortex. Nature Neuroscience, 17, 1661--1663. \url{https://doi.org/10.1038/nn.3862}
+
+Nakazawa, K. et al. (2002). Requirement for hippocampal CA3 NMDA receptors in associative memory recall. Science, 297(5579), 211--218. \url{https://doi.org/10.1126/science.1071795}
+
+Parikh, N. and Boyd, S. (2014). Proximal algorithms. Foundations and Trends in Optimization, 1(3), 127--239. \url{https://doi.org/10.1561/2400000003}
+
+Poirazi, P., Brannon, T. and Mel, B. W. (2003). Pyramidal neuron as two-layer neural network. Neuron, 37(6), 989--999. \url{https://doi.org/10.1016/S0896-6273(03)00149-1}
+
+Rao, R. P. N. and Ballard, D. H. (1999). Predictive coding in the visual cortex: A functional interpretation of some extra-classical receptive-field effects. Nature Neuroscience, 2, 79--87. \url{https://doi.org/10.1038/4580}
+
+Sarthi, P., Abdullah, S., Tuli, A., Khanna, S., Goldie, A. and Manning, C. D. (2024). RAPTOR: Recursive abstractive processing for tree-organized retrieval. International Conference on Learning Representations. \url{https://arxiv.org/abs/2401.18059}
+
+Teyler, T. J. and DiScenna, P. (1986). The hippocampal memory indexing theory. Behavioral Neuroscience, 100(2), 147--154. \url{https://doi.org/10.1037/0735-7044.100.2.147}
+
+Yang, S., Kautz, J. and Hatamizadeh, A. (2024). Gated Delta Networks: Improving Mamba2 with Delta Rule (arXiv:2412.06464). \url{https://arxiv.org/abs/2412.06464}
+
+Yuan, J. et al. (2025). Native Sparse Attention: Hardware-aligned and natively trainable sparse attention. Proceedings of the 63rd Annual Meeting of the Association for Computational Linguistics, 23078--23097. \url{https://doi.org/10.18653/v1/2025.acl-long.1126}
+\end{document}
