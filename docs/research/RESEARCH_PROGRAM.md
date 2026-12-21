@@ -102,3 +102,23 @@ Verified against the three repository equation maps (Core, Integrated, MREH); th
 | MREH map: isolated harness | Prefix causality versus integrated behavior | #34, #35 |
 
 The efficient delta solver, asynchronous graph updates, prototype potential and learned acquisition remain prospective; none is a demonstrated performance or correctness result.
+
+## Original v1.4 named equation inventory
+
+All 35 `eq:` labels extracted from the original English LaTeX source are grouped below. Coverage denotes a review destination, not proof or implementation completeness.
+
+| Equation labels (prefix `eq:`) | Issues |
+| --- | --- |
+| node, budget, storescope, arhead | #37, #44, #34, #57 |
+| residual, coarse, route, correction | #52, #36, #54 |
+| fixedroute, fixedkia | #36, #34 |
+| rd, version, prefetch, cache | #52, #56 |
+| dendrite, leaky, soma, state, 2x2, scan | #48, #45, #57 |
+| read, delta, deltaaff, deltaassoc | #34, #47, #57 |
+| commute, scaleloss, errorrec, errorbound | #52 |
+| twolevel | #36, #56 |
+| elig, plastic, consol | #55 |
+| lossmain, lossaux | #50, #51 |
+| cost | #44 |
+
+Original §21 and Appendix B also specify copy/MQAR, induction/parity, oracle routing, D/L/K ablations, conditional 10–100M parameter language-model comparisons and hardware measurements (#36, #44, #49–51). Later scoped contracts remain authoritative for their registered experiments.
