@@ -12,7 +12,8 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 ## Privacy and security
 - [x] Record preliminary connector-based credential-pattern review in [SECURITY_REVIEW.md](release/SECURITY_REVIEW.md). This is not the full audit.
 - [x] Inventory normal branch refs, known PR heads, tag refs and reachable commit trees; run selected pattern checks over file contents and issue/PR comments.
-- [ ] Resolve detection of historical non-noreply commit identities and residual full-surface review limitations.
+- [x] Record the owner's acceptance of the reported historical email exposure; retain existing Git history (see [security review](release/SECURITY_REVIEW.md)).
+- [ ] Resolve any independently identified third-party privacy issue and remaining full-surface review limitations.
 - [x] Review current binary files, basic PDF/image metadata and current Actions artifact listing.
 - [ ] Complete embedded metadata, historical logs and non-enumerable server-surface review where accessible.
 - [ ] Rotate any exposed credentials before publication; document remediation without reproducing secrets.
@@ -45,4 +46,9 @@ Inspected main at `4d831a5370b1a77e6d50fcd682f9d9ae995296b3`: four English PDFs,
 
 ## Extended audit checkpoint — 2026-12-22
 
-See [dated evidence and release gates](release/PRE_PUBLIC_AUDIT_2026-12-22.md). This extends—not replaces—the earlier checkpoint. The repository remains **private; visibility change is not authorized**. The unresolved historical email exposure requires a specific owner decision. No verified credential finding requires rotation within the selected reviewed scope; do not claim universal absence. No DOI, funding account or public access verification is asserted. The current research reference continues to show the Linux sealed-fingerprint mismatch; keep #34 open, do not relax scientific tests or merge #33 as part of release preparation.
+See [dated evidence and release gates](release/PRE_PUBLIC_AUDIT_2026-12-22.md). This extends—not replaces—the earlier checkpoint. The repository remains **private; visibility change is not authorized**. The owner subsequently accepted the reported historical email exposure; no history rewrite is planned for that reason. Remaining third-party privacy and full-surface review limitations are not waived. No verified credential finding requires rotation within the selected reviewed scope; do not claim universal absence. No DOI, funding account or public access verification is asserted. The current research reference continues to show the Linux sealed-fingerprint mismatch; keep #34 open, do not relax scientific tests or merge #33 as part of release preparation.
+
+## Visual consistency checkpoint — 2026-12-22
+
+- [x] Align the current public-facing SVG diagrams and banner with the Figure 1 scientific color palette and arrow conventions. See [visual standards](../assets/VISUAL_STANDARDS.md).
+- [ ] Independently review and redraw Figure 1 itself where its schematic notation is ambiguous; preserve source-era PDFs and figures until a separately versioned rebuild is approved.

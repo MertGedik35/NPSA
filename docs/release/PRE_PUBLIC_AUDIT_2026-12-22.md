@@ -32,3 +32,7 @@ Open issues #34–40 have distinct acceptance criteria: #34 replication/causal i
 4. After authorization and publication only: verify anonymous README, license, figure, PDF and source access. Archive the specifically approved snapshot; record a DOI only if one is assigned.
 
 No release date or public status is asserted. Scientific hypotheses, training, performance and protocol authorizations remain unchanged.
+
+## Follow-up — owner privacy decision and visual alignment (22 December 2026)
+
+The owner indicated that the reported historical email exposure is not a concern and accepts retaining history. This records the owner-decision portion of gate 1; third-party privacy and unavailable-surface limitations remain open. No change of visibility is authorized. Current README diagrams and the banner were restyled against Figure 1 without changing the stated scientific scope or the existing flow topology. See [visual standards](../../assets/VISUAL_STANDARDS.md). Historical PDFs and technical draft figures were not silently replaced.
