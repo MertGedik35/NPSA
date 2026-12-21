@@ -122,3 +122,15 @@ All 35 `eq:` labels extracted from the original English LaTeX source are grouped
 | cost | #44 |
 
 Original §21 and Appendix B also specify copy/MQAR, induction/parity, oracle routing, D/L/K ablations, conditional 10–100M parameter language-model comparisons and hardware measurements (#36, #44, #49–51). Later scoped contracts remain authoritative for their registered experiments.
+
+## MREH original PDF: detailed deferred research crosswalk
+
+| Original source | Review destination |
+| --- | --- |
+| §§13.5–14, Eqs. 17–23, synchronous equivalence proposition and S1–S7 | #53, #56 |
+| §15, Eq. 24, wrong-basin recall and X1–X3 counterexamples | #35, #53, #44 |
+| §25, Eqs. 31–34, prediction and budgeted correction | #54 |
+| §25, Eqs. 35–37, certified versus learned allocation and commutation | #52, #53, #54 |
+| §25, Eq. 38 and §25.7 five falsification gates | #44, #50, #54 |
+
+Reviewed against the original 24-page PDF text. This focused crosswalk does not certify every equation or proof in the note.
