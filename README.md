@@ -10,11 +10,19 @@
 
 ## An invitation to investigate
 
-NPSA is an independent research project seeking critical review, experimental collaboration and reproducible evidence. The two primary research documents are available below. The project is deliberately presented as a testable proposal, not a finished AI system or a claim of superiority.
+NPSA is an independent research project seeking critical review, experimental collaboration and reproducible evidence. The technical specification and MREH research note are linked below. A broader research proposal dated 11 November 2026 is planned for publication in Turkish and English. The project is deliberately presented as a testable proposal, not a finished AI system or a claim of superiority.
 
 **Read the proposals:** [Architecture specification (PDF)](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [MREH research note (PDF)](docs/research/NPSA_MREH_v0_3_1.pdf)
 
 **Join the investigation:** [Report a finding or propose an experiment](https://github.com/MertGedik35/NPSA/issues/new) · [Review existing research questions](https://github.com/MertGedik35/NPSA/issues)
+
+## Start here
+
+| Reader | Recommended starting point |
+| --- | --- |
+| New to NPSA | [Research vision](#the-research-vision) and [testable hypotheses](#testable-research-hypotheses) |
+| Researcher or academic | [Research documents](#research-documents) and [open research questions](#open-research-questions) |
+| Engineer or experimental collaborator | [Experimental status](#experimental-status) and [reproduction instructions](#reproduce-the-reference) |
 
 ## Why NPSA?
 
@@ -106,6 +114,8 @@ Each Core stage owns its own delta memory and structured scan state. The MREH gr
 
 ## Research documents
 
+The broader research proposal, *Nested Predictive State Architecture (NPSA): A Scientific Research Proposal for Multiscale Local Computation, Selective Memory Access and Relational State Updates* (Mert Gedik, 11 November 2026; English title translation), sets out H1–H4, controlled experiments and a conditional research plan. Publication of the proposal files is pending; the technical documents below describe the existing reference.
+
 | Document | Purpose |
 | --- | --- |
 | [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation gates |
@@ -130,7 +140,7 @@ The repository contains a scoped G0-Integrated D=2 reference connecting Core, KI
 | [MREH](src/npsa/mreh/) | Heterogeneous graph state, relational energies and dense finite-round proximal updates |
 | [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
 
-The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** The early training run predates subsequent parameter-definition corrections and cannot establish results for the corrected version. These are historical reported results, not a new independent replication.
+The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The integrated implementation adds 16 deterministic tests to the existing 154-test Core/KIA/MREH baseline. A registered tiny CPU/float64 experiment reduced next-token loss and achieved 100% diagnostic recall; however, graph-off and relation-disabled controls also achieved 100%. **Graph-specific relational benefit remains unconfirmed.** The early training run predates subsequent parameter-definition corrections and cannot establish results for the corrected version. These are historical reported results, not a new independent replication. The November research proposal additionally records 171 passing tests for the 2 November integrated version and 447 for a different 5 November version including experiment infrastructure. These counts are not additive and have not been independently re-run for this README. The formal three-arm scientific training and final evaluation remain incomplete.
 
 ### Evidence and reproducibility
 
@@ -152,6 +162,13 @@ The historical G0-Core report records 75 passing CPU tests on 2026-11-01. The in
 Multilevel functional-region organization requires a separate future specification and validation decision; it is not an automatic extension of G0.
 
 The next priority is independent review of G0 and a separately registered investigation capable of distinguishing relational mechanisms from controls. G1 and optimization must not begin automatically. Negative results and failed hypotheses are valuable research outcomes.
+
+### Immediate collaboration priorities
+
+1. Independently reproduce G0 numerical, causal and record-integrity checks against an identified commit.
+2. Review the three-arm MREH protocol for unseen relation combinations, leakage, capacity matching and statistical power before generating data or training.
+3. Review the G1 PRE protocol against flat Top-K and full scan, including all index, summary and record access costs.
+4. Develop a separate mathematical specification for multilevel functional regions and cross-scale consistency before implementing H4.
 
 ## Reproduce the reference
 
