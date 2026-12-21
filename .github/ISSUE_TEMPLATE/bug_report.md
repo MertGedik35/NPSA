@@ -1,10 +1,15 @@
 ---
-name: Implementation or documentation defect
-about: Report a reproducible defect or translation discrepancy
-title: "[Defect] "
+name: Bug report
+about: Report a reproducible software or numerical defect
+labels: 'bug'
 ---
-## Expected behavior
-## Observed behavior
-## Commit or document version
-## Minimal reproduction or exact passage
-## Evidence and impact
+
+## Expected and observed behavior
+
+## Reproduction steps
+
+## Commit and environment
+
+## Logs or minimal example
+
+Do not include credentials or private data. Report security vulnerabilities via SECURITY.md.

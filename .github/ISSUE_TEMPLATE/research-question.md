@@ -1,10 +1,15 @@
 ---
-name: Research question or mathematical critique
-about: Propose a falsifiable question, proof, counterexample or prior-art comparison
-title: "[Research] "
+name: Research question
+about: Propose or critique a scientific question
+labels: 'help wanted'
 ---
-## Question or claim
-## Document version, section and assumptions
-## Proposed analysis or counterexample
-## Evidence and falsification criteria
-## Related issues or literature
+
+## Research question and motivation
+
+## Related literature and existing issues
+
+## Assumptions and counterexamples
+
+## Proposed deliverable and falsification criteria
+
+Distinguish hypotheses from established results.

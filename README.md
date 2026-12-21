@@ -143,7 +143,7 @@ Counts are not additive and were not independently rerun for this README. The ea
 
 ### Current automated verification
 
-On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) passed **492/492 tests on Windows CPU** and **490/492 tests in each of three Linux environments**. The untrained example passed in all four environments. A platform-associated model-state fingerprint mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+The [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50915351553) at commit `bcf0280` passed **492/492 tests on Windows CPU** and **490/492 tests in each of three Linux environments**. All three usage examples passed in all four environments (12/12 executions). A platform-associated model-state fingerprint mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
 
 <details>
 <summary>Verification environment and reproducibility details</summary>
@@ -173,6 +173,8 @@ The subsequent [fixed-state diagnostic](https://github.com/MertGedik35/NPSA/issu
 These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
 
 ## Research roadmap
+
+[Explore the open research program by topic](docs/research/RESEARCH_PROGRAM.md) · [Browse all open issues](https://github.com/MertGedik35/NPSA/issues)
 
 | Research phase | Objective | Status |
 | --- | --- | --- |
