@@ -14,4 +14,17 @@ The following issues are invitations to independent review and collaboration, no
 | Contributor onboarding | [#46](https://github.com/MertGedik35/NPSA/issues/46) |
 | Publication coordination | [#40](https://github.com/MertGedik35/NPSA/issues/40) |
 
+## Deferred mathematical research from the original specifications
+
+| Source | Research topic |
+| --- | --- |
+| v1.4 §13; technical architecture Appendix F.1–F.4 | [#52](https://github.com/MertGedik35/NPSA/issues/52) Cross-scale consistency and reconstruction |
+| MREH §§13–16 | [#53](https://github.com/MertGedik35/NPSA/issues/53) Certified sparse updates |
+| MREH §25 | [#54](https://github.com/MertGedik35/NPSA/issues/54) Predictive reconstruction and budgeted correction |
+| v1.4 §15; MREH §17; Appendix F.5 | [#55](https://github.com/MertGedik35/NPSA/issues/55) Multiscale learning and consolidation |
+| v1.4 §§9–10,14–15 | [#56](https://github.com/MertGedik35/NPSA/issues/56) Memory lifecycle |
+| v1.4 §§12,16–17; MREH §§18,21 | [#57](https://github.com/MertGedik35/NPSA/issues/57) Parallel computation and output contracts |
+
+MREH §21 open questions O1–O7 map respectively to #53, #36, #52/#54, #35/#57, #55, #48/#57 and #44. These mappings preserve the distinction between current reference contracts and deferred hypotheses.
+
 Start with a related issue, identify your proposed deliverable, and coordinate overlapping work. Negative results and counterexamples are welcome. Preserve frozen contracts and registered evidence; experiment execution requires separate approval.
