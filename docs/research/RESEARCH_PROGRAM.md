@@ -81,3 +81,24 @@ The November 11 academic archive contains 28 entries, including inventory/checks
 | [NPSA_G0_INTEGRATION_CONTRACT.md](../../docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) | #45 |
 
 Historical mechanism-isolation H1 (structural causality) is not proposal H1 (selective access). The historical compatibility note is not a replacement for the later integration contract. Archive headings and repository paths were inspected; full equation-level and byte-identity audit remains outstanding.
+
+## Reference equation-level crosswalk
+
+Verified against the three repository equation maps (Core, Integrated, MREH); this is not an independent proof.
+
+| Reference | Review focus | Issues |
+| --- | --- | --- |
+| v1.4 Eq. 23 | Dendritic branch projection and activation | #48 |
+| Eqs. 24–27 | Leaky/soma state and lower-triangular map | #48, #45 |
+| Eq. 28 | Affine composition and prefix scan | #48, #57 |
+| Eqs. 29–30 | Causal read and delta write | #34, #47 |
+| Eqs. 31–32 | Row-affine composition and deferred WY/triangular solver | #47, #57 |
+| Appendix A | Tensor dimensions and query/key compatibility | #45 |
+| Integrated map A12/A13 | Bounded coefficients and time constants | #48, #45 |
+| Integrated map: shared KIA clock | Immutable snapshot, hard membership, exact pre-fusion publication | #34, #36, #45 |
+| Integrated map: late fusion | Graph output without feedback | #34, #35, #51 |
+| MREH map: energy equations | Cue, relation and change terms; prototype excluded in reference | #35, #54 |
+| MREH map: finite rounds | Synchronous proximal gradient, kink, internal autograd | #45, #53 |
+| MREH map: isolated harness | Prefix causality versus integrated behavior | #34, #35 |
+
+The efficient delta solver, asynchronous graph updates, prototype potential and learned acquisition remain prospective; none is a demonstrated performance or correctness result.
