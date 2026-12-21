@@ -237,3 +237,6 @@ Financial sustainability is intended to come from voluntary sponsorship, funded 
 
 **The objective is not to prove NPSA right. It is to discover whether the hypothesis survives rigorous investigation.**
 
+
+
+For a consolidated index of versioned scientific documents and replication materials, see the [Research publication index](docs/release/PUBLICATION_INDEX.md).
