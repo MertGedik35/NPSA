@@ -9,6 +9,7 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 - [ ] Align README, CONTRIBUTING and package metadata.
 
 ## Privacy and security
+- [x] Record preliminary connector-based credential-pattern review in [SECURITY_REVIEW.md](release/SECURITY_REVIEW.md). This is not the full audit.
 - [ ] Audit all branches, tags and reachable history for credentials, private identifiers and confidential material.
 - [ ] Review generated artifacts, experiment logs and PDF metadata.
 - [ ] Rotate any exposed credentials before publication; document remediation without reproducing secrets.
