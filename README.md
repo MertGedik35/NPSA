@@ -225,7 +225,7 @@ Support may include:
 - Financial sponsorship supporting the founder's research time, development and project sustainability.
 - Research grants and funded collaborations.
 - CPU/GPU access, cloud credits and experimental infrastructure.
-- Strategic partnerships, commissioned research and potential commercial licensing arrangements.
+- Strategic partnerships, commissioned research, consulting and commercial products or services built around NPSA.
 
 Financial support does not purchase scientific conclusions, favorable results, authorship or intellectual property rights. Research independence and transparent reporting of relevant conflicts of interest are essential. Commercial arrangements and intellectual property rights are subject to separate written agreements.
 
@@ -247,9 +247,13 @@ See the [research question register](docs/research/OPEN_QUESTIONS.md) for concre
 
 NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). No DOI or peer-review status is claimed.
 
-## Licensing status
+## Open science and open-source commitment
 
-Reuse terms are pending an explicit licensing decision. Public visibility alone does not grant an open-source license. The project welcomes scientific review while preserving the possibility of future commercial development and licensing, subject to applicable rights and contributor agreements. No commercial license or assignment of intellectual property is granted by this README.
+**Open Science. Open Source. Independent Research. Sustainable Innovation.**
+
+NPSA aims to enable academic and commercial use, modification, redistribution and collaborative development without mandatory licensing fees. The intended licensing model is Apache License 2.0 for original source code and Creative Commons Attribution 4.0 International (CC BY 4.0) for original scientific documents, subject to a rights review and publication of the applicable license files. Third-party materials retain their respective terms. Until those license files are published, this statement describes the intended policy rather than granting a license.
+
+Financial sustainability is intended to come from voluntary sponsorship, funded research, consulting, partnerships and optional products or services, not mandatory fees for exercising open-source rights.
 
 ---
 
