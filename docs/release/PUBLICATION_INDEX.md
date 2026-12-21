@@ -3,6 +3,7 @@
 This index identifies the existing research materials. It is not a peer-reviewed publication or a claim of independent replication.
 
 ## Primary documents
+- [Mathematical and technical architecture v2.3.1 (English review draft, PDF)](../research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) · [Editable sources and review notes](../research/technical-architecture-v2.3.1-draft/README.md)
 - [Scientific research proposal v1.7 (English translation draft, PDF)](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) · [LaTeX](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.tex)
 - [NPSA architecture specification v1.4 (PDF)](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [LaTeX](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex)
 - [MREH v0.3.1 (PDF)](../research/NPSA_MREH_v0_3_1.pdf) · [LaTeX](../research/NPSA_MREH_v0_3_1.tex)
@@ -19,11 +20,11 @@ This index identifies the existing research materials. It is not a peer-reviewed
 - [Open questions](../research/OPEN_QUESTIONS.md)
 
 ## Archival release status
-The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI has been assigned or verified. Additional research proposals, bibliography review, PDF metadata review and rights clearance remain pending. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
+The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI has been assigned or verified. Independent bibliography, translation and residual third-party rights and metadata review remain pending. Both English translation drafts are available. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
 
 ## Publication language policy
 
-The public repository will publish English-language research documents only. The English research proposal translation draft is available for review. The additional technical architecture document is pending translation and scientific review. Turkish source documents are retained privately by the author and will not be uploaded.
+The public repository will publish English-language research documents only. The English research proposal translation draft is available for review. The complete English technical architecture translation is available as a review draft; independent scientific and editorial review remains pending. Turkish source documents are retained privately by the author and will not be uploaded.
 
 ## Original PDF preflight — 2026-12-21
 
