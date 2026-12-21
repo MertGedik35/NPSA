@@ -18,7 +18,7 @@ Contact [Mert Gedik](https://github.com/MertGedik35) through his profile's avail
 
 For funded work, agree in writing on scope, budget, milestones, reporting, attribution and any applicable conflicts of interest. Distinguish financial support for research time from compute and other in-kind contributions. Publish relevant research outcomes and limitations, including negative results, subject to applicable agreements and third-party rights.
 
-Support does not purchase favorable conclusions, academic authorship, exclusive rights to open materials or authority to bypass scientific validation gates. No minimum donation or mandatory license fee applies.
+Support does not purchase favorable conclusions, academic authorship, exclusive rights to open materials or authority to bypass scientific validation requirements. No minimum donation or mandatory license fee applies.
 
 ## Payment channel status
 

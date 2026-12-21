@@ -6,9 +6,13 @@ Critical review, counterexamples, negative results and independent replication a
 
 1. Read the [specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf), [MREH note](docs/research/NPSA_MREH_v0_3_1.pdf) and applicable [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md).
 2. Open an issue describing the question, source version, assumptions, proposed method and falsification criteria.
-3. Agree on scope before substantial implementation or training. Do not silently alter frozen contracts or start G1.
+3. Agree on scope before substantial implementation or training. Do not silently alter frozen contracts or begin selective memory evaluation without separate authorization.
 4. For code changes, include focused tests and report exact commands, environment, commit, seeds and failures.
 5. For experiments, register controls, budgets, metrics and acceptance criteria before running. Preserve negative results and distinguish historical reports from independent replication.
+
+## Communication and terminology
+
+Use descriptive English titles for issues, pull requests, documentation and research phases. Define scientific acronyms on first use where needed, and keep established mechanism names, hypothesis labels and mathematical notation. Reserve legacy milestone, experiment and work-package identifiers for exact references to specifications, code and historical evidence. Do not rename or rewrite frozen artifacts solely to change terminology.
 
 ## Credit and rights
 

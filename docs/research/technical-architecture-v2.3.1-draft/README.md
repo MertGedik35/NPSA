@@ -2,13 +2,13 @@
 
 **Status:** Complete English translation, pending final technical and editorial review; not a new normative revision or a publication-ready document.
 
-This package translates the front matter, Sections 1–8, bibliography, and Technical Appendices A–F of NPSA-MTA-001, revision 2.3.1 (11 November 2026). It retains the source's frozen G0 evidence baseline and does not report newly executed validation or experiments.
+This package translates the front matter, Sections 1–8, bibliography, and Technical Appendices A–F of NPSA-MTA-001, revision 2.3.1 (11 November 2026). It retains the source's frozen reference implementation evidence baseline and does not report newly executed validation or experiments.
 
 ## Provenance
 
 - Original source PDF SHA-256: `4404cf589d8d36ccd64579a164e8e4a0cb693f2425d23e5b02facb4d708ff8de`
 - Original source Markdown SHA-256: `fe79a32338bde54cdd001e264fabad56b5d295c3f17b40831724c8a5391a4b4e`
-- Frozen G0 evidence commit: `6ac1a6379f05065715f625f96a20b5f63f8434d8`
+- Frozen reference evidence commit: `6ac1a6379f05065715f625f96a20b5f63f8434d8`
 - Original NPSA documentation: CC BY 4.0; third-party rights reserved.
 
 The Turkish source is not included. All five accompanying figure sources have English labels. The complete translation preserves all 59 source display-math blocks (including equation numbering), adjusting one Turkish prose label in math to English. All 98 source headings and four pseudocode blocks are represented. This is a translation check, not independent mathematical or scientific peer review. Bibliographic metadata and source-era evidence statuses are retained, not independently revalidated.
@@ -29,4 +29,4 @@ The Markdown is the editable text source, with the LaTeX output and figure files
 
 ## Internal consistency review — 21 December 2026
 
-Compared the English research proposal (PR #41), this technical architecture draft (PR #42), the G0 integration contract and the v1.4.1 KIA addendum. Reviewed statements agree on D=2, shared past-only block-start KIA selection, output-only MREH late fusion, joint G1 accuracy/byte thresholds, and historical software tests versus unconfirmed scientific benefits. H2 remains unconfirmed and H4 prospective. This targeted internal review is not a complete bilingual audit, independent peer review, bibliography verification or experiment rerun. Public research-draft publication need not await hypothesis confirmation; review limitations must remain visible.
+Compared the English research proposal (PR #41), this technical architecture draft (PR #42), the reference integration contract and the v1.4.1 KIA addendum. Reviewed statements agree on D=2, shared past-only block-start KIA selection, output-only MREH late fusion, joint selective memory evaluation accuracy/byte thresholds, and historical software tests versus unconfirmed scientific benefits. H2 remains unconfirmed and H4 prospective. This targeted internal review is not a complete bilingual audit, independent peer review, bibliography verification or experiment rerun. Public research-draft publication need not await hypothesis confirmation; review limitations must remain visible.

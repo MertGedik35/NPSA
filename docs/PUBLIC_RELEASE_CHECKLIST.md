@@ -28,11 +28,11 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 - [ ] Confirm active sponsorship account and payment eligibility before adding FUNDING.yml.
 - [ ] Verify public contact route and social preview.
 
-## Release gate
+## Publication approval
 - [ ] Owner reviews audit evidence and authorizes visibility change.
 - [ ] Verify anonymous access after publication.
 
-This checklist is not an audit result. G1 and new training remain outside release preparation.
+This checklist is not an audit result. Selective memory evaluation and new training remain outside release preparation.
 
 ## Final preparation checkpoint — 2026-12-21
 

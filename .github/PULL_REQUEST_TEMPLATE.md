@@ -9,4 +9,4 @@ Include exact commands, environment, tests and failures where applicable. For re
 - [ ] Changes respect agreed scope and frozen contracts.
 - [ ] Relevant tests or document checks are reported.
 - [ ] Limitations, attribution and third-party rights are disclosed.
-- [ ] No unapproved experiment or gate transition is implied.
+- [ ] No unapproved experiment or transition to a new research phase is implied.

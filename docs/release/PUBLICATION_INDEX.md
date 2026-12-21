@@ -8,7 +8,7 @@ This index identifies the existing research materials. It is not a peer-reviewed
 - [NPSA architecture specification v1.4 (PDF)](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [LaTeX](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex)
 - [MREH v0.3.1 (PDF)](../research/NPSA_MREH_v0_3_1.pdf) · [LaTeX](../research/NPSA_MREH_v0_3_1.tex)
 - [v1.4.1 addendum](../spec/NPSA_v1.4.1_ADDENDUM.md)
-- [G0 integration contract](../spec/NPSA_G0_INTEGRATION_CONTRACT.md)
+- [Reference integration contract](../spec/NPSA_G0_INTEGRATION_CONTRACT.md)
 - [MREH mechanism isolation contract](../spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md)
 
 ## Evidence and replication
@@ -18,6 +18,10 @@ This index identifies the existing research materials. It is not a peer-reviewed
 - [Integrated experiment card](../../reports/G0_INTEGRATION_EXPERIMENT_CARD.md)
 - [MREH isolation experiment card](../../reports/G0_MREH_MECHANISM_ISOLATION_EXPERIMENT_CARD.md)
 - [Open questions](../research/OPEN_QUESTIONS.md)
+
+## Historical terminology
+
+The public-facing roadmap uses descriptive phase names. Older specifications, experiment records and code retain the identifiers `G-1` (mathematical foundations), `G0` (reference implementation), `G1` (selective memory evaluation), `G2` (learning and scalability) and `G3` (hardware performance). These are aliases for the existing research phases, not new validation decisions. Legacy work-package and experiment identifiers are retained when needed to locate exact evidence. See the [historical reports directory](../../reports/) for the complete record.
 
 ## Archival release status
 The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI has been assigned or verified. Independent bibliography, translation and residual third-party rights and metadata review remain pending. Both English translation drafts are available. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
@@ -36,4 +40,4 @@ All four supplied originals were inspected locally. English specification: 29 pa
 - Original source SHA-256: `eeb2d906d90b88f651f271effa24d171140ce8ab367d0273280ae9d3e71fdfbc`. The source remains private.
 - English PDF: 15 A4 pages; SHA-256 `6b67780c36bc53fdfeaa5780ff4e02821060635c3053d5672ae7a4f68962b9dc`. LaTeX SHA-256: `a952a0bb47657fe2f8ec039115b78a0bd8288155b1d8ac32feff470213eefba4`.
 - Built with Tectonic 0.17.0; rebuild with `tectonic NPSA_Scientific_Research_Proposal_v1_7_EN.tex` (DejaVu fonts required). Layout inspected; no email-pattern matches in the rendered text/basic metadata, attachments, encryption or JavaScript detected. Independent translation accuracy, citation verification and rights review remain necessary before final publication.
-- No experiment, data generation, training, repository visibility change, or release gate authorization is implied.
+- No experiment, data generation, training, repository visibility change, or publication approval is implied.

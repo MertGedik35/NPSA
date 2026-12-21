@@ -9,7 +9,7 @@
 [![Software license](https://img.shields.io/badge/code-Apache%202.0-blue)](LICENSE)
 [![Research license](https://img.shields.io/badge/research-CC%20BY%204.0-blue)](LICENSES/CC-BY-4.0.txt)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](pyproject.toml)
-[![Stage](https://img.shields.io/badge/stage-G0%20reference-orange)](#experimental-status)
+[![Stage](https://img.shields.io/badge/stage-reference%20implementation-orange)](#experimental-status)
 
 [Research documents](#research-documents) · [Quick start](#quick-start) · [Architecture](#architecture-at-a-glance) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships)
 
@@ -21,7 +21,7 @@
 
 NPSA investigates an independent AI architecture combining local nonlinear computation, selective exact-record memory access and relational state updates. Inspired by biological information processing and mathematical multiresolution representations, it asks whether computation can be organized more selectively without sacrificing quality.
 
-**Current status:** a scoped G0 reference implementation and historical CPU evidence; not a validated replacement for existing architectures. Multiscale functional regions, efficiency gains and scientific novelty remain research questions.
+**Current status:** a scoped reference implementation and historical CPU evidence; not a validated replacement for existing architectures. Multiscale functional regions, efficiency gains and scientific novelty remain research questions.
 
 ![Proposed multiscale research vision](assets/npsa-research-vision.svg)
 
@@ -32,7 +32,7 @@ NPSA is neither a brain simulation nor a chip design.
 ## News
 
 - **2026-12-21:** English research proposal v1.7 and technical architecture v2.3.1 review drafts added; contribution and research support documentation expanded.
-- **2026-11:** G0 reference implementation and historical experimental reports documented.
+- **2026-11:** Reference implementation and historical experimental reports documented.
 
 ## Research documents
 
@@ -42,10 +42,10 @@ The broader research proposal, *Nested Predictive State Architecture (NPSA): A S
 | --- | --- |
 | [Scientific research proposal v1.7 (English translation draft)](docs/research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Research questions, H1–H4, experimental controls and conditional plan; translation and scientific review pending |
 | [Mathematical and technical architecture v2.3.1 (English review draft)](docs/research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Complete technical architecture, mathematical contracts and appendices; independent review pending |
-| [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation gates |
+| [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation stages |
 | [NPSA MREH v0.3.1](docs/research/NPSA_MREH_v0_3_1.pdf) | Foundational relational-energy research note |
 | [v1.4.1 addendum](docs/spec/NPSA_v1.4.1_ADDENDUM.md) | Frozen KIA timing, exact storage and routing contract |
-| [G0 integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) | Scoped reference integration |
+| [Reference integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) | Scoped reference integration |
 | [Core mathematical map](docs/G0_CORE_MATH.md) | Equation-to-code mapping |
 | [Integrated mathematical map](docs/G0_INTEGRATED_MATH.md) | Integrated equations, tensors and execution clocks |
 
@@ -76,18 +76,18 @@ python3 -m venv .venv
 .venv/bin/python -m pytest -ra
 ```
 
-Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment starts G1.
+Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment authorizes the next phase of selective memory evaluation.
 
 ## Architecture at a glance
 
-| Mechanism | Scoped G0 implementation |
+| Mechanism | Reference implementation |
 | --- | --- |
 | [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine recurrence and causal delta-rule associative memory |
 | [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and logical access-byte accounting |
 | [MREH](src/npsa/mreh/) | Heterogeneous relational graph states and dense finite-round proximal energy updates |
 | [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
 
-![Scoped G0 integrated architecture](assets/npsa-g0-architecture.svg)
+![Integrated reference architecture](assets/npsa-g0-architecture.svg)
 
 Each Core stage owns its own delta memory and structured scan state. MREH is ephemeral and does not feed back into Core or KIA. The [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) is authoritative.
 
@@ -97,7 +97,7 @@ D=2 processing stages and L=2 memory levels do not denote functional-region scal
 
 | Historical evidence | Reported result | Interpretation |
 | --- | --- | --- |
-| G0-Core, 1 Nov 2026 | 75 passing CPU tests | Local reference correctness |
+| Core reference, 1 Nov 2026 | 75 passing CPU tests | Local reference correctness |
 | Integrated implementation | 16 deterministic tests added to a 154-test baseline | Scoped integration checks |
 | Integrated version, 2 Nov | 171 passing tests | Historical version |
 | Experiment infrastructure version, 5 Nov | 447 passing tests | Different historical version |
@@ -107,10 +107,10 @@ Counts are not additive and were not independently rerun for this README. The ea
 
 ### Evidence and reproducibility
 
-- [G0-Core report](reports/G0_CORE_REPORT.md)
-- [G0-KIA implementation report](reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md)
+- [Core implementation report](reports/G0_CORE_REPORT.md)
+- [KIA implementation report](reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md)
 - [Registered integration experiment card and results](reports/G0_INTEGRATION_EXPERIMENT_CARD.md)
-- [G0-Integrated implementation report](reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md)
+- [Integrated implementation report](reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md)
 
 ## Testable research hypotheses
 
@@ -125,23 +125,23 @@ These are proposed acceptance conditions, not achieved results. Logical bytes ar
 
 ## Research roadmap
 
-| Gate | Research objective | Status |
+| Research phase | Objective | Status |
 | --- | --- | --- |
-| G-1 | Mathematical consistency and causal contracts | Specified; independent review welcome |
-| G0 | Numerical correctness, causality and reference implementation | Scoped implementation and historical evidence available; independent review needed |
-| G1 | Selective exact-record access benefit under matched budgets | Not started |
-| G2 | Larger controlled learning experiments and fair language-model comparisons | Pending earlier gates |
-| G3 | Real hardware cost, throughput, memory traffic and latency | Pending earlier gates |
+| Mathematical foundations | Mathematical consistency and causal contracts | Specified; independent review welcome |
+| Reference implementation | Numerical correctness, causality and reference implementation | Scoped implementation and historical evidence available; independent review needed |
+| Selective memory evaluation | Selective exact-record access benefit under matched budgets | Not started |
+| Learning and scalability | Larger controlled learning experiments and fair language-model comparisons | Pending earlier validation |
+| Hardware performance | Real hardware cost, throughput, memory traffic and latency | Pending earlier validation |
 
-Multilevel functional-region organization requires a separate future specification and validation decision; it is not an automatic extension of G0.
+Multilevel functional-region organization requires a separate future specification and validation decision; it is not an automatic extension of the reference implementation.
 
-The next priority is independent review of G0 and a separately registered investigation capable of distinguishing relational mechanisms from controls. G1 and optimization must not begin automatically. Negative results and failed hypotheses are valuable research outcomes.
+The next priority is independent review of the reference implementation and a separately registered investigation capable of distinguishing relational mechanisms from controls. Selective memory evaluation and optimization require separate approval. Negative results and failed hypotheses are valuable research outcomes.
 
 ## Research opportunities
 
 | Investigation | Concrete contribution |
 | --- | --- |
-| G0 independent replication | Run numerical, causal and record-integrity tests; report commit, environment and failures |
+| Independent reference replication | Run numerical, causal and record-integrity tests; report commit, environment and failures |
 | Mathematics | Check scan equivalence, stability and complexity; provide proofs or counterexamples |
 | MREH experiment design | Review three-arm protocol, unseen relations, leakage, capacity matching and statistical power |
 | PRE / KIA evaluation | Review matched-budget full-scan and flat Top-K baselines, including routing and storage costs |
@@ -149,7 +149,7 @@ The next priority is independent review of G0 and a separately registered invest
 | Future multiscale organization | Specify functional regions and cross-scale consistency before implementation |
 | Experimental infrastructure | Offer CPU/GPU access or collaborate on registered experiments |
 
-**Research entry points:** [G0 replication #34](https://github.com/MertGedik35/NPSA/issues/34) · [MREH #35](https://github.com/MertGedik35/NPSA/issues/35) · [Memory access #36](https://github.com/MertGedik35/NPSA/issues/36) · [Multiscale regions #37](https://github.com/MertGedik35/NPSA/issues/37) · [Prior art #38](https://github.com/MertGedik35/NPSA/issues/38) · [Compute collaboration #39](https://github.com/MertGedik35/NPSA/issues/39).
+**Research entry points:** [Independent replication #34](https://github.com/MertGedik35/NPSA/issues/34) · [MREH #35](https://github.com/MertGedik35/NPSA/issues/35) · [Memory access #36](https://github.com/MertGedik35/NPSA/issues/36) · [Multiscale regions #37](https://github.com/MertGedik35/NPSA/issues/37) · [Prior art #38](https://github.com/MertGedik35/NPSA/issues/38) · [Compute collaboration #39](https://github.com/MertGedik35/NPSA/issues/39).
 
 Start with the [research question register](docs/research/OPEN_QUESTIONS.md) and [contribution guide](CONTRIBUTING.md). [Open a research issue](https://github.com/MertGedik35/NPSA/issues/new) or [browse existing issues](https://github.com/MertGedik35/NPSA/issues). No specialized hardware is needed for theoretical review. Independent criticism and negative results are welcome. Agree on experimental scope and acceptance criteria before substantial implementation or training.
 

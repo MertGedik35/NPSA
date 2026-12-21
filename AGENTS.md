@@ -8,6 +8,10 @@
 - NPSA is independent: do not silently embed a Transformer or substitute attention/Transformer conventions for the frozen contracts.
 - The currently implemented software contains **G0-Core, G0-KIA, dense G0-MREH and the scoped first D=2 late-fusion G0-Integrated reference**. Its tiny training/recall run is not evidence of graph-specific benefit, general language modeling, G1 performance or final architecture status.
 
+## Public communication
+
+Use descriptive English research-phase names in public-facing prose, issue and pull-request titles, templates and diagrams. Preserve scientific acronyms, hypothesis identifiers, mathematical notation, exact code and file paths, frozen contracts and historical evidence. The publication index maps legacy phase identifiers to readable names. Naming changes must not imply scientific progress or authorization.
+
 ## Development order
 
 1. Preserve and rerun existing **75 G0-Core tests**; keep the original historical report unchanged.
