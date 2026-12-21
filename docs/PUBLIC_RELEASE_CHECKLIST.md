@@ -16,13 +16,15 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 
 ## Scientific publication
 - [ ] Verify PDF/source versions, document links, bibliography and attribution.
-- [ ] Publish approved English-language proposals only; retain Turkish originals privately.
-- [ ] Record release commit and evidence status; do not imply peer review or independent replication.
+- [x] English-only publication package staged on main: four English PDFs; Turkish originals retained privately.
+- [x] Record historical evidence status and review-draft limitations in the publication index; final public release commit remains to be recorded.
 - [ ] Deposit approved release in an archival service and record assigned DOI only after confirmation.
 
 ## Community and funding
 - [ ] Review existing issues for overlap with #34–40.
-- [ ] Enable Discussions if desired.
+- [x] Add issue templates, pull request template, conduct guidelines and contribution entry points.
+- [x] Document research support and funding routes without unverified payment links.
+- [ ] Enable Discussions if desired (optional; currently disabled).
 - [ ] Confirm active sponsorship account and payment eligibility before adding FUNDING.yml.
 - [ ] Verify public contact route and social preview.
 
@@ -31,3 +33,7 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 - [ ] Verify anonymous access after publication.
 
 This checklist is not an audit result. G1 and new training remain outside release preparation.
+
+## Final preparation checkpoint — 2026-12-21
+
+Inspected main at `4d831a5370b1a77e6d50fcd682f9d9ae995296b3`: four English PDFs, complete non-truncated tree, community files and research support documentation. PRs #41 and #42 merged as research review drafts. Independent bilingual, bibliography and third-party provenance reviews remain incomplete. Historical author email exposure remains because remote history was not rewritten; see the security review. No new experiments or full security certification are claimed. Discussions, payment enrollment and DOI are optional follow-up items, not scientific prerequisites. Owner must explicitly accept residual privacy and review limitations before changing visibility.
