@@ -3,6 +3,7 @@
 This index identifies the existing research materials. It is not a peer-reviewed publication or a claim of independent replication.
 
 ## Primary documents
+- [Technical architecture v2.3.1 — editorial r1 (PDF)](../research/technical-architecture-v2.3.1-editorial-r1/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) · [Sources and rebuild record](../research/technical-architecture-v2.3.1-editorial-r1/README.md) — 49 pages; SHA-256 `18e14e1881752ac92d769d15d9952a945764c0fc2aef1a1b95b493e8de9253ec`. Three confirmed bibliographic corrections and five restyled diagrams; no scientific change.
 - [Mathematical and technical architecture v2.3.1 (English review draft, PDF)](../research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) · [Editable sources and review notes](../research/technical-architecture-v2.3.1-draft/README.md)
 - [Scientific research proposal v1.7 (English translation draft, PDF)](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) · [LaTeX](../research/NPSA_Scientific_Research_Proposal_v1_7_EN.tex)
 - [NPSA architecture specification v1.4 (PDF)](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [LaTeX](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.tex)
@@ -12,6 +13,8 @@ This index identifies the existing research materials. It is not a peer-reviewed
 - [MREH mechanism isolation contract](../spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md)
 
 ## Evidence and replication
+- [Reproduction guide](../REPRODUCIBILITY.md)
+- [Report directory index](../../reports/README.md)
 - [Core report](../../reports/G0_CORE_REPORT.md)
 - [KIA report](../../reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md)
 - [Integrated report](../../reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md)

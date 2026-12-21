@@ -1,0 +1,18 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", dpi=220, pad="0.12", nodesep="0.22", ranksep="0.30", fontname="DejaVu Sans", fontsize=11];
+ node [shape=box,style="rounded,filled",fillcolor="#EEF2F6",color="#52657B",fontname="DejaVu Sans",fontsize=10.5, margin="0.13,0.10"];
+ edge [arrowsize=0.55,color="#52657B",fontname="DejaVu Sans",fontsize=9.3];
+ x [label="Token x_t\nEmbedding H⁰",fillcolor="#EBF4FF",color="#0750D9"];
+ kia [label="Shared KIA\nblock-start Top-W",fillcolor="#FFF5D7",color="#C98208"];
+ s1 [label="Stage 1\nKIA Top-K + Δ memory\nDendrite + 2×2 state",fillcolor="#DDFCE6",color="#168339"];
+ s2 [label="Stage 2\nKIA Top-K + Δ memory\nDendrite + 2×2 state",fillcolor="#DDFCE6",color="#168339"];
+ h [label="H² (pre-graph)\nCausal final state",fillcolor="#D9FAF4",color="#008A80"];
+ g [label="Dense MREH\nR synchronous rounds",fillcolor="#FCE7EF",color="#A93669"];
+ out [label="H_fused = H²+P_rel z\nLogit / output",fillcolor="#EBF4FF",color="#0750D9"];
+ pub [label="Exact record at end\nAtomic publication with H²",fillcolor="#FFF5D7",color="#C98208"];
+ x->s1->s2->h; h->g->out; h->out [label="residual",constraint=false];
+ kia->s1 [label="same C_c"];
+ kia->s2 [label="same C_c"];
+ h->pub [color="#C98208"]; out->pub [style=dashed,label="after final logit"];
+ pub->kia [style=dashed,constraint=false,label="next block only"];
+}

@@ -43,7 +43,7 @@ NPSA is neither a brain simulation nor a chip design. One long-term question is 
   <em>Figure 1 — NPSA core architecture hypothesis.</em>
 </p>
 
-The figure illustrates the proposed core architecture, not a validated model or the complete integrated implementation. Processing depth and memory hierarchy are design dimensions, not fixed architectural constants. For the precise read/write timing, direction of state coupling and PRE selection boundaries, see the [figure interpretation notes](docs/release/EDITORIAL_ERRATA.md#figure-1--interpretation-boundaries).
+The figure illustrates the proposed core architecture, not a validated model or the complete integrated implementation. Processing depth and memory hierarchy are design dimensions, not fixed architectural constants. For an editable, explicitly causal companion diagram, see the [technical vector view](assets/npsa-core-hypothesis.svg) ([Graphviz source](assets/npsa-core-hypothesis.dot)). For the precise read/write timing, direction of state coupling and PRE selection boundaries, see the [figure interpretation notes](docs/release/EDITORIAL_ERRATA.md#figure-1--interpretation-boundaries).
 
 ### Key architectural principles
 
@@ -84,7 +84,7 @@ The broader research proposal, *Nested Predictive State Architecture (NPSA): A S
 | Document | Purpose |
 | --- | --- |
 | [Scientific research proposal v1.7 (English translation draft)](docs/research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Research questions, H1–H4, experimental controls and conditional plan; translation and scientific review pending |
-| [Mathematical and technical architecture v2.3.1 (English review draft)](docs/research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Complete technical architecture, mathematical contracts and appendices; independent review pending |
+| [Mathematical and technical architecture v2.3.1 — editorial r1 (English review draft)](docs/research/technical-architecture-v2.3.1-editorial-r1/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Complete technical architecture, mathematical contracts and appendices; independent review pending |
 | [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation stages |
 | [NPSA MREH v0.3.1](docs/research/NPSA_MREH_v0_3_1.pdf) | Foundational relational-energy research note |
 | [v1.4.1 addendum](docs/spec/NPSA_v1.4.1_ADDENDUM.md) | Frozen KIA timing, exact storage and routing contract |
@@ -121,6 +121,8 @@ python3 -m venv .venv
 
 For a small untrained CPU forward pass, run `python examples/reference.py` using the activated environment (or its Python executable). See the [example source](examples/reference.py). Expected logits shape: `(1, 5, 17)`. This is a usage demonstration, not a training result or benchmark.
 
+The full suite has a known Linux-only historical fingerprint mismatch (see below). For exact historical environment instructions and non-training diagnostics, see the [reproduction guide](docs/REPRODUCIBILITY.md).
+
 Dependencies are defined in [pyproject.toml](pyproject.toml). The predefined controlled integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment authorizes the next phase of selective memory evaluation.
 
 ## Experimental status
@@ -142,7 +144,7 @@ On 21 December 2026, [automated reference checks](https://github.com/MertGedik35
 <details>
 <summary>Verification environment and reproducibility details</summary>
 
-On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) at commit `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) at commit `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. A tensor-level comparison shows 55 differing randomly initialized tensors and 28 matching deterministic tensors; [read-only diagnostic procedure](docs/REPRODUCIBILITY.md) records the next isolation step. These checks do not establish scientific benefit or model quality.
 
 </details>
 

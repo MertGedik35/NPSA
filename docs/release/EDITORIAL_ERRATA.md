@@ -2,6 +2,8 @@
 
 Date: 22 December 2026. These corrections apply to the dated research materials as identified; frozen source files and historical reports are unchanged. This is not a new mathematical revision.
 
+The separately versioned [editorial r1](../research/technical-architecture-v2.3.1-editorial-r1/README.md) incorporates the three confirmed bibliography fixes and aligns the five technical diagrams; the original source-era draft remains available.
+
 ## Bibliography — confirmed corrections
 
 | Affected document | Correction | Verification |
@@ -24,7 +26,7 @@ The README figure is a conceptual illustration of the v1.4 core hypothesis, not 
 - D and L are symbolic design dimensions. The frozen first reference uses two learned stages and a root-plus-chunk store; these are not architecture-wide maxima. Its KIA block-start selection and read visibility are defined by the addendum and integration contract.
 - Figure 1 intentionally excludes MREH late fusion and future specialized functional regions. The integrated reference diagram covers the scoped implementation; its dense, ephemeral relational graph does not feed back into Core or KIA.
 
-Use [v1.4](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf), [v1.4.1](../spec/NPSA_v1.4.1_ADDENDUM.md), and the [integration contract](../spec/NPSA_G0_INTEGRATION_CONTRACT.md) as authoritative sources. The PNG is retained pending a separately reviewed vector or other corrected rendering.
+Use [v1.4](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf), [v1.4.1](../spec/NPSA_v1.4.1_ADDENDUM.md), and the [integration contract](../spec/NPSA_G0_INTEGRATION_CONTRACT.md) as authoritative sources. The author-selected PNG remains Figure 1. A separate [editable technical vector companion](../../assets/npsa-core-hypothesis.svg) makes the causal ordering and coupling direction explicit; it is a schematic and awaits independent review.
 
 ## Historical references
 

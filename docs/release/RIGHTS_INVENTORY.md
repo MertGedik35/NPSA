@@ -9,7 +9,7 @@ Updated 22 December 2026. Owner confirmed authority to release original NPSA sof
 | 61 source files, 65 test files, 3 scripts and 1 example | Original NPSA implementation per owner confirmation; Apache-2.0. No vendored dependency directory or external dataset/model checkpoint found in the tree. |
 | 45 docs paths and 37 reports | Original scientific materials under CC BY 4.0; preserve dated evidence, author and contributors; third-party quotations and citations retain their rights. |
 | Four English PDFs and source files | NPSA-authored specifications and translations; exact identities in [publication index](PUBLICATION_INDEX.md). Drafts are not independently certified translations. |
-| Five public branding/architecture assets | Original project branding and illustration materials per owner scope; Figure 1 is an author-selected AI-generated conceptual illustration. Item-level source history/rights of the logo, banner, diagrams and generated figure still require owner confirmation. |
+| Five public branding/architecture assets | Original project branding and illustration materials per owner scope; Figure 1 is an author-selected AI-generated conceptual illustration. On 22 December 2026 the owner confirmed publication rights for the logo, main architecture figure and other drawings, and confirmed that they contain no unauthorized third-party material. This is owner attestation, not independent provenance certification. |
 | Five technical draft figure PNGs and matching DOT sources | NPSA diagrams with editable sources; generated rendering outputs, not evidence of an experiment. |
 | LICENSE and LICENSES/CC-BY-4.0.txt, historical license drafts | Canonical license texts or historical records, not relicensed as original research. |
 | CI actions and external libraries | Separately obtained dependencies; upstream terms apply. |
@@ -29,7 +29,7 @@ This list is not an SBOM of a resolved environment. Distribution wheels may incl
 
 ## Remaining clearance
 
-- Confirm authorship/permissions for the specific visual assets and any external copied text, figures, code or data (including historical versions); do not infer permission from repository ownership.
+- Review any external copied text, code or data (including historical versions) and associated permissions; visual asset rights have been confirmed by the owner as above.
 - Confirm all contributors' rights where applicable and preserve attribution. A filename inventory and selected provenance-marker scan cannot prove originality.
 - Bibliography corrections and review boundaries are recorded in [editorial errata](EDITORIAL_ERRATA.md). Full source-to-claim review is pending.
 

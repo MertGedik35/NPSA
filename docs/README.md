@@ -5,7 +5,7 @@ NPSA is an independent research investigation, not a validated alternative to ex
 | Start here | Purpose |
 | --- | --- |
 | [Research proposal](research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Motivation, hypotheses and proposed experiments |
-| [Technical architecture](research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Mathematical definitions and reference design |
+| [Technical architecture](research/technical-architecture-v2.3.1-editorial-r1/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Mathematical definitions and reference design |
 | [Publication index](release/PUBLICATION_INDEX.md) | All primary documents, provenance and historical terminology |
 | [Editorial errata](release/EDITORIAL_ERRATA.md) | Citation corrections and conceptual figure interpretation |
 | [Reference example](../examples/reference.py) | Small untrained CPU forward pass |
@@ -13,6 +13,13 @@ NPSA is an independent research investigation, not a validated alternative to ex
 | [Open questions](research/OPEN_QUESTIONS.md) | Independent review and falsification opportunities |
 | [Contribution guide](../CONTRIBUTING.md) | How to submit evidence, criticism and code |
 | [Research support](release/RESEARCH_SUPPORT.md) | Financial and in-kind collaboration |
+
+## Detailed navigation
+
+- [Reproduction guide](REPRODUCIBILITY.md): install, smoke test, historical environment, fingerprint diagnostics.
+- [Historical evidence and reports](../reports/README.md): dated implementation records and experiment cards.
+- [Protocol proposals](proposals/README.md): provisional designs and decision records, not accepted experimental evidence.
+- [Release checklist](PUBLIC_RELEASE_CHECKLIST.md): rights, privacy, research-draft and publication gates.
 
 ## Research status
 

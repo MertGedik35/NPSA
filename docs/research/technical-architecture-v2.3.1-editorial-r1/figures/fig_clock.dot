@@ -1,0 +1,12 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", dpi=220, pad=0.12, nodesep=0.22, ranksep=0.26];
+ node [shape=box,style="rounded,filled",fillcolor="#EEF2F6",color="#52657B",fontname="DejaVu Sans",fontsize=10.5,margin="0.11,0.09"];
+ edge [color="#52657B",arrowsize=0.58,fontname="DejaVu Sans",fontsize=9.8];
+ a [label="Previous block\nH²_(s_c−1)",fillcolor="#D9FAF4",color="#008A80"];
+ b [label="s_c: fetch S_c\nprepare Top-W",fillcolor="#FFF5D7",color="#C98208"];
+ c [label="Each t: 2 stages\nTop-K / Δ read-write\nMREH and logit",fillcolor="#DDFCE6",color="#168339"];
+ d [label="e_c: final\nlogit complete",fillcolor="#EBF4FF",color="#0750D9"];
+ e [label="Atomic publication\nS_(c+1)",fillcolor="#FFF5D7",color="#C98208"];
+ f [label="Next block\nnew record visible",fillcolor="#FFF5D7",color="#C98208"];
+ a->b->c->d->e->f;
+}

@@ -1,0 +1,34 @@
+digraph NPSA {
+graph [rankdir=TB, bgcolor="white", pad=0.22, nodesep=0.32, ranksep=0.48, fontname="DejaVu Sans", labelloc=t, label="NPSA core architecture hypothesis\nLearned depth D and memory depth L are independent design dimensions", fontsize=20, fontcolor="#152238"];
+node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin="0.12,0.10", color="#52657B", fillcolor="#EEF2F6", fontcolor="#152238"];
+edge [fontname="DejaVu Sans", fontsize=10, color="#52657B", arrowsize=.7, penwidth=1.5];
+input [label="Causal input tokens\nToken + position embedding", fillcolor="#EBF4FF",color="#0750D9"];
+subgraph cluster_stage {
+label="Learned processing stage ℓ  •  repeat for ℓ = 0, …, D−1"; color="#AAB9C9"; style="rounded"; fontname="DejaVu Sans"; fontsize=16; fontcolor="#152238";
+H [label="Input representation H⁽ℓ⁾ₜ",fillcolor="#EBF4FF",color="#0750D9"];
+query [label="Query and write features\nq, k, v, β",fillcolor="#EBF4FF",color="#0750D9"];
+prev [label="Stage-local associative memory\nMₜ₋₁",fillcolor="#F1E8FF",color="#7022D2"];
+read [label="Causal read\nrₜ = Mₜ₋₁ qₜ",fillcolor="#F1E8FF",color="#7022D2"];
+write [label="Delta-rule write\nMₜ = Mₜ₋₁ + β(v − Mₜ₋₁ k)kᵀ",fillcolor="#F1E8FF",color="#7022D2"];
+pre [label="Budgeted PRE\nQuery-conditioned coarse context + selected detail",fillcolor="#FFEBD8",color="#D95913"];
+dend [label="Dendritic branches\npₜ = Σⱼ Vⱼ φⱼ(WⱼH + Uⱼr + Qⱼc + bⱼ)",fillcolor="#DDFCE6",color="#168339"];
+scan [label="Structured affine scan\nzₜ₊₁ = Tₜ zₜ + ξₜ\nLower-triangular 2×2 per coordinate\nDendritic state → integrated state (not reverse)",fillcolor="#D9FAF4",color="#008A80"];
+norm [label="Project + residual + normalization\nH⁽ℓ⁺¹⁾ₜ = Norm(H⁽ℓ⁾ₜ + Oℓ zₜ)",fillcolor="#EBF4FF",color="#0750D9"];
+H->query; H->dend; H->norm [label="residual"];
+query->read [color="#7022D2"]; query->write [color="#7022D2"]; prev->read [color="#7022D2"]; prev->write [color="#7022D2"]; read->write [label="read first",style=dashed]; write->prev [label="next token only",style=dashed,constraint=false,color="#7022D2"];
+query->pre [color="#D95913"]; read->dend [color="#7022D2"]; pre->dend [color="#D95913"]; dend->scan [color="#168339"]; scan->norm [color="#008A80"];
+{rank=same;prev;query;}
+{rank=same;read;pre;}
+}
+subgraph cluster_store {
+label="Context-specific episodic store (L levels)"; color="#C98208"; style="rounded"; fontname="DejaVu Sans"; fontsize=15; fontcolor="#70430A";
+root [label="Root summary + address index\nPast records only",fillcolor="#FFF5D7",color="#C98208"];
+selection [label="Bounded selection\nBlock shortlist ≤ w; token selection ≤ K",fillcolor="#FFEBD8",color="#D95913"];
+details [label="Selected subordinate details\nExact records / residual codes",fillcolor="#FFF5D7",color="#C98208"];
+root->selection [color="#C98208"]; selection->details [color="#D95913"];
+}
+input->H [color="#0750D9"]; query->selection [color="#D95913",constraint=false]; root->pre [label="coarse",color="#C98208",constraint=false]; details->pre [label="selected only",color="#C98208",constraint=false];
+output [label="Vocabulary projection\nAutoregressive next-token distribution",fillcolor="#EBF4FF",color="#0750D9"];
+pub [label="Publish completed block\nExact input tokens + final-stage summary / index",fillcolor="#FFF5D7",color="#C98208"];
+norm->output [label="after final learned stage D",color="#0750D9"]; norm->pub [label="final stage only",color="#C98208"]; output->pub [style=dashed,label="after block output"]; pub->root [style=dashed,label="next block only",constraint=false,color="#C98208"];
+}

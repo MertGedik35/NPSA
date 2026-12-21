@@ -4,7 +4,8 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 
 ## Rights and licensing
 - [x] Record source/material inventory and named direct dependencies in [rights inventory](release/RIGHTS_INVENTORY.md).
-- [ ] Confirm item-level rights including visual assets and third-party exceptions.
+- [x] Owner confirmed publication rights for logo, architecture figure and other drawings (22 December 2026).
+- [ ] Review remaining third-party text, code, data and historical attribution exceptions.
 - [x] Owner confirmed rights to release original code under Apache-2.0 and original scientific documents under CC BY 4.0.
 - [x] Add canonical license texts, explicit scope and retained third-party notices.
 - [x] Align README, CONTRIBUTING and package metadata.
@@ -20,7 +21,8 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 
 ## Scientific publication
 - [x] Record PDF and source identities, inspect relative file targets and document confirmed [editorial errata](release/EDITORIAL_ERRATA.md).
-- [ ] Complete independent bibliography, bilingual review, attribution and corrected draft rebuilds.
+- [x] Rebuild a separately versioned technical editorial draft for three confirmed bibliography corrections and five aligned diagrams.
+- [ ] Complete independent bibliography, bilingual review and attribution.
 - [x] English-only publication package staged on main: four English PDFs; Turkish originals retained privately.
 - [x] Record historical evidence status and review-draft limitations in the publication index; final public release commit remains to be recorded.
 - [ ] Deposit approved release in an archival service and record assigned DOI only after confirmation.
@@ -51,4 +53,5 @@ See [dated evidence and release gates](release/PRE_PUBLIC_AUDIT_2026-12-22.md). 
 ## Visual consistency checkpoint — 2026-12-22
 
 - [x] Align the current public-facing SVG diagrams and banner with the Figure 1 scientific color palette and arrow conventions. See [visual standards](../assets/VISUAL_STANDARDS.md).
-- [ ] Independently review and redraw Figure 1 itself where its schematic notation is ambiguous; preserve source-era PDFs and figures until a separately versioned rebuild is approved.
+- [x] Add editable causal companion diagram and keep author-selected original Figure 1 intact.
+- [ ] Independently review both views against the mathematical specification.
