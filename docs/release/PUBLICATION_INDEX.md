@@ -19,3 +19,14 @@ This index identifies the existing research materials. It is not a peer-reviewed
 
 ## Archival release status
 The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI has been assigned or verified. Additional research proposals, bibliography review, PDF metadata review and rights clearance remain pending. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
+
+## Additional Turkish publications awaiting binary upload
+
+Both dated 2026-11-11; preserve the supplied original bytes. These are complementary research documents, not replacements for frozen specifications.
+
+| Original filename | SHA-256 | Status |
+| --- | --- | --- |
+| NPSA_Bilimsel_Arastirma_Onerisi_v1_7.pdf | eeb2d906d90b88f651f271effa24d171140ce8ab367d0273280ae9d3e71fdfbc | Pending upload and version metadata reconciliation |
+| NPSA_Matematiksel_Teknik_Mimari_v2_3_1.pdf | 4404cf589d8d36ccd64579a164e8e4a0cb693f2425d23e5b02facb4d708ff8de | Pending upload |
+
+The technical document identifies historical evidence baseline main@6ac1a6379f05065715f625f96a20b5f63f8434d8 (2026-11-05). Neither document establishes new experimental results. English translations remain pending.
