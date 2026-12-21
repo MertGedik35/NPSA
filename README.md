@@ -1,98 +1,44 @@
 # NPSA — Nested Predictive State Architecture
 
-**An open research initiative investigating brain-inspired, multiscale local computation, selective memory access and relational state updates for artificial intelligence.**
+**Open Science. Open Source. Independent Research. Sustainable Innovation.**
 
 ![Research status](https://img.shields.io/badge/research-experimental-blue)
 ![Validation](https://img.shields.io/badge/validation-G0%20reference-orange)
 ![Contributions](https://img.shields.io/badge/contributions-welcome-brightgreen)
 
-[Research documents](#research-documents) · [Experimental status](#experimental-status) · [Reproduce](#reproduce-the-reference) · [Contribute](#call-for-research-collaboration)
-
-## An invitation to investigate
-
-NPSA is an independent research project seeking critical review, experimental collaboration and reproducible evidence. The technical specification and MREH research note are linked below. A broader research proposal dated 11 November 2026 is planned for publication in Turkish and English. The project is deliberately presented as a testable proposal, not a finished AI system or a claim of superiority.
-
-**Read the proposals:** [Architecture specification (PDF)](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [MREH research note (PDF)](docs/research/NPSA_MREH_v0_3_1.pdf)
-
-**Join the investigation:** [Report a finding or propose an experiment](https://github.com/MertGedik35/NPSA/issues/new) · [Review existing research questions](https://github.com/MertGedik35/NPSA/issues)
-
-## Start here
-
-| Reader | Recommended starting point |
-| --- | --- |
-| New to NPSA | [Research vision](#the-research-vision) and [testable hypotheses](#testable-research-hypotheses) |
-| Researcher or academic | [Research documents](#research-documents) and [open research questions](#open-research-questions) |
-| Engineer or experimental collaborator | [Experimental status](#experimental-status) and [reproduction instructions](#reproduce-the-reference) |
-
-## Why NPSA?
-
-Must an intelligent system actively process every available detail to produce a useful answer? Can it maintain a coarse representation of its context, recover relevant details on demand, and update relationships locally without sacrificing accuracy?
-
-NPSA investigates these questions through an independent architecture candidate rather than a mandatory Transformer extension. Its inspiration comes from local nonlinear dendritic computation, hippocampal indexing, multiple memory timescales, and mathematical multiresolution representations. These are sources of design hypotheses, not claims of biological equivalence.
-
-The long-term ambition is to understand whether selective access, nested representations and relational state dynamics can improve the quality–cost trade-off of learned computation. NPSA is neither a biological brain simulation nor a physical chip design.
+[Research documents](#research-documents) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships) · [Origin story](#authors-note--the-origin-of-npsa)
 
 ## The research vision
 
-The long-term hypothesis is that local computational units can form specialized functional regions, exchanging summaries and addresses and selectively opening relevant details rather than activating every region for every task. This is a proposed organizational principle, not an implemented multilevel architecture.
+**What if an AI system could develop increasingly specialized computational regions without activating every region for every task?**
+
+NPSA investigates an independent AI architecture combining local nonlinear computation, nested representations, selective memory access and relational state updates. Inspired by biological information processing and mathematical multiresolution representations, it asks whether computation can be organized more selectively without sacrificing quality.
 
 ```mermaid
 flowchart LR
- A[Local computation] --> B[Summary and address]
- B --> C[Selective detail access]
- C --> D[Relational state update]
- D --> E[Resummarize]
- E -. proposed cross-scale reuse .-> A
+ subgraph N["Nested computational organization"]
+ direction LR
+ A["Local units"] --> B["Regional summaries"]
+ B --> C["Selective detail access"]
+ C --> D["Relational update"]
+ D --> E["Updated summaries"]
+ E -. proposed cross-scale reuse .-> B
+ end
+ classDef active fill:#126b78,color:#fff,stroke:#126b78
+ class C,D active
 ```
 
-The current G0 reference has D=2 learned processing stages and L=2 memory levels. Neither denotes the number of functional-region scales. G0–G3 are evaluation gates, not architectural layers.
+*Conceptual vision, not an implemented multilevel system. NPSA is neither a brain simulation nor a chip design. Scientific novelty and performance advantages remain unestablished.*
 
-## Testable research hypotheses
+[Read the architecture specification (PDF)](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [Read the MREH research note (PDF)](docs/research/NPSA_MREH_v0_3_1.pdf)
 
-| Hypothesis | Proposed evaluation |
+## Architecture at a glance
+
+| Mechanism | Role |
 | --- | --- |
-| H1 — Selective memory access | Against full scan and per-token flat Top-K on identical records: at most 2 percentage points accuracy loss against each, and at least 10% fewer logical access bytes than flat Top-K, with at least three seeds. |
-| H2 — Relational contribution | Test unseen relation combinations against graph-output-off and relation-disabled controls; fix practical and statistical thresholds before data generation. |
-| H3 — Causality and integrity | Reject benefit claims if causality, record integrity or source fidelity fails. |
-| H4 — Multiscale organization | Compare future selective functional regions with all-region activation at matched quality; define cross-scale consistency and total resource cost before implementation. |
-
-These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
-
-## Progressive Relational Expansion (PRE / KIA)
-
-**Progressive Relational Expansion (PRE)** is a central mechanism investigated in the v1.4 specification: maintain an addressable coarse representation, select a bounded number of relevant details, expand them, and use them to correct the active state.
-
-```mermaid
-flowchart TD
-    A[Input and causal query] --> B[Coarse context and index]
-    B --> C[Budgeted detail selection]
-    C --> D[Selected exact records or residuals]
-    A --> E[Local nonlinear computation]
-    D --> E
-    F[Causal associative memory] --> E
-    E --> G[Structured state evolution]
-    G --> H[Output representation]
-```
-
-*Conceptual PRE flow; not a complete execution graph of the integrated implementation.*
-
-The initial architecture separates learned processing depth from memory hierarchy depth, uses causal delta-rule associative memory and structured affine state transitions, and retains autoregressive output. The episodic store is restricted to the current task or session.
-
-A complementary research direction, **MREH**, investigates heterogeneous relational graph states and energy-based updates. Its foundational research note and the scoped integration contract must be distinguished from the original v1.4 specification.
-
-## Architectural positioning
-
-The following is a comparison of design emphasis, not a benchmark or a novelty determination.
-
-| Research family | Typical mechanism | NPSA question |
-| --- | --- | --- |
-| Transformers | Attention over token representations | Can bounded detail access preserve useful context? |
-| Structured state-space models | Structured recurrent state evolution | Can nested access and local nonlinear computation complement recurrence? |
-| Delta-rule memory (e.g. DeltaNet) | Learned associative memory updates | Can exact session-local retrieval complement fast associative memory? |
-| Hierarchical retrieval | Coarse-to-fine selection | Can selected detail participate in learned state computation? |
-| Relational energy models | Energy-based state refinement | Does explicit relational refinement add measurable benefit? |
-
-These families overlap with NPSA. A systematic prior-art review and controlled comparisons are required before claiming originality or superiority.
+| Core | Nonlinear dendritic features, structured affine recurrence and causal delta-rule associative memory |
+| PRE / KIA | Coarse-to-fine access to bounded, exact session-local records |
+| MREH | Heterogeneous relational graph states and energy-based refinement |
 
 ### Scoped G0 reference architecture
 
@@ -111,6 +57,19 @@ flowchart LR
 ```
 
 Each Core stage owns its own delta memory and structured scan state. The MREH graph is ephemeral and does not feed back into Core or KIA in this reference. The diagram omits tensor-level details; the integration contract is authoritative.
+
+The reference has D=2 processing stages and L=2 memory levels; neither denotes functional-region scales. PRE (Progressive Relational Expansion) is a proposed mechanism for selecting and expanding relevant detail to correct active state. The current flat block-start scan costs approximately O(Nr); logical access bytes are not physical memory traffic. Related work includes Transformers, structured state-space models, DeltaNet, hierarchical retrieval and relational energy models; systematic prior-art review is needed.
+
+## Testable research hypotheses
+
+| Hypothesis | Proposed evaluation |
+| --- | --- |
+| H1 — Selective memory access | Against full scan and per-token flat Top-K on identical records: at most 2 percentage points accuracy loss against each, and at least 10% fewer logical access bytes than flat Top-K, with at least three seeds. |
+| H2 — Relational contribution | Test unseen relation combinations against graph-output-off and relation-disabled controls; fix practical and statistical thresholds before data generation. |
+| H3 — Causality and integrity | Reject benefit claims if causality, record integrity or source fidelity fails. |
+| H4 — Multiscale organization | Compare future selective functional regions with all-region activation at matched quality; define cross-scale consistency and total resource cost before implementation. |
+
+These are proposed acceptance conditions, not achieved results. Logical bytes are not physical memory traffic. The current flat block-start index scan costs approximately O(Nr), where N is the visible record count and r the routing key dimension.
 
 ## Research documents
 
@@ -163,12 +122,19 @@ Multilevel functional-region organization requires a separate future specificati
 
 The next priority is independent review of G0 and a separately registered investigation capable of distinguishing relational mechanisms from controls. G1 and optimization must not begin automatically. Negative results and failed hypotheses are valuable research outcomes.
 
-### Immediate collaboration priorities
+## Research opportunities
 
-1. Independently reproduce G0 numerical, causal and record-integrity checks against an identified commit.
-2. Review the three-arm MREH protocol for unseen relation combinations, leakage, capacity matching and statistical power before generating data or training.
-3. Review the G1 PRE protocol against flat Top-K and full scan, including all index, summary and record access costs.
-4. Develop a separate mathematical specification for multilevel functional regions and cross-scale consistency before implementing H4.
+| Investigation | Concrete contribution |
+| --- | --- |
+| G0 independent replication | Run numerical, causal and record-integrity tests; report commit, environment and failures |
+| Mathematics | Check scan equivalence, stability and complexity; provide proofs or counterexamples |
+| MREH experiment design | Review three-arm protocol, unseen relations, leakage, capacity matching and statistical power |
+| PRE / KIA evaluation | Review matched-budget full-scan and flat Top-K baselines, including routing and storage costs |
+| Neuroscience and prior art | Identify relevant literature and misleading biological analogies |
+| Future multiscale organization | Specify functional regions and cross-scale consistency before implementation |
+| Experimental infrastructure | Offer CPU/GPU access or collaborate on registered experiments |
+
+Start with the [research question register](docs/research/OPEN_QUESTIONS.md) and [contribution guide](CONTRIBUTING.md). [Open a research issue](https://github.com/MertGedik35/NPSA/issues/new) or [browse existing issues](https://github.com/MertGedik35/NPSA/issues). No specialized hardware is needed for theoretical review. Independent criticism and negative results are welcome. Agree on experimental scope and acceptance criteria before substantial implementation or training.
 
 ## Reproduce the reference
 
@@ -190,50 +156,56 @@ python3 -m venv .venv
 
 Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment starts G1.
 
-## Call for research collaboration
+## Sponsorship and partnerships
 
-NPSA originated as an independent investigation. I am opening this work to the wider research community because meaningful evaluation requires perspectives, expertise and computational resources beyond those available to one individual. My current access to experimental hardware is limited.
+Help sustain independent research. Financial support can fund Mert Gedik's research time, development, experimental compute and reproducibility work. Individuals, laboratories, foundations and companies are welcome to discuss sponsorship, grants, cloud credits, commissioned research, consulting and strategic partnerships.
 
-I welcome researchers, academics, engineers, students, independent contributors and research laboratories who are interested in investigating the hypothesis — including those who disagree with it.
+**[Contact Mert Gedik](https://github.com/MertGedik35)** through the contact channels on his profile. For non-confidential compute or research collaboration, [open an issue](https://github.com/MertGedik35/NPSA/issues/new). A direct payment or GitHub Sponsors channel has not yet been configured; do not post confidential proposals in public issues.
 
-| Area | Valuable contributions |
-| --- | --- |
-| Neuroscience and cognitive science | Assess biological motivation and identify misleading analogies |
-| Mathematics and theoretical ML | Check derivations, stability, complexity and counterexamples |
-| Architecture research | Identify prior work, stronger baselines and discriminating ablations |
-| Software engineering | Review correctness, causality, numerical tests and reproducibility |
-| Experimental research | Independently replicate results and design controlled experiments |
-| Computing resources | Provide access to suitable CPU/GPU environments or collaborate on registered experiments |
+Support does not purchase favorable conclusions, authorship or intellectual property rights. Relevant conflicts of interest should be disclosed; commercial arrangements are separate written agreements.
 
-Start with the [research documents](#research-documents), browse [open issues](https://github.com/MertGedik35/NPSA/issues), or submit a [pull request](https://github.com/MertGedik35/NPSA/pulls). A useful contribution can be a single counterexample, a relevant paper, a reproducible failure, or a careful mathematical correction. No specialized hardware is required for many forms of review.
+## Author's Note — The Origin of NPSA
 
-### Where to start
+NPSA did not begin with a mathematical equation, a research paper, or an attempt to improve an existing AI architecture.
 
-1. Read the architecture specification or MREH note, depending on your expertise.
-2. Identify a specific assumption, equation, implementation behavior, baseline or experiment worth investigating.
-3. Open an issue with the relevant document version or commit, your reasoning, and a proposed verification method. Include reproducible evidence when available.
-4. Discuss experimental scope and acceptance criteria before undertaking substantial implementation or training work.
+It began with a simple observation.
 
-Independent criticism is as welcome as implementation support. Contributors do not need to endorse the architecture to participate. Researchers with access to computational resources are invited to collaborate on controlled experiments; hardware access is not a prerequisite for theoretical review.
+When looking at a microchip under an electron microscope, I was fascinated by how increasingly complex structures emerged as the magnification increased. What appeared to be a tiny physical object contained an extraordinary world of interconnected structures, almost like a universe within a universe.
 
-## Sponsorship, funding and strategic partnerships
+This led me to a question:
 
-NPSA is an independent research initiative seeking sustainable financial support as well as scientific collaboration. I welcome discussions with individual sponsors, research institutions, foundations, technology companies and potential commercial partners.
+**If we can create such deeply nested and organized structures in the physical world, why couldn't we explore similar principles in the digital world?**
 
-Support may include:
+Could information and computation be organized into increasingly complex structures, from small local units to larger specialized regions? Could a system access the depth of its knowledge selectively, rather than processing every available detail for every task?
 
-- Financial sponsorship supporting the founder's research time, development and project sustainability.
-- Research grants and funded collaborations.
-- CPU/GPU access, cloud credits and experimental infrastructure.
-- Strategic partnerships, commissioned research, consulting and commercial products or services built around NPSA.
+These questions led me toward the human brain.
 
-Financial support does not purchase scientific conclusions, favorable results, authorship or intellectual property rights. Research independence and transparent reporting of relevant conflicts of interest are essential. Commercial arrangements and intellectual property rights are subject to separate written agreements.
+I began exploring how biological systems process information, form memories, learn, organize specialized regions, and coordinate activity across multiple scales. I became particularly interested in whether some of these principles could inspire a fundamentally different mathematical architecture for artificial intelligence.
 
-**Interested in supporting NPSA?** Contact [Mert Gedik](https://github.com/MertGedik35) through the contact channels available on his profile. Please do not post confidential commercial proposals in public issues.
+At the same time, I questioned the growing dependence of AI on computational power, hardware capacity, energy consumption, and increasingly expensive infrastructure.
 
-## Open research questions
+Rather than continuously increasing computational resources, could we rethink how computation itself is organized?
 
-See the [research question register](docs/research/OPEN_QUESTIONS.md) for concrete entry points in mathematics, causality, relational ablation, prior art and cost accounting. See [CONTRIBUTING.md](CONTRIBUTING.md) for the review and experiment workflow.
+My intention was not to simulate the human brain, design a physical chip, or simply optimize an existing Transformer. It was to investigate an independent AI architecture with its own mathematical foundations, learning mechanisms, memory organization, and computational principles.
+
+This is how the Nested Predictive State Architecture (NPSA) emerged.
+
+I do not claim to have discovered a superior architecture. NPSA is a research hypothesis that must be challenged, tested, and independently evaluated.
+
+As an independent researcher with limited access to experimental hardware and resources, I recognize that meaningful scientific progress requires collaboration across disciplines.
+
+That is why I have chosen to open NPSA to the world.
+
+I invite researchers, scientists, mathematicians, engineers, students, institutions, and anyone driven by curiosity to investigate this idea together. I also welcome sponsors and strategic partners who wish to support the long-term sustainability of this research.
+
+I believe that curiosity should not be limited by academic titles, institutional affiliations, financial resources, or access to technology.
+
+Whether NPSA succeeds, evolves into something entirely different, or proves its own hypotheses wrong, the knowledge gained through this journey should benefit everyone.
+
+**Think simply. Question deeply. Build boldly.**
+
+**Mert Gedik**  
+Independent Researcher · Originator of NPSA
 
 ## Scientific principles
 
@@ -258,3 +230,4 @@ Financial sustainability is intended to come from voluntary sponsorship, funded 
 ---
 
 **The objective is not to prove NPSA right. It is to discover whether the hypothesis survives rigorous investigation.**
+
