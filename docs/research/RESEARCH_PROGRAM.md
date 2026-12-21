@@ -58,3 +58,26 @@ Coverage means a topic has an issue, not that its mathematics or implementation 
 - Independent work is welcome under applicable licenses. Official registered experiments and changes to frozen contracts require maintainer review.
 
 This is a section-level coverage index, not an exhaustive equation-by-equation or archive verification. Historical experiment cards and reports require a separate detailed crosswalk; no scientific gate is changed here.
+
+## Historical contract and experiment-card crosswalk
+
+The November 11 academic archive contains 28 entries, including inventory/checksum files and PDF/TeX pairs. The following maps selected normative and evidence documents to review tasks, not new execution gates.
+
+| Repository source | Review issue |
+| --- | --- |
+| [G0_MREH_H1_STRUCTURAL_CAUSALITY_PROOF_OBLIGATIONS_2026-11-04.md](../../reports/G0_MREH_H1_STRUCTURAL_CAUSALITY_PROOF_OBLIGATIONS_2026-11-04.md) | #34 |
+| [G0_MREH_STRUCTURAL_CAUSALITY_AND_REFERENCE_CORRECTNESS_AUDIT_2026-11-04.md](../../reports/G0_MREH_STRUCTURAL_CAUSALITY_AND_REFERENCE_CORRECTNESS_AUDIT_2026-11-04.md) | #34 |
+| [G0_EXPERIMENT_CARD.md](../../reports/G0_EXPERIMENT_CARD.md) | #34 |
+| [G0_INTEGRATION_EXPERIMENT_CARD.md](../../reports/G0_INTEGRATION_EXPERIMENT_CARD.md) | #34 |
+| [NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md](../../docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md) | #35 |
+| [G0_MREH_MECHANISM_ISOLATION_EXPERIMENT_CARD.md](../../reports/G0_MREH_MECHANISM_ISOLATION_EXPERIMENT_CARD.md) | #35 |
+| [G0_MREH_WP5_STATISTICAL_CONTRACT_POST_MERGE_VERIFICATION_2026-11-04.md](../../reports/G0_MREH_WP5_STATISTICAL_CONTRACT_POST_MERGE_VERIFICATION_2026-11-04.md) | #35 |
+| [G0_MREH_PR28_REGISTERED_DATASET_IDENTITY_POST_MERGE_VERIFICATION_2026-11-05.md](../../reports/G0_MREH_PR28_REGISTERED_DATASET_IDENTITY_POST_MERGE_VERIFICATION_2026-11-05.md) | #35 |
+| [NPSA_v1.4.1_ADDENDUM.md](../../docs/spec/NPSA_v1.4.1_ADDENDUM.md) | #36 |
+| [G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md](../../reports/G0_KIA_IMPLEMENTATION_REPORT_2026-11-01.md) | #36 |
+| [G0_CORE_MATH.md](../../docs/G0_CORE_MATH.md) | #45 |
+| [G0_INTEGRATED_MATH.md](../../docs/G0_INTEGRATED_MATH.md) | #45 |
+| [G0_MREH_MATH.md](../../docs/G0_MREH_MATH.md) | #45 |
+| [NPSA_G0_INTEGRATION_CONTRACT.md](../../docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) | #45 |
+
+Historical mechanism-isolation H1 (structural causality) is not proposal H1 (selective access). The historical compatibility note is not a replacement for the later integration contract. Archive headings and repository paths were inspected; full equation-level and byte-identity audit remains outstanding.
