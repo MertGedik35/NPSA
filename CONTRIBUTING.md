@@ -15,3 +15,7 @@ Critical review, counterexamples, negative results and independent replication a
 Credit prior work and contributors. Academic authorship is determined by substantive contributions and agreement, not automatically by a pull request. Do not submit third-party material without permission. By submitting a contribution, you agree to license material you have authority to contribute under the applicable terms in [LICENSING.md](LICENSING.md). Identify any third-party exceptions explicitly.
 
 Keep discussions respectful and evidence-focused.
+
+## Community entry points
+
+Use the [issue templates](https://github.com/MertGedik35/NPSA/issues/new/choose) for research questions, replication and defects. Consult the [publication index](docs/release/PUBLICATION_INDEX.md) for all four English research PDFs and the [community conduct guidelines](CODE_OF_CONDUCT.md). For financial or in-kind collaboration, see [research support](docs/release/RESEARCH_SUPPORT.md).
