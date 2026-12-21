@@ -80,6 +80,7 @@ The broader research proposal, *Nested Predictive State Architecture (NPSA): A S
 | Document | Purpose |
 | --- | --- |
 | [Scientific research proposal v1.7 (English translation draft)](docs/research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Research questions, H1–H4, experimental controls and conditional plan; translation and scientific review pending |
+| [Mathematical and technical architecture v2.3.1 (English review draft)](docs/research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Complete technical architecture, mathematical contracts and appendices; independent review pending |
 | [NPSA v1.4 — technical specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | Original architecture hypothesis, mathematics, related work and validation gates |
 | [NPSA MREH v0.3.1](docs/research/NPSA_MREH_v0_3_1.pdf) | Foundational relational-energy research note |
 | [v1.4.1 addendum](docs/spec/NPSA_v1.4.1_ADDENDUM.md) | Frozen KIA timing, exact storage and routing contract |
