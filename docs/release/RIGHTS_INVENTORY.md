@@ -27,6 +27,12 @@ Updated 22 December 2026. Owner confirmed authority to release original NPSA sof
 
 This list is not an SBOM of a resolved environment. Distribution wheels may include separately licensed software. Retain corresponding notices; audit the exact resolved binaries and transitive dependencies before redistributing them. No bundled environment is staged in the repository.
 
+## Supplemental provenance check — 22 December 2026
+
+The supplied historical G0 package (November 2026, ten archive entries) was checked separately: eight text files were scanned for copyright, SPDX, copied/adapted/reproduced-from, permission and third-party markers. The sole match was a mathematical discussion of permission to skip gradient evaluation, not a rights notice. This package is not a current repository snapshot and contains no implementation source files. Default-branch connector searches for copyright, SPDX and copied/adapted/third-party markers returned no results, including terms known to exist in the rights inventory; these searches therefore provide no reliable negative evidence.
+
+The owner attestations above and the earlier reachable-history inventory remain the basis for the release scope. No new third-party rights exception was established by this supplemental check. Independent source comparison and historical attribution clearance remain open.
+
 ## Remaining clearance
 
 - Review any external copied text, code or data (including historical versions) and associated permissions; visual asset rights have been confirmed by the owner as above.
