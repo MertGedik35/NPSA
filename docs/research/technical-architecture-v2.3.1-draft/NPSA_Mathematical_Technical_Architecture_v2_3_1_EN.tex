@@ -41,6 +41,44 @@
 \makeatother
 \usepackage{xcolor}
 \usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
 \usepackage{longtable,booktabs,array}
 \usepackage{calc} % for calculating minipage widths
 % Correct order of tables after \paragraph or \subparagraph
@@ -81,6 +119,7 @@
 % get rid of language-specific shorthands (see #6817):
 \let\LanguageShortHands\languageshorthands
 \def\languageshorthands#1{}
+\usepackage{xurl}
 \usepackage{mathtools}
 \usepackage{fancyhdr}
 \usepackage{etoolbox}
@@ -91,7 +130,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\footnotesize NPSA / Mathematical and Technical Architecture}
-\fancyhead[R]{\footnotesize Translation in progress}
+\fancyhead[R]{\footnotesize English review draft}
 \fancyfoot[C]{\thepage}
 \setlength{\headheight}{16pt}
 \ifLuaTeX
@@ -113,8 +152,8 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Mathematical and Technical Architecture Document ---
-Incomplete English Translation Draft}
+\subtitle{Mathematical and Technical Architecture Document --- English
+Translation --- Review Draft}
 \author{}
 \date{11 November 2026}
 
@@ -126,14 +165,13 @@ Incomplete English Translation Draft}
 \tableofcontents
 }
 \setstretch{1.15}
-\textbf{TRANSLATION IN PROGRESS --- NOT FOR FINAL PUBLICATION.} This
-English draft presently covers the front matter and Sections 1--3.10 of
-the source revision 2.3.1. Subsequent sections, appendices,
-illustrations not used here, and references remain to be translated and
-reviewed. Cross-references to those sections are retained. Original NPSA
-documentation is licensed under CC BY 4.0; third-party rights are
-reserved. The frozen source date and evidence status are not changed by
-translation.
+\textbf{COMPLETE ENGLISH TRANSLATION --- REVIEW DRAFT, NOT FOR FINAL
+PUBLICATION.} This document covers the front matter, Sections 1--8,
+references, and Technical Appendices A--F of source revision 2.3.1. The
+translation preserves the source evidence status and is pending final
+technical and editorial review. Original NPSA documentation is licensed
+under CC BY 4.0; third-party rights are reserved. The frozen source date
+and evidence status are not changed by translation.
 
 \textbf{Document identifier:} \texttt{NPSA-MTA-001}\\
 \textbf{Document revision:}
@@ -1688,5 +1726,1945 @@ identical model weights, initialization seeds, tokenizer, data sequence,
 numerical environment and configuration. The difference in scope between
 the general NPSA contract and particular G0 code is not turned into an
 implicit equality assumption.
+
+\section{4. Components, State Structures and
+Interfaces}\label{components-state-structures-and-interfaces}
+
+\subsection{4.1. Tensor, data type and lifetime
+contract}\label{tensor-data-type-and-lifetime-contract}
+
+Table 2 presents the frozen mathematics alongside the implemented
+\textbf{initial G0-Integrated} interface. The batch size is \texttt{B}
+and token sequence length is \texttt{T}; sessions carry entirely
+independent clocks, stores and fast memories. In the implementation,
+batch and time axes are added to the scalar/dimensional final axes of
+the mathematics.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Object
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Shape / data type
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ownership and lifetime
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Code interface
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Token and absolute position & \texttt{{[}B,T{]}\ int64};
+\texttt{1\textless{}=t\textless{}=T\_max} & Input; position is not reset
+at block boundaries & \texttt{IntegratedNPSA} \\
+Embedding / \texttt{H\^{}(ell)} & \texttt{{[}B,T,d\_model{]}\ float} &
+Token and two-stage flow & \texttt{IntegratedNPSA} /
+\texttt{NPSAStage} \\
+Fast memory \texttt{M\_fast\^{}(ell)} &
+\texttt{{[}B,d\_value,d\_fast{]}\ float} & Per stage; throughout session
+& \texttt{fast\_memory} \\
+Scan \texttt{s\^{}(ell)} & \texttt{{[}B,d\_state,2{]}\ float} & Per
+stage; across tokens & \texttt{scan\_state} \\
+KIA block snapshot & Root + visible \texttt{N\_c} exact records &
+Immutable throughout block; session-local &
+\texttt{SessionStore.snapshot} \\
+Shared shortlist \texttt{C\_c} & \texttt{{[}min(W,N\_c){]}\ int64} &
+Shared by both stages; temporary within block &
+\texttt{prepare\_block} \\
+KIA stage read & \texttt{{[}B,T,d\_context{]}\ float} & Separate for
+each stage and token & \texttt{read\_prepared} \\
+Dendrite / scan & \texttt{d\_state}; \texttt{{[}...,d\_state,3{]}}
+coefficients & Separate learnable module in each stage &
+\texttt{DendriticOperator} / \texttt{scan} \\
+MREH \texttt{z\_a}, \texttt{q\_a} & \texttt{{[}...,d\_a{]}},
+\texttt{{[}...,m\_a{]}} float & Temporary per token; node-specific &
+\texttt{DenseMREHReference} \\
+Fused \texttt{H\^{}fused} & \texttt{{[}B,T,d\_model{]}\ float} & Output
+path only & \texttt{fused\_hidden} \\
+Logits & \texttt{{[}B,T,vocab\_size{]}\ float} & Autoregressive
+prediction & \texttt{vocabulary\_head} \\
+\end{longtable}
+
+Initially, \texttt{M\_0=0}, \texttt{s\_0=0} for each stage and the
+session has an empty root summary. Execution does not begin until
+\texttt{B\_route}, \texttt{B\_exec}, \texttt{W}, \texttt{K}, all
+positive dimensions, \texttt{tau\_min}, \texttt{Delta}, \texttt{eta} and
+\texttt{R} are validated. \texttt{d\_route}, \texttt{d\_fast},
+\texttt{d\_value}, \texttt{d\_model}, \texttt{d\_context}, and
+\texttt{d\_state} \textbf{need not be equal}. KIA store keys and
+fast-memory keys inhabit different vector spaces.
+
+\subsection{4.2. Exact-record format and integrity
+checks}\label{exact-record-format-and-integrity-checks}
+
+In the frozen contract, \texttt{RootRecord} contains at least
+\texttt{session\_id}, \texttt{store\_version},
+\texttt{encoder\_version}, \texttt{chunk\_count}, increasing
+\texttt{chunk\_ids}, \texttt{root\_summary}, and arrays of
+\texttt{store\_key}, \texttt{chunk\_summary} and \texttt{record\_nbytes}
+for visible blocks. {[}G{]} \textbf{The code additionally requires}
+\texttt{token\_span} (\texttt{int64{[}N,2{]}}) and
+\texttt{record\_store\_version} (\texttt{int64{[}N{]}}).
+\texttt{ChunkRecord} contains \texttt{chunk\_id}, \texttt{session\_id},
+\textbf{one-based and inclusive} \texttt{token\_start,token\_end},
+complete \texttt{int64\ token\_ids}, \texttt{tokenizer\_version},
+\texttt{source\_id}, optional source byte range/byte contents, a
+\texttt{SHA-256} hash, \texttt{store\_version},
+\texttt{encoder\_version}, \texttt{key}, \texttt{summary}, and
+\texttt{record\_nbytes}. It must satisfy
+\texttt{len(token\_ids)=token\_end-token\_start+1}. Even if the source
+byte range is present, \textbf{byte-exact} fidelity cannot be claimed
+without actual \texttt{source\_bytes}; only token-exact fidelity can be
+checked.
+
+Complete source records are not reconstructed from summaries. Source
+content and metadata are deterministically serialized, and the hash is
+verified on read. Inconsistency in identity, version, position, offset
+or the full record produces a hard error (\textbf{fail-closed}); a
+predicted token cannot be presented as the actual record. Content not
+retained in the store is not considered accessible merely because its
+hash exists. For bit/byte-identical hashes, the concrete serializer,
+data type, byte order, tensor shape and tokenizer version must be fixed.
+The deterministic serialization rule of the code examined is explicitly
+provided in Technical Appendix E; no other private document is required.
+
+\subsubsection{4.2.1. Exact shapes of root record fields for implemented
+G0}\label{exact-shapes-of-root-record-fields-for-implemented-g0}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+G0 \texttt{RootRecord} field
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Type/shape
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Meaning and invariant
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{session\_id}, \texttt{encoder\_version} & Nonempty strings &
+Session/encoder identity of root; different versions cannot be mixed \\
+\texttt{store\_version}, \texttt{chunk\_count} & Integers & Atomic
+publication version and visible record count \texttt{N} \\
+\texttt{chunk\_ids} & \texttt{int64{[}N{]}} & Increasing, zero-based
+immutable block identifiers \\
+\texttt{token\_span} & \texttt{int64{[}N,2{]}} & \textbf{One-based,
+inclusive} start/end positions of complete token records \\
+\texttt{record\_store\_version} & \texttt{int64{[}N{]}} & Store version
+at which each exact record was published \\
+\texttt{root\_summary} & \texttt{float{[}d\_summary{]}} & Mean of all
+record summaries for \texttt{N\textgreater{}0}; learned
+\texttt{empty\_summary} for \texttt{N=0} \\
+\texttt{store\_key} & \texttt{float{[}N,d\_route{]}} & Normalized
+routing keys of records \\
+\texttt{chunk\_summary} & \texttt{float{[}N,d\_summary{]}} & Learned
+summary of each published block \\
+\texttt{record\_nbytes} & \texttt{int64{[}N{]}} & Deterministically
+serialized sizes of records \\
+\end{longtable}
+
+These shapes and fields are the \textbf{exact schema of the current G0
+implementation} for \texttt{SessionStore}. \texttt{RootRecord} also
+establishes that the root level is a \emph{flat index}, not a
+recursively descending multilevel tree. Each publication changes
+\texttt{RootRecord} and the exact record set \textbf{together}. The
+root's \texttt{token\_span} and the records'
+\path{token_start/token_end} fields, and \texttt{record\_store\_version}
+and exact record versions, must be mutually verified.
+
+\subsection{4.3. KIA, block clock and API
+pre/postconditions}\label{kia-block-clock-and-api-prepostconditions}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{KIAReference.prepare\_block(snapshot,\ expected\_encoder\_version,\ width=W,\ k=K,\ previous\_hidden,\ policy)}:
+  Uses only previously published records and the past final-stage state;
+  computes one \texttt{StableTopW}. The applicable \texttt{K} limit is
+  stored in that prepared object; the current block's tokens are not
+  used in the query.
+\item
+  \texttt{KIAReference.read\_prepared(prepared,\ token\_hidden,\ execution\_chunk\_size=B\_exec)}:
+  Computes \texttt{StableTopK} and the softmax over selected final
+  scores from the prepared shared \texttt{C\_c} and stored \texttt{K};
+  opens the necessary exact records with integrity checks; returns a
+  \texttt{d\_context} vector and access counters. \texttt{K=0} yields a
+  root-only result. \texttt{K} is not a fresh argument on every read.
+\item
+  \texttt{delta\_memory\_sequential}: \texttt{read=M\_(t-1)\ q}, then
+  \textbf{write residual \texttt{v-M\_(t-1)k}}. \texttt{q} and
+  \texttt{k} may differ; using the query in the write is a mathematical
+  error.
+\item
+  \texttt{structured\_affine\_maps}, \texttt{sequential\_affine\_scan}:
+  Use three independent lower-triangular coefficients and two affine
+  biases per coordinate; composition preserves the zero upper-right
+  entry.
+\item
+  \texttt{DenseMREHReference}: Full graph, fixed \texttt{R},
+  \texttt{eta}, \texttt{lambda}; \texttt{lambda=0} full gradient;
+  \texttt{lambda\textgreater{}0} group shrinkage. Invalid shapes,
+  negative weights, nonfinite inputs and inappropriate differentiation
+  contexts are rejected.
+\item
+  \texttt{SessionStore.stage\_chunk(...fields...)} returns
+  \texttt{StagedChunk}. It constructs a staged record with the completed
+  block's identity, span, original tokens, key and summary. The second
+  call, \texttt{SessionStore.publish(staged)}, returns
+  \texttt{StoreSnapshot} and publishes the root, index and payload
+  \textbf{atomically}. Old records are not silently used with a new
+  encoder version.
+\end{itemize}
+
+\subsubsection{4.3.1. What does an interface call receive and
+return?}\label{what-does-an-interface-call-receive-and-return}
+
+The following notations are \textbf{conceptual contracts}, not the
+literal signatures of Python functions. \textbf{Calls corresponding
+exactly to the code are separately provided in Section 4.3.2.} The
+distinction allows readers without access to the private repository to
+follow both the data dependencies and the actual implementation
+interface.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{snapshot(session\_id, expected\_encoder\_version)}
+\NormalTok{  {-}\textgreater{} \{root, published\_records, store\_version\}   \# excludes current block}
+
+\NormalTok{prepare\_block(snapshot, previous\_H2, W)}
+\NormalTok{  {-}\textgreater{} \{frozen\_snapshot, root\_context, block\_scores, shortlist\_ids\}}
+
+\NormalTok{read\_prepared(prepared, current\_stage\_H, K)}
+\NormalTok{  {-}\textgreater{} \{context\_vector[d\_context], selected\_ids, selected\_weights,}
+\NormalTok{      logical\_access\_bytes\}}
+
+\NormalTok{stage\_step(stage\_parameters, H, context, old\_M, old\_s)}
+\NormalTok{  {-}\textgreater{} \{H\_next, new\_M, new\_s, memory\_read, dendritic\_result\}}
+
+\NormalTok{mreh\_step(final\_H2, fixed\_graph, R, eta, lambda\_graph)}
+\NormalTok{  {-}\textgreater{} \{node\_states\_after\_R\_rounds, concatenated\_relational\_vector\}}
+
+\NormalTok{publish\_exact\_chunk(original\_token\_ids, H2\_span, encoder\_version)}
+\NormalTok{  {-}\textgreater{} \{new\_store\_version, immutable\_record, new\_root\_summary\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Examples of fundamental implementation errors:}
+\texttt{prepare\_block} cannot receive the current block's hidden
+outputs; \texttt{read\_prepared} cannot mix an old encoder version's key
+with a new payload; \texttt{stage\_step} cannot read the new memory and
+present it as an old read result; \texttt{publish\_exact\_chunk} cannot
+use MREH's \texttt{fused} vectors as the complete source record. Such
+errors violate causality or source integrity even if the mathematics is
+written correctly.
+
+\subsubsection{4.3.2. Call signatures and output objects matching G0
+code}\label{call-signatures-and-output-objects-matching-g0-code}
+
+The following calls are the concrete PyTorch counterparts to the
+\textbf{conceptual contract} of Section 4.3.1. Argument lists show the
+mathematically necessary fields; implicit parameters such as
+\texttt{self} that are relevant only to programming syntax are omitted.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{store.snapshot(expected\_encoder\_version=ev) {-}\textgreater{} StoreSnapshot}
+\NormalTok{kia.prepare\_block(snapshot, expected\_encoder\_version=ev,}
+\NormalTok{                  width=W, k=K, previous\_hidden=prev\_h, policy=policy)}
+\NormalTok{  {-}\textgreater{} PreparedKIAAccess(snapshot, shortlist\_ids, block\_query, ...)}
+\NormalTok{kia.read\_prepared(prepared, token\_hidden,}
+\NormalTok{                  execution\_chunk\_size=B\_exec) {-}\textgreater{} KIAReadResult}
+\NormalTok{kia.encode\_completed\_block(completed\_H2) {-}\textgreater{} (key, summary)}
+\NormalTok{store.stage\_chunk(base\_version=nu, chunk\_id=c, token\_start=sc,}
+\NormalTok{                  token\_end=ec, token\_ids=original\_ids,}
+\NormalTok{                  tokenizer\_version=tv, source\_id=source\_id,}
+\NormalTok{                  key=key, summary=summary,}
+\NormalTok{                  source\_byte\_start=optional\_start,}
+\NormalTok{                  source\_byte\_end=optional\_end,}
+\NormalTok{                  source\_bytes=optional\_bytes) {-}\textgreater{} StagedChunk}
+\NormalTok{store.publish(staged\_chunk) {-}\textgreater{} StoreSnapshot  \# new version}
+\end{Highlighting}
+\end{Shaded}
+
+Passing a single object as \texttt{stage\_chunk(record)} or calling a
+separate actual method named \texttt{publish\_atomically()} does
+\textbf{not} match this code's API. The record is prepared during
+\texttt{stage\_chunk} but is not visible; once
+\texttt{publish(staged\_chunk)} succeeds, it becomes accessible in the
+\textbf{following absolute routing block}. Errors in
+\texttt{base\_version}, \texttt{chunk\_id}, \texttt{token\_start/end},
+encoder version or record integrity are not silently repaired; they
+produce explicit errors. Graph output is not used as
+\texttt{source\_bytes}, nor is the completed block encoded with
+\texttt{fused\_hidden}.
+
+\subsection{4.4. Batching, masking and edge
+cases}\label{batching-masking-and-edge-cases}
+
+The batched model carries a \textbf{separate SessionStore, delta memory
+and scan state} for each example. \textbf{{[}G{]} The current
+\texttt{IntegratedNPSA.forward()} executes every batch element in an
+independent session loop; it does not combine record sequences of
+different lengths into a single padded score tensor.} If
+\texttt{N\_c\textless{}W}, the actual candidate count is used; an empty
+store has no detail read. The \texttt{K=0} root-only behavior applies
+only to the \texttt{kia} and \texttt{flat} control modes.
+\textbf{{[}H{]} In a possible future vectorized KIA interface},
+\texttt{mask{[}B,N\_max{]}} could exclude invalid/absent record slots
+from scoring; this mask \textbf{is not an implemented API in the current
+G0 reference}. The \texttt{W=N} flat Top-K comparison and
+\texttt{W=N,K=N} full-scan comparison use the \textbf{same scorer and
+decoder}; the record interface does not change in control mode.
+\texttt{K\textgreater{}W} \textbf{is not an error in the current code}:
+the actual selected count is bounded by
+\texttt{min(K,\ \textbar{}C\_c\textbar{})}; for \texttt{W=0} or an empty
+candidate set, detail selection is empty. \textbf{Negative}
+\texttt{shortlist\_width} or \texttt{top\_k}, negative block size,
+invalid token ID, position limit violation, invalid node order,
+\texttt{NaN/Inf}, or stale encoder version are explicit errors.
+\texttt{policy="full"} is an exception to the root-only identity for
+\texttt{K=0}.
+
+\subsection{4.5. Inter-component ownership, parameter sharing and
+views}\label{inter-component-ownership-parameter-sharing-and-views}
+
+Each \texttt{NPSAStage} has independent \texttt{W\_qfast},
+\texttt{W\_kfast}, \texttt{W\_value}, \texttt{W\_beta}, dendritic,
+A12--A13, and \texttt{LN\_*} layers. \textbf{KIA's block-start
+preparation module and its parameters are shared by both stages}; the
+same \texttt{C\_c} is used. Each stage's token query and selected
+exact-record read are kept separate. For logical byte counters, this
+means that block-start scanning is counted \textbf{once}, while detail
+payloads opened again are counted \textbf{separately} for each read.
+
+\subsection{4.6. Concrete software map and version
+boundary}\label{concrete-software-map-and-version-boundary}
+
+The code classes are defined in the following directories:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{src/npsa/core/}: \texttt{dendrite.py}, \texttt{scan.py},
+  \texttt{memory.py};
+\item
+  \texttt{src/npsa/kia/}: \texttt{records.py}, \texttt{store.py},
+  \texttt{routing.py}, \texttt{reference.py};
+\item
+  \texttt{src/npsa/mreh/}: \texttt{graph.py}, \texttt{reference.py},
+  \texttt{standalone.py};
+\item
+  \texttt{src/npsa/model/}: \texttt{config.py}, \texttt{stage.py},
+  \texttt{integrated.py}, \texttt{observation.py}.
+\end{itemize}
+
+These names are for \textbf{implementation traceability}; they do not
+replace mathematical explanations. Within the initial scope, reference
+execution prioritizes Python/PyTorch CPU operation and \texttt{float64}
+accuracy. GPU operation, language-training superiority and efficient
+sparse graph execution have not been defined as equivalent product
+behavior.
+
+\section{5. Algorithms and Order of
+Operations}\label{algorithms-and-order-of-operations}
+
+\subsection{5.1. Preconditions, initialization and
+randomness}\label{preconditions-initialization-and-randomness}
+
+The \texttt{config} fixes processing dimensions, maximum position
+\texttt{T\_max}, \texttt{B\_route}, \texttt{B\_exec},
+\texttt{W\textgreater{}=0,\ K\textgreater{}=0} (K\textgreater W is valid
+in code, with the effective selection count bounded by the shortlist),
+\texttt{R\textgreater{}=1}, \texttt{eta\textgreater{}0},
+\texttt{lambda\textgreater{}=0}, \texttt{tau\_min\textgreater{}0},
+\texttt{Delta\textgreater{}0}, \texttt{encoder\_version},
+\texttt{tokenizer\_version}, node order and all dtype/device settings.
+At every \texttt{forward()} call, the two stages'
+\texttt{M\_fast\^{}(ell)=0}, \texttt{s\_0\^{}(ell)=0} states are
+reinitialized. In a new default session, the root starts empty with
+\texttt{c\_empty}; if an external store is supplied, only validated
+store content can be read and \textbf{stage states are still reset}. The
+first block has no actual previous \texttt{H\_0\^{}(2)}; the learned
+\texttt{kia.beginning\_of\_sequence} vector is used instead. Learnable
+projections and \texttt{P\_rel} are initialized with an explicit seed.
+The exact code-mapped parameter dimensions appear in Table 2 and
+Equations (3)--(4). Each batch element uses a separate session clock.
+For a deterministic measurement report, the seed, PyTorch version, CPU,
+threading, dtype, total number of updates and data identity are
+recorded.
+
+\subsection{5.1.1. One token and one block from start to finish:
+interpreting execution
+order}\label{one-token-and-one-block-from-start-to-finish-interpreting-execution-order}
+
+On an initial reading, it is easier to think of Algorithm 1 as the
+following sequence of operations. A \emph{token}'s graph output and
+logits cannot be obtained before all of its stages finish; however, the
+\textbf{exact historical store} changes only when a \textbf{block}
+finishes.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Start the block:} Previously published records are frozen as
+  \texttt{S\_c}. The shortlist \texttt{C\_c} is computed from the
+  previous block's final \texttt{H2} and root summary; no tokens of the
+  current block have yet been read for that purpose.
+\item
+  \textbf{Construct the token's initial vector:} Convert \texttt{x\_t}
+  to its token embedding and absolute position embedding. This is vector
+  \texttt{H0\_t}.
+\item
+  \textbf{First stage:} Using \texttt{H0\_t}, form KIA's token query and
+  read selected records. Perform the \texttt{q\_fast} read with the
+  \emph{old} fast memory. Update dendritic output and the 2×2 scan;
+  write the current token's fast-memory correction for subsequent
+  tokens. Obtain new hidden vector \texttt{H1\_t}.
+\item
+  \textbf{Second stage:} Use the same shortlist \texttt{C\_c}, but the
+  selected records may differ because \texttt{H1\_t} is different. This
+  stage has its \textbf{own} fast memory and scan state. The result is
+  \texttt{H2\_t}.
+\item
+  \textbf{MREH:} Transform \texttt{H2\_t} to initialization states and
+  cues for the temporary graph. Produce the graph vector after
+  \texttt{R} full rounds.
+\item
+  \textbf{Output:} Fuse \texttt{H2\_t} and the graph vector late, then
+  compute next-token probabilities/logits. \texttt{H2\_t} is also the
+  \emph{pre-graph} latent representation that is a candidate for
+  recording.
+\item
+  \textbf{Finish the block:} Once all tokens have been processed, the
+  original \texttt{x{[}sc:ec{]}} tokens and key/summary derived from
+  their \texttt{H2} vectors are published \textbf{atomically} under the
+  same new version. The following block can see that record.
+\end{enumerate}
+
+The temporal constraint of these seven steps also explains \textbf{why
+the graph is not a third memory}: graph nodes are temporary intermediate
+states recomputed per token; they are not recorded in
+\texttt{SessionStore} and accessed as historical source content.
+
+\subsection{5.2. Causal algorithm for initial integrated
+G0}\label{causal-algorithm-for-initial-integrated-g0}
+
+\textbf{Algorithm 1 --- G0-Integrated v0.2 mathematical execution order
+(one session).} KIA block-start preparation is performed once across the
+two stages. \texttt{make\_record} stores the source's \textbf{original
+tokens}; key/summary are produced from \textbf{\texttt{H\^{}(2)}, not
+the post-graph representation}.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{INPUT  : token\_ids x[1..T], fixed theta, session\_id, encoder\_version}
+\NormalTok{CONFIG : D=2, B\_route, B\_exec, W, K, T\_max, graph, R, eta, lam\_graph}
+\NormalTok{STATE  : for each stage M\_fast[ell]=0, s[ell]=0; store = empty}
+
+\NormalTok{for c in absolute\_routing\_blocks(1..T, B\_route):}
+\NormalTok{    (sc, ec) = absolute\_start\_end(c)}
+\NormalTok{    Sc = store.snapshot(expected\_encoder\_version=encoder\_version)}
+\NormalTok{    prev\_h = H2[sc{-}1] if sc\textgreater{}1 else kia.beginning\_of\_sequence}
+\NormalTok{    prepared = kia.prepare\_block(Sc, expected\_encoder\_version=encoder\_version,}
+\NormalTok{                                 width=W, k=K, previous\_hidden=prev\_h,}
+\NormalTok{                                 policy=exact\_policy)  \# only once}
+\NormalTok{    staged\_tokens, staged\_H2 = [], []}
+
+\NormalTok{    for t in sc..ec:                             \# logical causal order}
+\NormalTok{        H = token\_embed[x[t]] + absolute\_position\_embed[t]}
+\NormalTok{        for ell in \{0,1\}:}
+\NormalTok{            read = kia.read\_prepared(prepared, H[None,:],}
+\NormalTok{                                     execution\_chunk\_size=B\_exec)}
+\NormalTok{            context = read.context\_read[0]       \# may differ by stage}
+\NormalTok{            u = LN\_in[ell](H)}
+\NormalTok{            q = normalize(W\_qfast[ell] @ u, eps\_fast)}
+\NormalTok{            k = normalize(W\_kfast[ell] @ u, eps\_fast)}
+\NormalTok{            v = W\_value[ell] @ u}
+\NormalTok{            beta = sigmoid(W\_beta[ell] @ u + b\_beta[ell])}
+\NormalTok{            mem\_read = M\_fast[ell] @ q            \# read with M\_(t{-}1)}
+\NormalTok{            dend = Dendrite[ell](H, mem\_read, context)}
+\NormalTok{            amap, affine\_bias = StructuredMap[ell](H, dend, Sc.root)}
+\NormalTok{            s[ell] = StructuredAffineStep(amap, affine\_bias, s[ell])}
+\NormalTok{            write\_error = v {-} M\_fast[ell] @ k      \# write error with M\_(t{-}1)}
+\NormalTok{            M\_fast[ell] = M\_fast[ell] + beta * outer(write\_error, k)}
+\NormalTok{            H = LN\_out[ell](H + W\_out[ell] @ vec(s[ell]) + b\_out[ell])}
+\NormalTok{        H2[t] = H}
+\NormalTok{        zR = DenseMREH(H2[t], graph, R, eta, lam\_graph)}
+\NormalTok{        fused = H2[t] + P\_rel @ concatenate\_in\_fixed\_order(zR)}
+\NormalTok{        logits[t] = W\_vocab @ fused + b\_vocab}
+\NormalTok{        staged\_tokens.append(x[t]); staged\_H2.append(H2[t])}
+
+\NormalTok{    key, summary = kia.encode\_completed\_block(staged\_H2)}
+\NormalTok{    staged = store.stage\_chunk(base\_version=Sc.root.store\_version,}
+\NormalTok{                  chunk\_id=c, token\_start=sc, token\_end=ec,}
+\NormalTok{                  token\_ids=staged\_tokens, tokenizer\_version=tv,}
+\NormalTok{                  source\_id=src, key=key, summary=summary,}
+\NormalTok{                  source\_byte\_start=opt\_start, source\_byte\_end=opt\_end,}
+\NormalTok{                  source\_bytes=opt\_bytes)}
+\NormalTok{    store.publish(staged)                         \# visible in following block}
+
+\NormalTok{OUTPUT: logits, final stage states (illustrative trace), store and monitoring records}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Semantic contract:} The token loop above is \textbf{logically
+equivalent illustrative pseudocode}; actual \texttt{NPSAStage.forward}
+can process the complete time axis of a routing block in one call. The
+final stage states on the \texttt{OUTPUT} line describe the internal
+computational trace; \textbf{\texttt{IntegratedOutput} does not expose
+them as persistent checkpoints to carry over to separate future
+\texttt{forward()} calls}. The concrete signatures of actual calls are
+in Section 4.3.2. \texttt{Sc} remains immutable within the current
+block. The previous delta read precedes the current token's write; the
+value written to associative memory is carried to that stage's own next
+token. During a block, \texttt{B\_exec} may partition computation into
+different chunks, but the visible store, query and final \texttt{H2}
+must not change. Because \texttt{KIA.read\_prepared} runs in both
+stages, \texttt{context} may differ; \texttt{prepared} is the same
+object. In teacher-forced training, target \texttt{x{[}t+1{]}} appears
+only in the loss calculation, not in features for
+\texttt{logits{[}t{]}}.
+
+\subsection{5.3. Full and simultaneous MREH computation
+algorithm}\label{full-and-simultaneous-mreh-computation-algorithm}
+
+\textbf{Algorithm 2 --- Dense G0-MREH proximal round (token-specific,
+temporary).} \textbf{{[}S/G{]}} The energy Equations (19)--(22) of MREH
+v0.3.1 are used directly; no node is excluded before computation.
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{INPUT: h=H2[t], fixed graph (V,E), node\_order, R\textgreater{}=1, eta\textgreater{}0, lam\textgreater{}=0}
+\NormalTok{SETTING: mreh.create\_graph (fixed when constructing DenseMREHReference)}
+\NormalTok{for node a in node\_order:}
+\NormalTok{    z0[a] = A[a] @ h}
+\NormalTok{    delta[a] = zeros\_like(z0[a])}
+\NormalTok{    if a in observed\_nodes: cue[a] = Q[a] @ h}
+\NormalTok{for r=0..R{-}1:}
+\NormalTok{    snapshot = \{a: z0[a]+delta[a] for a in node\_order\}}
+\NormalTok{    F = cue\_energy(snapshot, cue) + relation\_energy(snapshot, E)}
+\NormalTok{    gradients = grad(F, ALL node states, create\_graph=mreh.create\_graph)}
+\NormalTok{    for a in node\_order:              \# all from the same snapshot}
+\NormalTok{        y[a] = delta[a] {-} eta * gradients[a]}
+\NormalTok{        next\_delta[a] = group\_soft\_threshold(y[a], eta*lam*cost[a])}
+\NormalTok{    delta = next\_delta}
+\NormalTok{return \{a: z0[a]+delta[a] for a in node\_order\}}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{group\_soft\_threshold(0,\ threshold)=0}; it is the identity
+operation at zero threshold. An \texttt{autograd.grad} call evaluates
+\emph{all} nodes from the same \texttt{snapshot}. \textbf{{[}G{]}
+\texttt{create\_graph} is not automatically determined by the model's
+\texttt{train()}/\texttt{eval()} status or by \texttt{torch.no\_grad()};
+it is explicitly set when constructing
+\texttt{DenseMREHReference(...,\ create\_graph=True)} and defaults to
+\texttt{True}.} \texttt{True} is required for the full training
+gradient; \texttt{False} is a separate inference-only memory trade-off.
+The implementation computes the energy gradient internally with
+\texttt{torch.enable\_grad()}; an outer \texttt{torch.no\_grad()}
+context does not eliminate this inner derivative.
+\texttt{torch.inference\_mode()} is not supported. Graph output is not
+written to the \texttt{store}. An open, feedback-enabled version of the
+graph is \textbf{outside this contract}.
+
+\subsection{5.4. Learning, differentiability and training--inference
+distinction}\label{learning-differentiability-and-traininginference-distinction}
+
+The frozen initial language-modeling objective is teacher-forced
+autoregressive next-token cross-entropy:
+
+\[
+\mathcal L_{\mathrm{train}}(\theta)
+=-\frac1{T-1}\sum_{t=1}^{T-1}
+\log p_\theta(x_{t+1}\mid x_{\le t}),\qquad T\ge2.\tag{24}
+\]
+
+For \(T=1\), this average is undefined: the implementation explicitly
+handles an empty/single-token example, does not divide by zero, and does
+not silently treat it as a training objective and report a result. The
+scope of \(\theta\) comprises embeddings, processing-stage
+transformations, selected KIA query/key/read projections, the head and,
+in the {[}G{]} integrated model, graph maps and \(P_{\mathrm{rel}}\). An
+optimizer step can generally be implemented as an update such as
+\(\theta\leftarrow\theta-\gamma\widehat\nabla_\theta\mathcal L\);
+optimizer type, learning rate and scheduler are not mathematical
+invariants of the initial architecture and must be registered before an
+experiment.
+
+\textbf{Gradient path:} Dendritic \(\tanh\), normalization/projection,
+affine scanning and appropriate full-graph derivatives have
+differentiable subpaths in continuous parameters. KIA
+\texttt{StableTopW/TopK} is hard selection; conditioned on a fixed
+selected set, selected scores have gradients through \(\alpha_{t,v}\),
+but the gradients of unselected scores from the primary loss alone are
+\textbf{zero}. Fully continuous gradients over the ranking of all
+candidates are not guaranteed in general (NPSA, 2026b). {[}G{]}
+Classical derivatives may not exist at MREH proximal thresholds; the
+autodifferentiation rule must be documented and the finite-difference
+test conducted away from threshold points. Incorrectly detaching the
+gradient of a full graph round with \texttt{detach} defines a different
+learning model (NPSA, 2026c, 2026d).
+
+\textbf{Parameter version during training:} Within a single
+forward/session, record keys and summaries are generated under one fixed
+encoder version; no optimizer step occurs in the middle of that session
+computation. Following a new step, older session records are not used
+without re-encoding, or an explicit stale-version error is produced. The
+availability of source tokens as training loss targets does not permit
+their inclusion as future information in the cue/context of token \(t\).
+
+\textbf{In inference:} the target token is unknown; a token distribution
+is produced from available history and the clock advances after a token
+is selected. Multi-position computational optimizations during training
+do not justify the use of future tokens in that distribution. The
+initial reference has no NAR, dynamic round count, subsequent
+information acquisition from an image/external channel, or general
+online global-parameter learning.
+
+\subsection{5.5. Algorithm termination and failure
+conditions}\label{algorithm-termination-and-failure-conditions}
+
+The routing algorithm terminates with fixed \(W,K\), and the graph
+algorithm with fixed \(R\). {[}G{]} Monotonic decrease of graph energy
+is not a stopping condition; there is no dynamic
+\texttt{while\ quality\ low}. Explicit errors include incorrect shapes,
+\texttt{NaN/Inf}, a block query that uses the future, inadequate
+hash/version, invalid \texttt{token\_span}, stale-encoder metadata, an
+unresolved or inappropriate pure gradient path, and a task requiring bit
+fidelity but missing the necessary source bytes. The first of the last
+two conditions stops the comparison; the second invalidates the relevant
+\emph{byte-exact} metric. No invented value is produced in the name of
+another task's correctness.
+
+\section{6. Mathematical Properties, Constraints and Complexity
+Analysis}\label{mathematical-properties-constraints-and-complexity-analysis}
+
+\subsection{6.1. Proven algebraic
+invariants}\label{proven-algebraic-invariants}
+
+\textbf{Proposition 1 (2×2 closure and prefix composition).} If every
+\(T_j\) is a lower-triangular \(2\times2\) matrix, the finite product of
+these matrices is also lower-triangular. Composition of affine pairs
+according to Equation (10) is associative. \textbf{Proof:} The
+upper-right entry of the matrix product remains zero; associativity
+follows from \(T_3T_2T_1\) and the translation sums explicitly shown in
+Section 3.4. This provides the algebraic precondition for a simultaneous
+constant-unit prefix operation across all coordinates. \textbf{It does
+not provide:} universally low latency on real hardware, a generalized
+dense \(d\times d\) state, or coefficients that depend on a previous
+hidden state that has not yet been computed.
+
+\textbf{Proposition 2 (delta-memory right-affine composition).}
+Equations (11) and (12) are equivalent; Equation (13) is the exact
+result of two chronological updates. \textbf{Proof:} The distributive
+identity in Section 3.5 suffices. This derivation underpins correct
+within-block memory updates, but gives no speed result for the cost of
+retaining all \(A_t\) as dense prefixes.
+
+\textbf{Proposition 3 (history-dependent KIA block query).} Given the
+same \(S_c\) and \(H_{s_c-1}^{(D)}\), the \(q_c^{block}\) and
+\(\mathcal C_c\) in Equation (16) do not depend on tokens in the current
+or future blocks. \textbf{Justification:} Neither input contains
+\(x_{s_c:e_c}\). Ensuring this remains true throughout the code path is
+also an empirical causality test; data leakage outside the algorithm
+breaks the premise of this derivation.
+
+\textbf{Proposition 4 ({[}M{]} MREH proximal step and conditional energy
+descent).} For a finite graph, if \(\mathcal F\) has an \(L\)-Lipschitz
+gradient in the relevant region; if
+\(G(\delta)=\lambda\sum_ac_a\|\delta_a\|_2\) is proper, convex and
+bounded below; and if \(0<\eta\le1/L\), the full proximal step ensures
+\(\mathcal E(z^{(r+1)};q)\le\mathcal E(z^{(r)};q)\).
+\textbf{Justification:} The descent lemma constructs a local quadratic
+upper model for the smooth term; the proximal step minimizes this model
+plus \(G\) (Parikh and Boyd, 2014; NPSA, 2026d). Energy decrease does
+\textbf{not} imply correct memory retrieval, convergence of all
+iterations to a global optimum, or any GPU gain.
+
+\subsubsection{6.1.1. Conditional causality proposition for integrated
+G0}\label{conditional-causality-proposition-for-integrated-g0}
+
+\textbf{{[}M/R{]} Conditional proposition (T-H1).} Suppose that the
+following premises hold on registered A/B/C G0 execution paths with the
+same fixed parameters: (A0) use \texttt{IntegratedNPSA} D=2 and
+registered last-axis graph modules; (A1) only earlier completed blocks
+have been published in the store at each block, with no current/future
+block records; (A2) encoder/store versions match; (A3) MREH observation,
+edge and binding maps are pointwise linear modules that do not mix
+token-time axes; (A5) arbitrary time-mixing custom
+\texttt{edge\_predictors}, future-filled stores, and unverified
+execution overrides are excluded. If the previous records of two inputs
+having the same first \(t\) tokens also obey the same causal publication
+clock:
+
+\[
+\begin{aligned}
+Y_t(x)&:=\big(H_t^{(0)},H_t^{(1)},H_t^{(2)},
+ z_t^{(R)},H_t^{\mathrm{fused}},\operatorname{logits}_t\big),\\
+x_{1:t}=x'_{1:t}&\quad\Longrightarrow\quad Y_t(x)=Y_t(x').
+\end{aligned}\tag{24a}
+\]
+
+\textbf{Proof outline (joint induction over blocks and time).} (i) At
+the first block, the snapshot is empty and the block query depends only
+on the initial vector and empty root. (ii) Assume all full records at
+the start of block \texttt{c} satisfy \texttt{chunk\_id\textless{}c}.
+(iii) The shared \texttt{prepare\_block} query does not inspect the
+current block; \texttt{read\_prepared} selects only records in the
+snapshot. (iv) In Stage 0 and subsequently Stage 1, fast-memory reads
+come only from previous tokens, while dendritic and scan coefficients
+come only from current/previous representations. (v) Registered
+pointwise MREH graph maps do not mix other token times during the fixed
+finite number of rounds. (vi) Current-block tokens are moved to the next
+version with \texttt{stage\_chunk} and \texttt{publish} only after all
+logits; induction thus extends to the following block. This underlies
+obligations P1--P7 of the H1 work in the repository.
+
+\textbf{Scope boundary:} This is a \emph{conditional functional
+causality} result. It does not cover bitwise equality under different
+execution partitions, correctness of every gradient retained during
+training, or every possible custom user module of the MREH API. The
+source repository reports T-H1 as \textbf{CONDITIONAL}, proven under the
+specified assumptions, rather than a universal causality proof. {[}R{]}
+Tests were not rerun during document preparation.
+
+\subsection{6.2. Derivative of selection and gradient
+boundary}\label{derivative-of-selection-and-gradient-boundary}
+
+Conditional on a fixed selected \(\mathcal A_t\), the standard softmax
+derivative applies to selected scores through \(\alpha_{t,v}\):
+
+\[
+\frac{\partial\alpha_{t,i}}{\partial r_{t,j}}=\alpha_{t,i}(\mathbf1_{i=j}-\alpha_{t,j}),\quad i,j\in\mathcal A_t;
+\qquad \frac{\partial\mathcal L_{\mathrm{primary}}}{\partial r_{t,v}}=0\;(v\notin\mathcal A_t).\tag{25}
+\]
+
+The final equality concerns \emph{the direct path of the primary loss
+through ordinary hard selection}; it must not be interpreted as zeroing
+parameter gradients from other active computation paths. Score ties and
+Top-K boundaries are regions where the selected set can change
+discontinuously. Therefore, proving training quality solely by testing
+derivatives of selected scores would be incorrect.
+
+\subsubsection{6.2.1. Sufficient condition for energy descent in the
+MREH proximal
+step}\label{sufficient-condition-for-energy-descent-in-the-mreh-proximal-step}
+
+\textbf{{[}M{]}} Let \(f(\delta)=\widetilde{\mathcal F}(\delta)\) be
+smooth with an \(L\)-Lipschitz gradient over relevant line segments, and
+let \(g(\delta)=\lambda\sum_ac_a\|\delta_a\|_2\) be convex. For step
+\(\delta^+=\operatorname{prox}_{\eta g}(\delta-\eta\nabla f(\delta))\),
+the definition of proximal minimization gives:
+
+\[
+\langle\nabla f(\delta),d\rangle+\frac{1}{2\eta}\|d\|_2^2+g(\delta^+)\le g(\delta),\qquad d=\delta^+-\delta.\tag{25a}
+\]
+
+The descent lemma gives
+\(f(\delta^+)\le f(\delta)+\langle\nabla f(\delta),d\rangle+\tfrac L2\|d\|_2^2\).
+Adding the two inequalities yields the \textbf{conservative but
+sufficient} bound:
+
+\[
+\mathcal E(\delta^+)\le\mathcal E(\delta)-\left(\frac1{2\eta}-\frac L2\right)\|d\|_2^2,\qquad 0<\eta\le L^{-1}.\tag{25b}
+\]
+
+This proof requires finding a genuinely sufficient upper bound \(L\) and
+correctly implementing the proximal step; it does not automatically
+prove energy monotonicity of the code for arbitrary user-selected
+\(\eta\). Moreover, decreasing energy does not imply a correct
+relational answer or a global optimum.
+
+\subsection{6.3. Exactness and access cost of
+memory}\label{exactness-and-access-cost-of-memory}
+
+\texttt{ExactRecordRead} returns the hash-verified token sequence; the
+summary-based \texttt{G\_root} makes no promise to return the same
+complete span directly. The \texttt{token\_exact} and
+\texttt{byte\_exact} metrics are distinct. Regardless of summary/key
+dimensionality, storing complete records incurs a data-size cost. This
+cost is not assumed to be zero based on a purported lossless compression
+ratio (Cover and Thomas, 2006; NPSA, 2026b).
+
+The NPSA v1.4.1 exact-access cost for one block is
+
+\[
+\begin{aligned}
+C_{\mathrm{block\ score}}&=O(N_c d_{\mathrm{route}}),\\
+C_{\mathrm{token\ score}}&=O(Wd_{\mathrm{route}}),\\
+C_{\mathrm{token\ avg}}&=O\!\left(\frac{N_cd_{\mathrm{route}}}{B_{\mathrm{route}}}+Wd_{\mathrm{route}}\right).
+\end{aligned}\tag{26}
+\]
+
+The effective cost of reading and transforming complete records,
+\(\sum_{v\in\mathcal A_t}C(G_{\mathrm{chunk}}(v))\), is added
+\textbf{separately}. Even with limited \(K\), a block scan of \(N_c\)
+exists; this initial reference has \textbf{no claim of \(O(\log N)\)
+index search}. Four distinct budgets remain independent: computation,
+total bytes read, latency, and quality/error.
+
+\textbf{{[}G{]} Work order for actual KIA selection.} In code,
+\texttt{stable\_topk} first performs \textbf{stable ascending sorting}
+by \texttt{chunk\_id}, then \textbf{stable descending sorting} by score.
+Under a general comparison-sorting model, an \(n\)-element selection
+call has an upper work bound of \(O(n\log n)\). Thus reporting only the
+dot-product work of Equation (26) does not describe total routing cost.
+For a block and a single token-stage read:
+
+\[
+\begin{aligned}
+C_{\mathrm{block}}&=O(N_cd_{\mathrm{route}}+N_c\log N_c),\\
+C_{\mathrm{token,stage}}&=O(W_cd_{\mathrm{route}}+W_c\log W_c)+\sum_{v\in\mathcal A_{t,\ell}}C(G_{\mathrm{chunk}}(v)),\\
+W_c&=\min(W,N_c).
+\end{aligned}\tag{26a}
+\]
+
+In two-stage G0, block scores are computed \textbf{once}, whereas
+token-stage operations are performed \textbf{twice}. The current
+\texttt{G\_chunk} implementation reads and averages \(n_v\) token
+embeddings for each opened record; it contributes at least approximately
+\(O(n_vd_{\mathrm{summary}})\) to the computation cost.
+\texttt{policy="full"} can use all visible records, and these costs
+differ. Actual latency/cache behavior of PyTorch sorting cannot be
+inferred solely from these asymptotic expressions.
+
+The logical access bytes to measure (for tensors,
+\texttt{numel\ ×\ element\_size}; for source records, actual serialized
+length):
+
+\[
+B_{\mathrm{access}}=B_{\mathrm{index}}+B_{\mathrm{summary}}+B_{\mathrm{payload}}.\tag{27}
+\]
+
+\textbf{{[}G{]} Expansion of two-stage logical byte accounting.} The
+shared snapshot/root lookup for a block is \(B_c^{\mathrm{shared}}\);
+index, summary and payload data reread for each stage and token are
+counted separately:
+
+\[
+B_c^{\mathrm{KIA}}=B_c^{\mathrm{shared}}+
+\sum_{\ell=0}^{1}\sum_{t=s_c}^{e_c}\left[
+B_{t,\ell}^{\mathrm{index}}+B_{t,\ell}^{\mathrm{root}}+
+\sum_{v\in\mathcal A_{t,\ell}}\left(B_v^{\mathrm{record-index}}+B_v^{\mathrm{summary}}+B_v^{\mathrm{payload}}\right)
+\right].\tag{27a}
+\]
+
+In the implementation, \(B_c^{\mathrm{shared}}\) includes root
+metadata/identity fields, root \texttt{store\_key} and
+\texttt{chunk\_ids} in the appropriate mode, and one root-summary read.
+For root-only \texttt{K=0} (\texttt{kia/flat}), \texttt{prepare\_block}
+does not score the complete key matrix; however, version/integrity
+checks and root reads are not counted as zero cost. If both stages open
+the same record, physical caching may make the second opening free, but
+\textbf{two logical payload reads} are recorded. Equation (27a)
+expresses contractual \textbf{logical access counters}, not actual
+hardware DRAM/HBM bytes.
+
+Block-start scanning of the root and index is counted once per block;
+rereading shortlist keys per token is counted repeatedly. Residence in
+the operating-system or GPU cache \textbf{does not zero logical byte
+counts}. Physical HBM/DRAM traffic is a separate G3 measurement. FLOPs,
+memory access, normalization, output-vocabulary transformation and
+optimizer costs of other processing stages outside KIA are also added to
+total computational cost.
+
+\subsection{6.4. Scan, graph and end-to-end complexity
+boundary}\label{scan-graph-and-end-to-end-complexity-boundary}
+
+Lower-triangular affine composition per coordinate requires a constant
+number of scalar operations. For a \textbf{sequential} scan of \(T\)
+steps and \(d_s\) coordinates, work is \(O(Td_s)\) and dependency depth
+is \(O(T)\). A general \textbf{work-efficient} parallel prefix algorithm
+can mathematically provide \(O(Td_s)\) work and \(O(\log T)\) depth.
+However, the examined \texttt{associative\_prefix} code uses the
+\textbf{Hillis--Steele} distance-doubling method; its work cost is
+\(O(Td_s\log T)\) and ideal parallel-round depth is \(O(\log T)\).
+Intermediate tensors retained by code and autodifferentiation
+activations incur separate costs. This describes \textbf{only the scan
+component}. General dense coefficient composition of delta memory and
+KIA record opening are not included in this bound. Learned
+initialization, output vocabulary computation and sequential inter-layer
+transitions are also included in total execution time.
+
+For the implemented dense reference graph, \(N_g=|\mathcal V_g|\),
+\(E_g=|\mathcal E_g|\), and \(R\) full rounds; the general cost is
+
+\[
+C_{\mathrm{MREH}}=O\!\left(R\left[\sum_{(a,b)\in\mathcal E_g}C(F_{ab},J_{ab})+\sum_{a\in\mathcal V_g}C(C_a,\operatorname{prox}_a)\right]\right).\tag{28}
+\]
+
+The edge cost in Equation (28) is determined by actual \(d_a,d_b\), the
+specified network width of \(F_{ab}\), and the autodifferentiation path;
+\textbf{every edge is not assumed to have constant cost}. Dense edge
+counts can reach \(O(N_g^2)\). The \(R\) rounds depend on each other;
+intra-round node parallelism must not be confused with a time-parallel
+scan of the entire graph evolution. The matrix-vector cost of
+\(P_{\mathrm{rel}}\) and vocabulary projection cost are also added to
+the final head (NPSA, 2026d).
+
+\textbf{Table 3 --- Measures to report separately and their mathematical
+meaning.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Measure
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Full explanation
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Incorrect interpretation
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Logical search work & \(N_c\) keys per block; \(W\) keys per token &
+Indexing is not always \(\log N\) \\
+Complete-record bytes & Every actual token/source payload opened & Not
+free merely because memory caches it \\
+Delta memory & \(O(d_{value}d_{fast})\) persistent matrix/stage; update
+work & Dense prefix does not establish all practical work \\
+Scan & Sequential \(O(Td_s)\) work; Hillis--Steele in code
+\(O(Td_s\log T)\) work and ideal \(O(\log T)\) depth & Not latency of
+the whole model \\
+{[}G{]} MREH & \(R\) times all graph factors + derivative & Nodes with
+zero changes are not automatically skipped \\
+Actual GPU & p50/p95, HBM bytes, launches and synchronization &
+Theoretical FLOP reduction is not evidence of speed \\
+\end{longtable}
+
+\subsubsection{6.4.1. Memory bounds for states, records and training
+activations}\label{memory-bounds-for-states-records-and-training-activations}
+
+\textbf{{[}M/G{]}} For a single session, excluding model weights and
+optimizer state, carried fast memory and scan state of the two stages
+hold \(D(d_{\mathrm{value}}d_{\mathrm{fast}}+2d_s)\) scalars (\(D=2\) in
+G0). Root key/summary matrices for \(N_c\) full records hold
+\(N_c(d_{\mathrm{route}}+d_{\mathrm{summary}})\) scalars; exact token
+IDs for each record additionally hold \(\sum_v n_v\) \texttt{int64}
+values. Actual field headers, identity strings, hashes,
+\texttt{source\_bytes}, Python objects and copying costs are additional:
+
+\[
+\begin{aligned}
+M_{\mathrm{forward-state}}&=O\big(D(d_{\mathrm{value}}d_{\mathrm{fast}}+2d_s)\big),\\
+M_{\mathrm{exact-store}}&=O\!\left(N_c(d_{\mathrm{route}}+d_{\mathrm{summary}})+\sum_vn_v\right),\\
+M_{\mathrm{graph-current}}&=O\!\left(\sum_{a\in\mathcal V_g}d_a\right).
+\end{aligned}\tag{28a}
+\]
+
+Equation (28a) counts only the main tensors; record serialization
+headers, hash fields and optional raw \texttt{source\_bytes} are outside
+this asymptotic simplification. In training, the internal gradient and
+autograd paths for an \(R\)-step graph are required, so intermediate
+activations, parameters and the time dimension may also be retained;
+\(O(RT\sum_a d_a)\) is only a simplified \textbf{state-tensor count},
+not an exact upper memory bound for the entire autograd graph.
+Activations of arbitrary edge modules in MREH cannot be inferred from
+this count. Byte-level measurement requires specifying dtype,
+\texttt{record\_nbytes}, token lengths and the executed plan.
+
+\subsection{6.5. Unverified superiority
+claims}\label{unverified-superiority-claims}
+
+Sparse proximal change in MREH may \textbf{numerically produce some
+\(\delta_a=0\) states}; safely excluding such a node before computing
+its gradient, however, is a distinct and unresolved certification
+problem. Certification must be measured with the cost of index
+construction, failed-certificate fallback, freshness checks and hash
+access (NPSA, 2026d). Neither this nor the algebraic closure of G0-Core
+establishes general neural efficiency, low system-level energy, X\%
+better language-model quality, or reduced VRAM.
+
+\subsection{6.6. Binding acceptance thresholds and correct comparisons
+for
+G1}\label{binding-acceptance-thresholds-and-correct-comparisons-for-g1}
+
+KIA/flat/full-scan are tested on the same model and task, using the same
+test set and quality metric. \texttt{A\_kia}, \texttt{A\_flat},
+\texttt{A\_full} denote defined task accuracy; \texttt{B\_kia} and
+\texttt{B\_flat} denote total logical bytes accessed. \textbf{All three
+conditions must hold simultaneously:}
+
+\[
+A_{\mathrm{kia}}\ge A_{\mathrm{full}}-0.02,\qquad
+A_{\mathrm{kia}}\ge A_{\mathrm{flat}}-0.02,\qquad
+B_{\mathrm{kia}}\le0.90 B_{\mathrm{flat}}.\tag{29}
+\]
+
+Interpret the first two thresholds as \textbf{at most two percentage
+points of absolute accuracy loss} and the final condition as \textbf{at
+least 10\% reduction in logical access bytes}. Actual latency is
+measured separately; the final condition cannot be replaced by ``bytes
+\emph{or} latency.'' Because the KIA access path includes an
+\texttt{O(N\_c\ d\_route)} block key scan, theoretical savings do
+\textbf{not automatically imply a fast index}. G0 tests reported to date
+\textbf{do not establish} that Equation (29) has passed under all task
+conditions.
+
+\subsection{6.7. Cost hypothesis of the multiscale and selective
+computation
+vision}\label{cost-hypothesis-of-the-multiscale-and-selective-computation-vision}
+
+In a larger computational organization, a region set \texttt{R}, active
+subset for a task \texttt{A(x)\ subseteq\ R}, computation cost per
+region \texttt{C\_r}, additional selection cost \texttt{C\_select}, and
+hierarchy maintenance cost \texttt{C\_maint} can be defined. The
+comparison equation for the general objective is
+
+\[
+C_{\mathrm{selective}}(x)=C_{\mathrm{select}}(x)+C_{\mathrm{maint}}(x)
++\sum_{r\in\mathcal A(x)}C_r(x),\qquad
+C_{\mathrm{dense}}(x)=\sum_{r\in\mathcal R}C_r(x).\tag{30}
+\]
+
+\textbf{{[}H{]}} To claim valid savings from selective computation,
+simply demonstrating
+\texttt{\textbar{}A(x)\textbar{}\textless{}\textbar{}R\textbar{}} is
+insufficient; in addition to \texttt{C\_selective\textless{}C\_dense},
+the accuracy cost of erroneous region omission and equivalent task
+performance must be tested. Equation (30) is \textbf{not} an algorithm
+executed in the first reference, but a measurement definition for future
+hierarchical architecture research. Physical memory, communication and
+energy costs also cannot be inferred from this simple \texttt{C} model.
+
+\section{7. Reference Implementation and Verification
+Conditions}\label{reference-implementation-and-verification-conditions}
+
+\subsection{7.1. Code scope, validation history and
+boundaries}\label{code-scope-validation-history-and-boundaries}
+
+\textbf{{[}R{]}} The G0-Core report of 1 November 2026 reported
+\textbf{75 CPU tests}; the dated G0-KIA report reported \textbf{103
+tests} at the initial implementation commit; a separate G0-MREH
+mathematical reference report reported \textbf{148 tests} in the
+subsequent source sequence; and the G0-Integrated post-merge report of 2
+November 2026 reported \textbf{171 tests} at the associated commit
+\texttt{cf13c5c...}. Because these are totals of the same test universe
+at different revisions, the counts \textbf{must not be added}. The PR
+\#28 merge report of 5 November 2026 shows \textbf{447 successful
+software tests} for that day's commit \texttt{9f7e528...}. The entirety
+of the later \texttt{main=6ac1a637...} commit was \textbf{not rerun}
+during preparation of this technical document. None establishes general
+NPSA quality, the G1 byte threshold or MREH's distinct relational
+benefit (NPSA G0-Core, 2026; NPSA G0-KIA, 2026; NPSA G0-MREH, 2026; NPSA
+G0-Integrated, 2026).
+
+\textbf{{[}R{]} Critical integrated finding:} In the initial very small
+learnability/recall check, the graph-enabled, graph-output-disabled
+(\texttt{P\_rel=0}), and relational-edge-disabled control arms all
+succeeded on the recall diagnostic. The result \textbf{did not
+distinguish graph contribution}. Moreover, the first dated full training
+run occurred \textbf{before} the final contract correction requiring
+\path{W_qfast/W_kfast/W_value} to be bias-free; values from that run
+cannot be presented as an exact replication of the final bias-free
+model. A small I6 learnability regression was reported for the final
+bias-free model; broad mechanism isolation was not presented as an
+authorized scientific result.
+
+\subsection{7.2. Constants and order required for
+reimplementation}\label{constants-and-order-required-for-reimplementation}
+
+An independent reference implementer requires: \texttt{D=2},
+\texttt{L\_store=2}, \texttt{T\_max}, all \texttt{d\_*} widths,
+position/token embeddings, exact G0 normalization/bias rules in Section
+3.2.2, deterministic tie-breaking for \texttt{StableTopW/TopK},
+\texttt{B\_route}, \texttt{B\_exec}, \texttt{W/K}, full G0 record schema
+in Section 4.2, \texttt{encoder\_version}, tokenizer/version, hash
+serialization rule in Technical Appendix E, \texttt{R/eta/lambda}, graph
+node order, \texttt{A/Q/C/F} maps, \texttt{P\_rel} and vocabulary head.
+\textbf{Functions defining G0 reference mathematical behavior are
+explained in this document}; the same configuration, model
+weights/checkpoint, tokenizer and numerical environment are required to
+reproduce a particular training run's numerical weights, results and
+identical hash bytes.
+
+\subsubsection{7.2.1. Independent contract-level
+checks}\label{independent-contract-level-checks}
+
+The following sequence can be independently performed by someone without
+access to the private repository: (1) compare Equations (8)--(13) using
+hand-worked numerical examples; (2) establish the exact root/data schema
+with \texttt{chunk\_id}, \texttt{token\_span} and
+\texttt{record\_store\_version}; (3) construct the basic stage while
+testing normalization and zero-initialization conditions in Section
+3.2.2; (4) verify the \texttt{G\_root/G\_chunk} formulae of Section
+3.7.1; (5) test the Top-W/Top-K clock using history-dependent
+\texttt{S\_c} to check invisibility of the current block; (6) compute
+the temporary graph's energy/full gradient; (7) fuse graph output only
+at the output; (8) change a future token and check that past
+logits/routing values do not change; (9) run graph-disabled,
+\texttt{lambda=0}, \texttt{K=0}, and \texttt{W=N} controls; (10)
+evaluate scientific mechanism isolation only with data and statistics
+preregistration.
+
+\subsection{7.3. G0-Core, KIA, MREH and integrated verification
+gates}\label{g0-core-kia-mreh-and-integrated-verification-gates}
+
+\textbf{Table 4 --- Twelve mandatory conditions of G0-KIA v1.4.1.}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Testable property
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected result
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+KIA-01 & Future token mutation cannot change past query/TopW/read & Full
+causal invariance \\
+KIA-02 & Changing \texttt{B\_exec} cannot change \texttt{B\_route}
+boundaries & Partition invariance \\
+KIA-03 & Selected ID, complete span and hash; invalid/missing/stale
+record & Exact source fidelity / explicit rejection \\
+KIA-04 & Current block invisible until publication & Following-block
+visibility \\
+KIA-05 & Root, index and payload cannot mix versions & Atomic record
+family \\
+KIA-06 & StableTopW/StableTopK score ties & Ascending \texttt{chunk\_id}
+order \\
+KIA-07 & Softmax over final combined scores; \texttt{K=0} & Valid
+weights / root-only \\
+KIA-08 & Selected continuous gradient; hard-selection gradient of
+excluded candidates & Finite-difference agreement / 0 \\
+KIA-09 & \texttt{W=N} flat; \texttt{W=N,K=N} full-scan & Comparison
+identity \\
+KIA-10 & Logical byte counter & Independent size/byte accounting \\
+KIA-11 & Empty/single/short/repeated/corrupt edge cases & Predetermined
+rejection/output \\
+KIA-12 & Initial 75 G0-Core tests & Backward regression \\
+\end{longtable}
+
+\textbf{G0-MREH:} different \texttt{d\_a} dimensions, directed
+incoming+outgoing gradient, \texttt{lambda=0} full step, proximal
+transformation at positive threshold, zero-group stability, finite
+\texttt{R} rounds, finite-difference gradient, trainability of
+parameters, causality and invalid-shape error tests.
+\textbf{G0-Integrated I0--I6:} I0 shapes; I1 memory clock/atomic record;
+I2 future-token and \texttt{B\_exec} invariance; I3 \texttt{P\_rel=0}
+output identity; I4 two-stage/selected KIA/graph gradient; I5 stale
+version rejection; I6 small learnability and control arms. Reports state
+that these passed for specific revisions; the MREH benefit hypothesis
+remains \textbf{open}.
+
+\subsection{7.4. Numerical reference, tolerance and manual
+examples}\label{numerical-reference-tolerance-and-manual-examples}
+
+The G0 float32 numerical equivalence condition suitable for comparison
+is:
+
+\[
+|y_{\mathrm{impl}}-y_{\mathrm{ref}}|\le10^{-5}+10^{-4}|y_{\mathrm{ref}}|.\tag{31}
+\]
+
+This is not a classification/accuracy percentage threshold. CPU/float64
+near-equivalence, separate \texttt{atol/rtol} and finite-difference
+gradient tests are recorded for the intended operation; scientific
+thresholds are not silently changed when devices change.
+
+\textbf{Example A --- correct key/query separation in delta memory.} Let
+initial \texttt{M={[}3,2{]}}, \texttt{q=(1,0)\^{}T},
+\texttt{k=(0,1)\^{}T}, \texttt{v=7}, \texttt{beta=1}. Previous read
+\texttt{Mq=3}, write prediction \texttt{Mk=2}, and new memory
+\texttt{M\textquotesingle{}={[}3,7{]}} follow. If the incorrect residual
+\texttt{v-Mq} were used, the result would be
+\texttt{M\textquotesingle{}={[}3,6{]}}. This comparison shows that
+Equation (11) uses two different vectors and why the final code
+correction matters.
+
+\textbf{Example B --- affine scan and composition.} For
+\texttt{lambda=.8}, \texttt{a=.5}, \texttt{b=.25}, \texttt{p\_1=2},
+\texttt{p\_2=1}, \texttt{s\_0=(0,0)\^{}T}, the results are
+\texttt{s\_1=(.4,.1)\^{}T}, \texttt{s\_2=(.52,.18)\^{}T}; two-step
+composition of Equation (10) must yield the same result. The composed
+lower-left coefficient must not incorrectly be forced to remain
+\texttt{b\ lambda}.
+
+\textbf{Example C --- KIA root-only and tie.} With visible IDs
+\texttt{(4,7)}, equal block scores \texttt{0.2}, and \texttt{W=1}, ID
+\texttt{4} must be selected. With \texttt{K=0}, only \texttt{G\_root} is
+read. The \texttt{W=N}, \texttt{K=N} control must agree with the
+full-scan oracle under the same scores.
+
+\textbf{Example D --- two-node MREH.} For \texttt{z0=(0,0)}, cue
+\texttt{1} at the first node, relation \texttt{z2≈z1}, group cost
+\texttt{lambda\ c=.1} and step \texttt{.25}:
+
+\[
+\mathcal E(z_1,z_2)=\tfrac12(z_1-1)^2+\tfrac12(z_2-z_1)^2+0.1(|z_1|+|z_2|).\tag{32}
+\]
+
+This yields \texttt{z\^{}(1)=(.225,0)} and
+\texttt{z\^{}(2)=(.3375,.03125)}. The proximal-round algorithm must
+produce both within the defined numerical tolerance. This example is not
+evidence of relational learning or low latency.
+
+\subsubsection{7.4.1. Four smallest checks verifiable manually without
+the
+repository}\label{four-smallest-checks-verifiable-manually-without-the-repository}
+
+A reader can use the illustrative values above to test at least the
+\textbf{mathematical interpretation of the algorithms} without external
+sources. These computations are internal consistency checks of this
+document, not independent reruns of existing GitHub tests.
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Check question
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Expected result and error to reject
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{2×2 scan:} What is the state after two tokens in Example 3.4.2?
+& \texttt{d2=2.5}, \texttt{h2=1.375}; lower-left entry of the two-step
+transformation \texttt{0.1875}. Using \texttt{0.25} as the lower-left
+coefficient of the composition is incorrect. \\
+\textbf{Delta memory:} \texttt{M\_old={[}1,2{]}}, \texttt{q={[}1,0{]}},
+\texttt{k={[}0,1{]}}, \texttt{v=7}, \texttt{beta=1}. & Read \texttt{1}
+first, then \texttt{M\_new={[}1,7{]}}. Output \texttt{M\_new={[}1,8{]}}
+suggests incorrect use of \texttt{q} in the write error. \\
+\textbf{KIA:} Three records, block scores \texttt{{[}.20,.70,.50{]}},
+\texttt{W=2}, token scores \texttt{{[}.20,.80{]}} for IDs 1 and 2,
+\texttt{K=1}. & Shortlist \texttt{\{1,2\}} and only opened record
+\textbf{ID 2}. Subsequent selection of ID 0 violates the block
+shortlist. \\
+\textbf{MREH:} Two scalar nodes from 3.8.1, \texttt{eta=.25},
+\texttt{lambda=.1}, \texttt{R=2}. & \texttt{z\^{}(1)=(.225,0)},
+\texttt{z\^{}(2)=(.3375,.03125)}. The second node of each round
+differentiates from the \textbf{old snapshot of the same round}, not the
+updated first node. \\
+\end{longtable}
+
+\textbf{Additional mandatory checks for the integrated model}
+nevertheless remain: same history and different future → past outputs
+unchanged; changing \texttt{B\_exec} → identical record boundaries;
+corrupt complete record → explicit error; encoder version change → no
+silent reuse of old key; \texttt{P\_rel=0} → equality of
+integrated/graph-disabled logits. These require actual source code or an
+execution environment implementing it independently in equivalent form.
+
+\subsection{7.5. Traceability: from equation to component, from test to
+claim}\label{traceability-from-equation-to-component-from-test-to-claim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Equation / condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Implemented step
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Associated test family / evidence boundary
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+(2)--(7), (4a)--(4b) & \texttt{NPSAStage}, \texttt{DendriticOperator},
+bias-free fast maps & Core + I0/I4, limited G0 only \\
+(8)--(10), (10a) & \texttt{structured\_affine\_maps},
+\texttt{sequential\_affine\_scan} & Lower-triangular composition,
+finite-difference \\
+(11)--(13), (13a) & \texttt{delta\_memory\_sequential} and chunkwise
+oracle & Read-before-write; \texttt{Mq\ !=\ Mk} regression \\
+(14)--(18d) & \texttt{SessionStore}, \texttt{KIAReference},
+\texttt{prepare\_block}, \texttt{read\_prepared} & KIA-01\ldots12;
+complete record, shared shortlist, two reads \\
+(19)--(22), (23a)--(23b), (32) & \texttt{DenseMREHGraph},
+\texttt{DenseMREHReference} & 12 MREH conditions; dense finite graph \\
+(23)--(24), (1) & \texttt{IntegratedNPSA}, \texttt{vocabulary\_head} &
+I0--I6; small training run; no demonstrated MREH benefit \\
+(26)--(28a), (29) & \texttt{AccessByteCount}, performance measurement
+design & Byte-counter accuracy only; G1 benefit test open \\
+(30), Technical Appendix F (F1--F8) & Future regional execution and
+multiscale mathematics & {[}H{]} not implemented \\
+\end{longtable}
+
+\subsection{7.6. MREH mechanism isolation and scientific acceptance
+status}\label{mreh-mechanism-isolation-and-scientific-acceptance-status}
+
+The \texttt{0.1.3-draft} MREH mechanism-isolation preregistration keeps
+separate arms \textbf{A} full graph+late-fusion, \textbf{B} graph output
+disabled and \textbf{C} relational edges disabled. Memorization is not a
+new fourth model arm, but a diagnostic stratum on training examples.
+Dataset correctness, seen/unseen relational composition separation,
+random seeds, model identity, checkpoint and output manifests,
+shortcut/leakage tests and paired statistical procedures must be frozen
+\textbf{before} any possible scientific result. Software support for
+these conditions does not mean the experiment has been conducted.
+
+Through 5 November, Card A scientific-scope acceptance retained
+\textbf{OPEN-SCIENTIFIC} status, and the candidate normative production
+gate for Card 4 remained \textbf{NOT ACTIVATED}; \texttt{0.1.4-draft} is
+not an active contract. Step-600 reconstruction evidence of the final
+\texttt{6ac1a637...} commit serves only the \textbf{structural VERIFIED}
+status, not \textbf{production PASS}. The absence of an independent
+safety review was also reported as a precondition to activation of this
+evidence. Separate decisions are needed for registered generation of
+scientific data, formal preflight, commencement of training and
+acceptance of evaluation.
+
+\subsection{7.7. Minimum content of an independent reproduction
+package}\label{minimum-content-of-an-independent-reproduction-package}
+
+For a laboratory to verify the same measurement claim, it requires not
+only this PDF but versioned source code, frozen configuration/tensor
+shapes, hashes of all checkpoints, tokenizer and serializer code,
+data-generator/split manifests, seed and RNG states, execution
+environment, raw output records, statistical scripts and reject/GO
+decisions. Lack of access to private code \textbf{does not prevent
+understanding the equations in this document}, but limits independent
+rerunning of the reported tests. This document does not claim that a new
+experiment was conducted.
+
+\section{8. Limitations, Open Problems and Design
+Alternatives}\label{limitations-open-problems-and-design-alternatives}
+
+\subsection{8.1. Completed reference versus unfinished scientific
+claims}\label{completed-reference-versus-unfinished-scientific-claims}
+
+\textbf{{[}S/G/R{]}} Mathematical contracts, limited PyTorch reference
+implementations and dated test reports specific to revision and
+environment exist for G0-Core, KIA, dense G0-MREH and G0-Integrated. The
+initial model contains \texttt{D=2}, KIA root+chunk
+(\texttt{L\_store=2}), and only a fixed finite graph for MREH.
+\textbf{{[}K{]}} Independent relational-learning benefit from MREH,
+joint G1 byte/quality conditions across all tasks, general
+language-model superiority, GPU efficiency, larger-scale regional
+scalability and biological identity have not been established.
+
+\subsection{8.2. Current mechanism
+limits}\label{current-mechanism-limits}
+
+\textbf{KIA:} A correct record omitted from the block-start \texttt{W}
+candidate list cannot be opened by token Top-K in that block; this is a
+potential cost of limited selection quality. Candidates excluded by hard
+Top-W/Top-K have no primary selection gradient. All visible
+\texttt{N\_c} keys must be scanned in every block. Storage of complete
+token records and separate accounting for source payloads opened in two
+stages impose costs. Source verification does not guarantee semantic
+inference quality.
+
+\textbf{Fast memory and state:} Delta memory can suffer interference
+between similar keys. Algebraic associativity of the two-component 2×2
+recurrence is not proof of learning stability in long sessions or
+superior hardware latency. Full token generation remains causally
+ordered.
+
+\textbf{MREH:} The finite dense graph evaluates all nodes and edges;
+finding \texttt{delta=0} does not yield safe skipping before
+computation. Energy descent depends on Lipschitz and step-size
+assumptions and is not synonymous with a \textbf{correct relational
+answer}. The MREH late-fusion effect has not yet been isolated with
+control arms. The temporary graph is not shared regional long-term
+memory or a progressive specialization mechanism.
+
+\subsection{8.3. Open technical problems of the
+vision}\label{open-technical-problems-of-the-vision}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Functional hierarchy:} From what data are regions constructed,
+  when do they split/merge, and how is summary--address--subrecord
+  consistency tested? The G0 root+block store does not solve this
+  problem.
+\item
+  \textbf{Selective computation:} Which computational unit should
+  execute and why; against which comparator are candidate discovery and
+  erroneous exclusion costs measured? Selection cost cannot be assumed
+  zero in Equation (30).
+\item
+  \textbf{Multiscale learning:} Under what contract are
+  parameters/shared state and gradients transferred across levels?
+  Extending beyond the current feedback-free late-fusion boundary is a
+  new architecture revision.
+\item
+  \textbf{Learning and example generalization:} Equal performance of
+  graph-enabled/disabled arms in the initial small recall check did not
+  isolate MREH contribution. Preregistered ablations and unseen-relation
+  tests are required.
+\item
+  \textbf{Real hardware:} Logical access bytes, HBM/DRAM traffic,
+  p50/p95 latency and energy have no direct identity. A CPU correctness
+  reference is not performance optimization.
+\end{enumerate}
+
+\subsection{8.4. Compared but unimplemented
+alternatives}\label{compared-but-unimplemented-alternatives}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Alternative
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Why absent from initial G0?
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Separate evidence required to introduce it
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Full Transformer self-attention & To isolate the core design's
+independent property & Fair G2 quality and cost baseline \\
+General dense state matrix & Complicates 2×2 scan closure & New algebra
+/ numerical comparison \\
+Multilevel region tree & \texttt{L\_store=2} fixed at this scale &
+Separate version, inter-region clock and complexity proof \\
+Learned routing / level activation & Hard selection and cost control
+explicit & Fair acceptance criteria, gradient and leakage review \\
+MREH screening, Gap-Safe, asynchronous rounds & To preserve full dense
+reference mathematics & Proof of safe exclusion and net computation
+cost \\
+Graph-state feedback into scan/KIA & Deliberately prohibited in v0.2 &
+New explicit causal write contract \\
+GPU/Triton, specialized hardware & Initial correctness CPU/float64 &
+Multi-device actual latency, power and traffic measurement \\
+Simultaneous multi-token generation & Autoregressive probability
+factorization differs & New output and training objective \\
+\end{longtable}
+
+\subsection{8.4.1. Do not silently carry future mathematics into
+G0}\label{do-not-silently-carry-future-mathematics-into-g0}
+
+Some multiscale proposals defined in original NPSA v1.4 were \textbf{not
+included} in the binding forward-computation list of the frozen KIA
+v1.4.1 G0 contract. The following objectives must therefore not be
+retroactively attributed to today's \texttt{SessionStore} or dense MREH
+code as implemented capabilities: multilayer summary--residual
+transformation, lossless residual encoder, learnable region-wise
+activation, multi-round relational expansion, local eligibility traces,
+automatic consolidation, prefetch/cache benefits and additional
+complexity gains. The original equations are presented again in
+Technical Appendix F with assumptions, mathematical derivations and the
+{[}H{]} label. G0 complete-token record preservation and its budget are
+independent of these.
+
+\subsection{8.5. Revision control and technical completion
+statement}\label{revision-control-and-technical-completion-statement}
+
+This document explains the \textbf{limited G0-Integrated v0.2 reference}
+self-containedly, starting with the problem and concepts, then
+hand-worked examples, mathematical execution order, detailed composition
+and gradient derivations, conditional proofs, interfaces, test
+conditions and limits. Original multiscale research mathematics is
+separated in Technical Appendix F as \textbf{unimplemented {[}H{]}}.
+\textbf{Bit-level reproduction} requires a fixed code revision and
+weights/configuration/serializer bytes, so this PDF is not in itself a
+``complete code and checkpoint package.'' However, another expert can
+critically evaluate the same mathematical method without the private
+repository using the input/output types, equations, operational clock,
+pseudocode and numerical check examples given here. Although implemented
+G0 submaps are explained, original weights/checkpoints, configuration
+and data are required for the identical numerical outputs of any
+training run. Subsequent hypothetical multiscale designs are not the
+frozen mathematical definition of current G0. New code/tests after 5
+November do not automatically change the evidence status of this
+revision.
+
+\textbf{Version integrity:} Modifying v1.4 or v1.4.1 equations, the v0.2
+integration clock, KIA's exact-store structure or MREH's full energy
+gradient requires a new contract decision. Scientific acceptance
+(especially Card A/Card 4), structural software verification and
+model-learning benefit cannot be combined under a single \texttt{PASS}
+label.
+
+\section{References}\label{references}
+
+\textbf{Note:} The original NPSA technical sources and dated
+implementation reports below are held in a \textbf{private research
+repository}. These citations identify document identity, version and
+mathematical provenance; they are not presented as publications
+accessible to everyone on the internet. Basic equations, operational
+interfaces and verification conditions are additionally provided within
+this document. Public scientific literature supports the biological
+inspiration or general computational tools used; it does not substitute
+for an original NPSA performance claim.
+
+Attwell, D. and Laughlin, S. B. (2001). An energy budget for signaling
+in the grey matter of the brain. \emph{Journal of Cerebral Blood Flow \&
+Metabolism, 21}, 1133--1145.
+https://doi.org/10.1097/00004647-200110000-00001
+
+Cover, T. M. and Thomas, J. A. (2006). \emph{Elements of Information
+Theory} (2nd ed.). Wiley.
+
+Gerstner, W., Lehmann, M., Liakoni, V., Corneil, D. and Brea, J. (2018).
+Eligibility traces and plasticity on behavioral time scales:
+Experimental support and theoretical analyses. \emph{Frontiers in Neural
+Circuits, 12}, 53. https://doi.org/10.3389/fncir.2018.00053
+
+Murray, J. D. et al.~(2014). A hierarchy of intrinsic timescales across
+primate cortex. \emph{Nature Neuroscience, 17}, 1661--1663.
+https://doi.org/10.1038/nn.3862
+
+Nakazawa, K. et al.~(2002). Requirement for hippocampal CA3 NMDA
+receptors in associative memory recall. \emph{Science, 297}, 211--218.
+https://doi.org/10.1126/science.1071795
+
+NPSA (2026a). \emph{Nested Predictive State Architecture: A
+Brain-Grounded Independent Architecture Hypothesis---Progressive
+Relational Expansion}. Frozen technical revision v1.4, original
+\texttt{.tex}/PDF, 1 November 2026 (private NPSA archive).
+
+NPSA (2026b). \emph{NPSA v1.4.1 Addendum: G-1 and KIA Access Contract}.
+Frozen technical addendum for KIA;
+\path{docs/spec/NPSA_v1.4.1_ADDENDUM.md}, 1 November 2026 (private NPSA
+archive).
+
+NPSA (2026c). \emph{NPSA G0 Integration Contract --- v1.4.1 / MREH
+v0.3.1}. \texttt{NPSA-G0-INT-001}, scope-frozen v0.2, 1 November 2026;
+\path{docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md} (private NPSA archive).
+
+NPSA (2026d). \emph{Multiscale Relational Energy Hypothesis:
+Implementation-Focused Research Revision}. \texttt{NPSA-MREH-RN-001},
+v0.3.1, 1 November 2026; \texttt{.tex}/PDF (private NPSA archive).
+
+NPSA G0-Core (2026). \emph{NPSA G0-Core Technical Report}, 1 November
+2026; \path{reports/G0_CORE_REPORT.md} (private NPSA archive).
+
+NPSA G0-KIA (2026). \emph{NPSA G0-KIA Implementation Report}, 1 November
+2026; implementation commit
+\texttt{7e3b338767ca496323885ece9636db948fe97808} (private NPSA
+archive).
+
+NPSA G0-MREH (2026). \emph{NPSA G0-MREH Implementation Report}, 1
+November 2026;
+\path{reports/G0_MREH_IMPLEMENTATION_REPORT_2026-11-01.md} (private NPSA
+archive).
+
+NPSA G0-Integrated (2026). \emph{G0-Integrated implementation and first
+training report}, 1--2 November 2026; and \emph{G0-Integrated post-merge
+verification}, 2 November 2026;
+\path{reports/G0_INTEGRATED_IMPLEMENTATION_REPORT_2026-11-01.md} and
+\path{reports/G0_INTEGRATED_POST_MERGE_VERIFICATION_2026-11-02.md}
+(private NPSA archive).
+
+NPSA MREH Isolation (2026). \emph{G0-MREH Mechanism-Isolation Research
+Contract}, \texttt{0.1.3-draft}, 4 November 2026;
+\path{docs/spec/NPSA_G0_MREH_MECHANISM_ISOLATION_CONTRACT.md} (private
+NPSA archive).
+
+NPSA PR28 (2026). \emph{Registered Dataset Identity Post-Merge
+Verification}, 5 November 2026;
+\path{reports/G0_MREH_PR28_REGISTERED_DATASET_IDENTITY_POST_MERGE_VERIFICATION_2026-11-05.md}
+(private NPSA archive).
+
+Parikh, N. and Boyd, S. (2014). Proximal algorithms. \emph{Foundations
+and Trends in Optimization, 1}(5), 127--239.
+
+Poirazi, P., Brannon, T. and Mel, B. W. (2003). Pyramidal neuron as
+two-layer neural network. \emph{Neuron, 37}, 989--999.
+https://doi.org/10.1016/S0896-6273(5)00149-1
+
+Yang, S., Kautz, J. and Hatamizadeh, A. (2024). \emph{Gated Delta
+Networks: Improving Mamba2 with Delta Rule}. Preprint / technical work.
+
+\section{Technical Appendix A --- Terms, symbols and explicit scope
+limits}\label{technical-appendix-a-terms-symbols-and-explicit-scope-limits}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\columnwidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Term
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Full meaning
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+What it is not here
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+NPSA & Nested Predictive State Architecture & Not an external
+Transformer add-on \\
+KIA / PRE & Progressive Relational Expansion (KIA is the established
+identifier) & Not lossless generation of data from a summary \\
+MREH & Multiscale Relational Energy Hypothesis & Not the KIA
+exact-record store \\
+\texttt{D=2} & Number of successive learnable stages & Not graph/memory
+levels \\
+\texttt{L\_store=2} & Root + completed exact chunk & Not number of
+functional regions \\
+\texttt{L\_graph=2} & Example coarse and fine graph node levels & Not a
+third KIA storage layer \\
+G0 / G1 / G2 / G3 & Initial correctness / access benefit / model
+comparison / hardware measurement & Not physical/logical model levels \\
+\texttt{B\_route}, \texttt{B\_exec} & Absolute record and routing block;
+execution partition size & Not interchangeable \\
+\texttt{W}, \texttt{K} & Block shortlist; limit on records opened per
+token & Not search that opens every record \\
+\texttt{theta}, \texttt{M\_fast}, \texttt{S\_c}, \texttt{z\_a} &
+Parameters; fast memory; exact-store snapshot; temporary graph & Not
+identical data carriers \\
+{[}R{]} / {[}H{]} & Dated test report / unverified hypothesis & Not
+direct evidence of scientific superiority \\
+\end{longtable}
+
+\section{Technical Appendix B --- Minimum independent verification
+recipe}\label{technical-appendix-b-minimum-independent-verification-recipe}
+
+\textbf{B.1. Initialization:} Reference commands alone do not yield
+scientific acceptance. Explicit configuration fixes \texttt{seed},
+\texttt{dtype}, \texttt{T\_max}, \texttt{d\_*},
+\texttt{B\_route/B\_exec/W/K}, \texttt{R/eta/lambda}, graph order,
+tokenizer and serializer version. The session's
+\texttt{M\_fast}/\texttt{s\_0} states must be zero and \texttt{S\_0} an
+empty root.
+
+\textbf{B.2. Numerical oracle:} (i) Two-step scan in Equations
+(8)--(10); (ii) distinct \texttt{q\ !=\ k} residual in Equation (11);
+(iii) KIA stable tie order and \texttt{K=0}; (iv) two-round graph vector
+in Equation (32); (v) \texttt{P\_rel=0} logit equality. These small
+tests check mathematical correctness before scientific assessment of the
+main training.
+
+\textbf{B.3. Cross-conditions:} Change future tokens → past outputs
+fixed; partition execution with different \texttt{B\_exec} → same
+absolute records; \texttt{W=N,K=N} → full scan; old record after
+optimizer changes the encoder → explicit stale version; if bits are
+missing, do not invent a \texttt{byte\_exact} result. Gradients flow
+only from selected scores.
+
+\textbf{B.4. Scientific report:} Date, commit SHA, complete command,
+seed and hardware, versions, loss and control arms, data identity,
+train/test split, statistics, accuracy, logical bytes, measured physical
+costs, failed conditions and scope-limited GO/NO-GO must be retained
+together.
+
+\section{Technical Appendix C --- Experimental design distinction for
+the scaling
+vision}\label{technical-appendix-c-experimental-design-distinction-for-the-scaling-vision}
+
+\textbf{C.1.} A new multilevel version does not count as
+\textbf{implemented NPSA} until the \texttt{R\_level} region tree, each
+level's \texttt{children(r)} mapping, address/summary generation,
+selection and deactivation clock, ownership of persistent and temporary
+states, fallback for incorrect selection, and iterative gradient
+transfer are defined. Increasing \texttt{L\_store} and processing
+regions learning their own tasks are distinct research questions.
+
+\textbf{C.2.} An experiment must report full regional evaluation versus
+selective regional evaluation using the
+\texttt{C\_select+C\_maint+sum\ active\ C} comparison \textbf{at the
+same quality threshold}. Separately, p50/p95, memory traffic and energy
+must be measured on real hardware. Existing G0-Core/KIA/MREH tests have
+not tested this hypothesis.
+
+\section{Technical Appendix D --- Quick checklist for readers without
+private repository
+access}\label{technical-appendix-d-quick-checklist-for-readers-without-private-repository-access}
+
+This section aims to prevent independent readers from misunderstanding
+the architecture. Use the following explanations when assessing the
+technical text.
+
+\textbf{D.1. What are NPSA's input and output?} In the initial limited
+reference, the input is a sequence of token IDs and the output is a
+next-token probability distribution at each position. MREH graph states
+and KIA exact record objects are not language responses shown directly
+to users; they are internal intermediate computations.
+
+\textbf{D.2. Is KIA a database or a neural network?} KIA combines an
+\emph{access protocol} with the protocol's learnable scoring/context
+maps. The full record database holds exact token data and versions;
+query and summary projections are neural-network parameters. Without
+either element, it is not the same operation.
+
+\textbf{D.3. Is NPSA multiscale?} In the long-term vision, yes: it seeks
+addressability of differently sized functional regions. However, initial
+G0-Integrated's \texttt{D=2} and \texttt{L\_store=2} choices do not mean
+a general multiscale computational tree has been built.
+
+\textbf{D.4. Is an ``exact record'' proof of correctness?} Record
+integrity and preservation of the given token sequence can be checked.
+This does not automatically mean it will produce the correct answer or
+that the relevant document contains true real-world information.
+
+\textbf{D.5. Does ``parallel scan'' mean speed gain?} Associativity of
+the lower-triangular affine transformation permits parallel prefix
+computation in principle. The whole NPSA causal workflow and graph
+rounds do not necessarily have the same parallelism and latency.
+
+\textbf{D.6. Is MREH energy decrease learning success?} No.~Decrease of
+energy under particular mathematical assumptions does not equate to
+extracting the correct relation in human language. Measurement with
+independent tasks and control models is required.
+
+\textbf{D.7. Where can I see experiment reports?} Code, reports and
+frozen original contracts are in the private NPSA repository; citations
+in this text indicate \textbf{source provenance}. This PDF supports
+understanding of the mathematics through self-contained examples; it
+does not claim that everyone can rerun private reports.
+
+\textbf{D.8. What limits remain unspecified?} For the examined
+\textbf{G0}, \texttt{G\_root/G\_chunk} inner maps are given in Section
+3.7.1, normalization in Section 3.2.2, storage schema in Section 4.2.1,
+and serialization principles in Technical Appendix E. Conversely, the
+\textbf{model dimensions, actual learned weights, randomness states,
+tokenizer/data files and numerical execution environment} of a
+particular training run cannot be known from this PDF alone. These are
+not omissions in G0 mathematics but separate asset requirements for
+exact experimental reproduction.
+
+\section{Technical Appendix E --- G0 exact-record serialization and hash
+verification}\label{technical-appendix-e-g0-exact-record-serialization-and-hash-verification}
+
+\textbf{E.1. Scope and security boundary.} This appendix defines the
+\textbf{concrete} deterministic serialization used by G0 for
+exact-record integrity. The bit layout below is not a performance or
+cryptographic confidentiality standard, nor binding for all future NPSA
+architecture versions. The contract requires that the same fields and
+byte sequence yield the same SHA-256 result. Content verification
+provides neither a secret key nor a guarantee of correctness from a
+human source.
+
+\textbf{E.2. Minimal data-encoding rules.} Signed integers are written
+as \textbf{little-endian signed 64-bit} using
+\texttt{struct.pack(\textquotesingle{}\textless{}q\textquotesingle{},\ n)};
+byte lengths as little-endian \textbf{unsigned 64-bit} using
+\texttt{struct.pack(\textquotesingle{}\textless{}Q\textquotesingle{},\ len(x))}.
+Strings are first converted to UTF-8 bytes and packed with a length
+prefix. For optional integer and byte fields, \texttt{0x00} denotes
+absence, \texttt{0x01} presence followed by the field encoding. For
+tensors, first write the \texttt{dtype} string, then the number of axes
+and integer length of each axis, then the \textbf{C-order raw bytes} of
+a contiguous array moved to CPU. Thus equal real numbers stored with
+different dtype/shape have different hash preimages.
+
+\textbf{E.3. SHA-256 preimage field order.} The following fields of the
+\texttt{ChunkRecord} record are encoded and concatenated in exactly this
+order: \texttt{chunk\_id}; \texttt{session\_id}; \texttt{token\_start};
+\texttt{token\_end}; \texttt{token\_ids}; \texttt{tokenizer\_version};
+\texttt{source\_id}; optional \texttt{source\_byte\_start}; optional
+\texttt{source\_byte\_end}; optional \texttt{source\_bytes};
+\texttt{store\_version}; \texttt{encoder\_version}; \texttt{key};
+\texttt{summary}. Content identity is produced by
+\texttt{SHA256(preimage)} as a \textbf{32-byte digest}.
+\texttt{record\_nbytes\ =\ len(preimage)\ +\ 32} and the size field
+itself is not in the preimage. Code validates every record field; it
+raises an error if \texttt{content\_hash} does not match the recomputed
+digest.
+
+\textbf{E.4. Separate measurement of source and token fidelity.}
+\texttt{token\_ids}, along with
+\texttt{(tokenizer\_version,\ token\_start,\ token\_end)}, reproduces
+the full model input span. However, raw document bytes can only be
+recovered if \texttt{source\_bytes} and a consistent
+\texttt{{[}source\_byte\_start,\ source\_byte\_end)} range are retained.
+Otherwise only \texttt{token\_exact=true}, \texttt{byte\_exact=false}
+can be reported; the current system cannot derive source text from a
+learned summary and declare \texttt{byte\_exact=true}.
+
+\textbf{E.5. Independent implementation check.} Two implementations
+using the same G0 serialization rule are expected to produce \textbf{the
+same preimage bytes and SHA-256 digest} for equal token IDs, strings,
+tensor dtypes and shapes, and fields. The
+\texttt{{[}N{]}\ record\_nbytes} and
+\texttt{{[}N{]}\ record\_store\_version} values in \texttt{RootRecord}
+are verified against corresponding immutable \texttt{ChunkRecord}
+information. Model weights and a versioned experimental environment are
+additionally required to reproduce the same training run.
+
+\section{Technical Appendix F --- Multiscale research mathematics from
+original NPSA v1.4
+{[}H{]}}\label{technical-appendix-f-multiscale-research-mathematics-from-original-npsa-v1.4-h}
+
+\textbf{Status of this appendix: {[}H{]}.} The equations below
+reconstruct the family of multiscale mathematics proposed in the
+original v1.4 research text. \textbf{Today's G0-Integrated v0.2 does not
+execute these equations}: \texttt{L\_store=2} is root + exact record,
+not a multilayer residual tree; dense MREH executes all nodes; the two
+components of \texttt{StageState} are not summaries of different scales.
+This appendix preserves unimplemented features and keeps scientific
+research questions defined.
+
+\subsection{F.1. Consistency of fine- and coarse-scale
+dynamics}\label{f.1.-consistency-of-fine--and-coarse-scale-dynamics}
+
+Let a scale have local state \(S\), inputs \(X\), \(B\)-step state
+evolution \(\mathcal F_\ell^B\), and reduction to the higher level
+\(\Pi_\ell\). Agreement between two different computational paths is the
+\textbf{proposed dynamic commutation objective} of original v1.4:
+
+\[
+\Pi_{\ell}\mathcal F_{\ell}^{B}(S,X)\ \approx\
+\mathcal F_{\ell-1}^{B}(\Pi_{\ell}S,\Pi_{\ell}X).\tag{F1}
+\]
+
+Its testable form, using a chosen \(S,X\) distribution and appropriate
+norm, is:
+
+\[
+\epsilon_{\ell}=\mathbb E_{S,X}\!\left[\left\|
+\Pi_\ell\mathcal F_\ell^B(S,X)-
+\mathcal F_{\ell-1}^{B}(\Pi_\ell S,\Pi_\ell X)
+\right\|_2^2\right].\tag{F2}
+\]
+
+The objective \(\epsilon_\ell\approx0\) is a
+\textbf{learning/measurement criterion} for a new architecture, not a
+result measured in G0 tests. Functional region operators need not share
+identical weights; the proposed commonality is the organizational
+principle of \emph{local computation, summarization, addressing, opening
+detail, and updating}.
+
+\subsection{F.2. Parent--child representation and reconstruction by
+residuals}\label{f.2.-parentchild-representation-and-reconstruction-by-residuals}
+
+For parent region \(p\) and child region \(v\), define summary \(c_p\),
+suitably dimensioned transport \(U_{p\to v}\), and child state \(z_v\).
+The proposal not incorporated in G0 is:
+
+\[
+r_v=z_v-U_{p\to v}c_p,\qquad
+\widehat z_v=U_{p\to v}c_p+\widehat r_v.\tag{F3}
+\]
+
+If \(\widehat r_v=r_v\) \textbf{and the parent representation and
+metadata are fully preserved}, then algebraically \(\widehat z_v=z_v\).
+However, the term \texttt{residual} does not imply successful
+compression: \(r_v\) may require more bits than the original data.
+Reconstructing a record from \(c_p\) alone is generally not lossless.
+Therefore \textbf{a separate exact record} and version information must
+be retained if full text, symbolic equality or source bytes need
+verification.
+
+\subsection{F.3. Residual code error and root-to-leaf upper
+bound}\label{f.3.-residual-code-error-and-root-to-leaf-upper-bound}
+
+For the conditional proof, assume the parent summary lies in the same
+space as the parent state vector, i.e.~\(c_p=z_p\). Let the actual child
+state be \(z_j=U_jz_p+r_j\) and the reconstructed child state be
+\(\widehat z_j=U_j\widehat z_p+\widehat r_j\). Subtraction gives:
+
+\[
+e_j=z_j-\widehat z_j
+=U_je_p+(r_j-\widehat r_j),\qquad
+\|e_j\|_2\le\|U_j\|_{2\to2}\,\|e_p\|_2+\delta_j,\quad
+\delta_j=\|r_j-\widehat r_j\|_2.\tag{F4}
+\]
+
+Over a root--leaf path of length \(L\), let \(\|U_j\|_{2\to2}\le K_j\).
+The first two steps give \(\|e_1\|\le K_1\|e_0\|+\delta_1\) and
+\(\|e_2\|\le K_2K_1\|e_0\|+K_2\delta_1+\delta_2\). Continuing the same
+substitutions by induction:
+
+\[
+\boxed{\|e_L\|_2\le
+\left(\prod_{j=1}^{L}K_j\right)\|e_0\|_2+
+\sum_{j=1}^{L}\left(\prod_{a=j+1}^{L}K_a\right)\delta_j}.\tag{F5}
+\]
+
+In particular, if \(K_j\le1\) and \(\delta_j\le\delta\), then
+\(\|e_L\|_2\le\|e_0\|_2+L\delta\). This is a \textbf{representational
+reconstruction error}; it does not bound the probability of selective
+routing finding the correct child region, the correctness of a language
+answer, or computation cost. Because \(U_j\) and \(r_j\) maps are not
+constructed for G0 in code, this bound is not a measured guarantee for
+implemented G0.
+
+\subsection{F.4. Summary, exact record and query-dependent bit
+budget}\label{f.4.-summary-exact-record-and-query-dependent-bit-budget}
+
+The candidate objective of the original research is to consider
+query-dependent distortion, storage space and query computation cost
+jointly:
+
+\[
+\min_{\Pi,U,\mathrm{Codec}}\quad
+\mathbb E_{(q,z)}D_q(z,\widehat z_{\mathcal A(q)})+
+\lambda_R\operatorname{Bits}(c,r,E)+
+\lambda_C\mathbb E_q C(q).\tag{F6}
+\]
+
+Here \(D_q\) is task-dependent distortion \textbf{that must be defined};
+\(\operatorname{Bits}(c,r,E)\) is the budget for the parent summary,
+residuals and exact records; and \(C(q)\) is
+search/expansion/computation cost. (F6) is a \textbf{design objective
+function}, not a general theorem of losslessness or advantage. KIA G0
+implements \(\lambda_{\mathrm{byte}}=0\) and full \texttt{token\_ids}
+stores; optimization of objective (F6) is not implemented.
+
+\subsection{F.5. Local learning traces and consolidation at multiple
+time
+scales}\label{f.5.-local-learning-traces-and-consolidation-at-multiple-time-scales}
+
+Original biological inspiration is treated according to the principle
+\emph{first measured biological observation, then mathematical
+abstraction}. The proposed local \textbf{eligibility trace} is:
+
+\[
+e_{ij,t+1}=\lambda_e e_{ij,t}+f_{\theta}(\mathrm{pre}_{j,t},\mathrm{post}_{i,t}),\qquad
+\Delta W_{ij}=\eta\,\mu_{i,c}e_{ij,c}.\tag{F7}
+\]
+
+\(\mu_{i,c}\) specifies the source of the learning signal that governs
+the change; its practical computational mechanism is not frozen in
+today's NPSA next-token training. This proposal \textbf{has not replaced
+the ordinary autodifferentiation/optimizer path actually used in G0.}
+The original consolidation objective for slower summary updates is:
+
+\[
+c_p^{\mathrm{new}}=\Pi_\theta\big(\{z_v,M_v,E_v:v\in\operatorname{child}(p)\}\big).\tag{F8}
+\]
+
+(The G0 root update \texttt{root\_summary=mean(chunk\_summaries)} is
+\textbf{not the learned multilevel counterpart} of this general
+consolidation.) The scientific meaning of learning traces or
+consolidation can only be defended through explicit assumptions
+supported by biological evidence, definition of the learning signal, and
+controlled benchmarks.
+
+\subsection{F.6. Research gate and explicit conditions for design
+changes}\label{f.6.-research-gate-and-explicit-conditions-for-design-changes}
+
+Turning (F1)--(F8) into forward-computation conditions requires a new
+model revision and explicit decision. Minimum requirements: region
+identifiers and parent--child addresses; dimensions of \(\Pi_\ell\) and
+\(U_{p\to v}\); correctness of the relation between exact records and
+residuals; version and causality clock; accuracy/cost metrics for
+unselected regions; derivative, optimization and error bounds.
+Multiscale specialization is not established merely by increasing
+\texttt{D}, \texttt{L\_store} or graph node count.
 
 \end{document}
