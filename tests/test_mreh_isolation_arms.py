@@ -85,20 +85,28 @@ def test_pairing_hashes_and_serialization_are_deterministic_and_sealed() -> None
     assert first.pre_intervention == second.pre_intervention
     assert first.post_intervention == second.post_intervention
     assert len(set(first.pre_intervention.values())) == 1
-    assert first.pre_intervention[ArmName.FULL].state_sha256 == (
-        "3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786"
-    )
-    assert first.pre_intervention[ArmName.FULL].configuration_sha256 == (
-        "51bfddb4fa4ea059831d1f996471ebd0ae5b9dc5f21a436c0a1fde5c649712eb"
-    )
-    assert first.post_intervention[ArmName.GRAPH_OUTPUT_DISABLED].state_sha256 == (
-        "87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4"
-    )
-    assert first.post_intervention[
-        ArmName.RELATION_EDGES_DISABLED
-    ].configuration_sha256 == (
-        "7b265154fe57caeb944e2cfd0ec4bdd760d352577e45532745ca56211dd299be"
-    )
+    # Pairing remains exact within the current execution environment.
+
+
+@pytest.mark.parametrize(
+    ("phase", "arm", "field", "expected"),
+    [
+        ("pre_intervention", ArmName.FULL, "state_sha256",
+         "3f4c736a8b924741ab80802bed6da3925368b4033aecc4a463d2dc09b1fcf786"),
+        ("pre_intervention", ArmName.FULL, "configuration_sha256",
+         "51bfddb4fa4ea059831d1f996471ebd0ae5b9dc5f21a436c0a1fde5c649712eb"),
+        ("post_intervention", ArmName.GRAPH_OUTPUT_DISABLED, "state_sha256",
+         "87eb52c53571a8f0cc8cb0e0e262a7c6d610c1ed2116d39c02061e7867133aa4"),
+        ("post_intervention", ArmName.RELATION_EDGES_DISABLED, "configuration_sha256",
+         "7b265154fe57caeb944e2cfd0ec4bdd760d352577e45532745ca56211dd299be"),
+    ],
+    ids=["initial-state", "initial-configuration", "graph-off-state", "relation-off-configuration"],
+)
+def test_historical_sealed_fingerprint(phase, arm, field, expected) -> None:
+    bundle = construct_registered_arms(101)
+    audit_arm_bundle(bundle)
+    actual = getattr(getattr(bundle, phase)[arm], field)
+    assert actual == expected, f"{phase}/{arm.value}/{field}: {actual} != {expected}"
 
 
 def test_all_registered_seeds_build_and_unregistered_seed_fails_closed() -> None:
