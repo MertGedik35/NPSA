@@ -216,6 +216,21 @@ Start with the [research documents](#research-documents), browse [open issues](h
 
 Independent criticism is as welcome as implementation support. Contributors do not need to endorse the architecture to participate. Researchers with access to computational resources are invited to collaborate on controlled experiments; hardware access is not a prerequisite for theoretical review.
 
+## Sponsorship, funding and strategic partnerships
+
+NPSA is an independent research initiative seeking sustainable financial support as well as scientific collaboration. I welcome discussions with individual sponsors, research institutions, foundations, technology companies and potential commercial partners.
+
+Support may include:
+
+- Financial sponsorship supporting the founder's research time, development and project sustainability.
+- Research grants and funded collaborations.
+- CPU/GPU access, cloud credits and experimental infrastructure.
+- Strategic partnerships, commissioned research and potential commercial licensing arrangements.
+
+Financial support does not purchase scientific conclusions, favorable results, authorship or intellectual property rights. Research independence and transparent reporting of relevant conflicts of interest are essential. Commercial arrangements and intellectual property rights are subject to separate written agreements.
+
+**Interested in supporting NPSA?** Contact [Mert Gedik](https://github.com/MertGedik35) through the contact channels available on his profile. Please do not post confidential commercial proposals in public issues.
+
 ## Open research questions
 
 See the [research question register](docs/research/OPEN_QUESTIONS.md) for concrete entry points in mathematics, causality, relational ablation, prior art and cost accounting. See [CONTRIBUTING.md](CONTRIBUTING.md) for the review and experiment workflow.
@@ -234,7 +249,7 @@ NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When ref
 
 ## Licensing status
 
-Reuse terms are pending an explicit licensing decision. Public visibility alone does not grant an open-source license.
+Reuse terms are pending an explicit licensing decision. Public visibility alone does not grant an open-source license. The project welcomes scientific review while preserving the possibility of future commercial development and licensing, subject to applicable rights and contributor agreements. No commercial license or assignment of intellectual property is granted by this README.
 
 ---
 
