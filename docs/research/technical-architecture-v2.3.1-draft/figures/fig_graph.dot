@@ -1,0 +1,11 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", dpi=220, nodesep=0.48, ranksep=0.47, pad=0.15];
+ node [shape=circle,style="filled",fillcolor="#eeeeee",color="#333333",fontname="DejaVu Sans",fontsize=12,width=1.15,fixedsize=true];
+ edge [color="#444444",fontname="DejaVu Sans",fontsize=11,arrowsize=0.65];
+ coarse [label="z_p\ncoarse"];
+ fine1 [label="z_a\nfine A"];
+ fine2 [label="z_b\nfine B"];
+ coarse -> fine1 [label="F_pa"];
+ coarse -> fine2 [label="F_pb"];
+ fine1 -> fine2 [label="F_ab",constraint=false,style=dotted];
+}

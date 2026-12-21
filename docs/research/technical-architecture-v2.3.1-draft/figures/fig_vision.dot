@@ -1,0 +1,12 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", dpi=220, pad="0.15", nodesep="0.25", ranksep="0.24", fontname="DejaVu Sans", fontsize=11];
+ node [shape=box,style="rounded,filled", fillcolor="#f5f5f5",color="#444444",fontname="DejaVu Sans", fontsize=11, margin="0.13,0.11"];
+ edge [color="#555555",arrowsize=0.55,penwidth=1.0, fontname="DejaVu Sans",fontsize=10];
+ a [label="Local computation\nState and relation"];
+ b [label="Higher-level summary\nand address"];
+ c [label="Task-dependent\ndetail expansion"];
+ d [label="Update local / relational\nstate"];
+ e [label="Resummarize\nand publish"];
+ a->b->c->d->e;
+ e->a [style=dashed, constraint=false,label="future multilevel repetition",minlen=1];
+}
