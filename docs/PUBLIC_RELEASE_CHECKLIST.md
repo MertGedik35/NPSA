@@ -16,7 +16,7 @@ Tracking: [#40](https://github.com/MertGedik35/NPSA/issues/40).
 
 ## Scientific publication
 - [ ] Verify PDF/source versions, document links, bibliography and attribution.
-- [ ] Publish approved Turkish and English proposals, preserving dated originals.
+- [ ] Publish approved English-language proposals only; retain Turkish originals privately.
 - [ ] Record release commit and evidence status; do not imply peer review or independent replication.
 - [ ] Deposit approved release in an archival service and record assigned DOI only after confirmation.
 
