@@ -41,3 +41,16 @@ All four supplied originals were inspected locally. English specification: 29 pa
 - English PDF: 15 A4 pages; SHA-256 `6b67780c36bc53fdfeaa5780ff4e02821060635c3053d5672ae7a4f68962b9dc`. LaTeX SHA-256: `a952a0bb47657fe2f8ec039115b78a0bd8288155b1d8ac32feff470213eefba4`.
 - Built with Tectonic 0.17.0; rebuild with `tectonic NPSA_Scientific_Research_Proposal_v1_7_EN.tex` (DejaVu fonts required). Layout inspected; no email-pattern matches in the rendered text/basic metadata, attachments, encryption or JavaScript detected. Independent translation accuracy, citation verification and rights review remain necessary before final publication.
 - No experiment, data generation, training, repository visibility change, or publication approval is implied.
+
+## Repository PDF and source identity check — 22 December 2026
+
+Baseline: `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7`. Each PDF was downloaded from the repository, Git blob identity checked and parsed locally. The three earlier PDF hashes match the previous record. The technical architecture review draft is 49 pages in the current snapshot (one earlier historical PDF has 22 pages).
+
+| Document | Pages | SHA-256 of current PDF | LaTeX Git blob SHA |
+| --- | ---: | --- | --- |
+| Specification v1.4 | 29 | `a424166aba3a3cf53389c9b613bacdc36fe46485f6fcb01f64727735d8619b34` | `cbd80e0bff6afbfdcba9d85b1a878d77f8899bdd` |
+| MREH v0.3.1 | 24 | `3f3c296eb12e7e0158d82b803b54733a5b3a3df165188c63f4e45e41572ec193` | `86f17bec40c8d234f7d35ccc6cadd6751c222f33` |
+| Proposal v1.7 English draft | 15 | `6b67780c36bc53fdfeaa5780ff4e02821060635c3053d5672ae7a4f68962b9dc` | `9210d5a8a441d27fb19e8160023eaf63ca096665` |
+| Technical architecture v2.3.1 English draft | 49 | `786d79aa51bad654dc98808e763c2533b5610482749741dc772d64c85ba15917` | `8b4b3d1a0a20106552a93e079197538288e445c5` |
+
+The supplied original v1.4 LaTeX and repository source have equal Git object hashes; the MREH source in the supplied package differs only by trailing whitespace from the fetched repository text. PDF source identities are documented, but a byte-identical rebuild of each PDF was not performed. No encryption, page annotations, JavaScript markers or email patterns in extracted text/basic metadata detected. MREH retains a 24,296-byte Content Credentials attachment; an email-pattern scan found no match, but its cryptographic claims and complete embedded metadata have not been verified. All seven current raster image files passed format verification. See [editorial errata](EDITORIAL_ERRATA.md) for confirmed bibliography corrections and Figure 1 interpretation; consult it when reading the historical PDF drafts.

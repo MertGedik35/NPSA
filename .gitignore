@@ -13,3 +13,12 @@ build/
 *.egg-info/
 tmp/
 reports/.pytest-*.txt
+
+# Local secrets and private key material (does not remove already tracked history)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx

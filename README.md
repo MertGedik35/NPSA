@@ -43,7 +43,7 @@ NPSA is neither a brain simulation nor a chip design. One long-term question is 
   <em>Figure 1 — NPSA core architecture hypothesis.</em>
 </p>
 
-The figure illustrates the proposed core architecture, not a validated model or the complete integrated implementation. Processing depth and memory hierarchy are design dimensions, not fixed architectural constants.
+The figure illustrates the proposed core architecture, not a validated model or the complete integrated implementation. Processing depth and memory hierarchy are design dimensions, not fixed architectural constants. For the precise read/write timing, direction of state coupling and PRE selection boundaries, see the [figure interpretation notes](docs/release/EDITORIAL_ERRATA.md#figure-1--interpretation-boundaries).
 
 ### Key architectural principles
 
@@ -137,12 +137,12 @@ Counts are not additive and were not independently rerun for this README. The ea
 
 ### Current automated verification
 
-On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50872953610) passed **492/492 tests on Windows CPU** and **490/492 tests in each of three Linux environments**. The untrained example passed in all four environments. A platform-associated model-state fingerprint mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) passed **492/492 tests on Windows CPU** and **490/492 tests in each of three Linux environments**. The untrained example passed in all four environments. A platform-associated model-state fingerprint mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
 
 <details>
 <summary>Verification environment and reproducibility details</summary>
 
-On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50872953610) at commit `9de862156a65ef1a628bd286f6c5d38ad62e9e34` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50902501685) at commit `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
 
 </details>
 
@@ -273,6 +273,6 @@ NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When ref
 
 Original software: [Apache 2.0](LICENSE). Original scientific documents and illustrations: [CC BY 4.0](LICENSES/CC-BY-4.0.txt). See [LICENSING.md](LICENSING.md) for scope and third-party exceptions. Academic and commercial use do not require mandatory licensing fees.
 
-[Publication index](docs/release/PUBLICATION_INDEX.md) · [Release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md)
+[Publication index](docs/release/PUBLICATION_INDEX.md) · [Editorial errata](docs/release/EDITORIAL_ERRATA.md) · [Release checklist](docs/PUBLIC_RELEASE_CHECKLIST.md) · [Security policy](SECURITY.md)
 
 **The objective is not to prove NPSA right. It is to discover whether the hypothesis survives rigorous investigation.**

@@ -1,21 +1,36 @@
 # Release rights inventory
 
-Status: preliminary inventory; owner clearance required before operative licensing.
+Updated 22 December 2026. Owner confirmed authority to release original NPSA software under Apache-2.0 and original scientific materials under CC BY 4.0 on 21 December. See [operative licensing scope](../../LICENSING.md). This is a source inventory, not independent legal clearance.
 
-| Material | Intended treatment | Clearance |
+## Current repository content
+
+| Material at audited baseline | Treatment and provenance |
+| --- | --- |
+| 61 source files, 65 test files, 3 scripts and 1 example | Original NPSA implementation per owner confirmation; Apache-2.0. No vendored dependency directory or external dataset/model checkpoint found in the tree. |
+| 45 docs paths and 37 reports | Original scientific materials under CC BY 4.0; preserve dated evidence, author and contributors; third-party quotations and citations retain their rights. |
+| Four English PDFs and source files | NPSA-authored specifications and translations; exact identities in [publication index](PUBLICATION_INDEX.md). Drafts are not independently certified translations. |
+| Five public branding/architecture assets | Original project branding and illustration materials per owner scope; Figure 1 is an author-selected AI-generated conceptual illustration. Item-level source history/rights of the logo, banner, diagrams and generated figure still require owner confirmation. |
+| Five technical draft figure PNGs and matching DOT sources | NPSA diagrams with editable sources; generated rendering outputs, not evidence of an experiment. |
+| LICENSE and LICENSES/CC-BY-4.0.txt, historical license drafts | Canonical license texts or historical records, not relicensed as original research. |
+| CI actions and external libraries | Separately obtained dependencies; upstream terms apply. |
+
+## Named direct dependencies
+
+| Dependency | Declared role/version range | Upstream principal license and source |
 | --- | --- | --- |
-| Original src/, tests/, scripts/ | Apache-2.0 | Owner confirmation pending |
-| Original docs/, reports/, LaTeX and authored PDFs | CC BY 4.0 | Owner confirmation pending |
-| Original assets/npsa-banner.svg | CC BY 4.0 | Owner confirmation pending |
-| NumPy, PyTorch, pytest, setuptools, wheel | External dependencies; retain upstream terms | Not relicensed |
-| Cited papers, quotations, adapted figures, external code or datasets | Retain third-party rights; permission or applicable exception required | Item-level review pending |
-| Staged canonical license texts | License reference material, not original research | Not relicensed |
+| NumPy | Runtime, >=2.0 | BSD-3-Clause; [upstream license](https://github.com/numpy/numpy/blob/main/LICENSE.txt) |
+| PyTorch | Runtime, >=2.2 | BSD-3-Clause; [upstream license](https://github.com/pytorch/pytorch/blob/main/LICENSE) · [notices](https://github.com/pytorch/pytorch/blob/main/NOTICE) |
+| pytest | Test extra, >=8.0 | MIT; [upstream license](https://github.com/pytest-dev/pytest/blob/main/LICENSE) |
+| setuptools | Build, >=77 | MIT principal; [upstream license](https://github.com/pypa/setuptools/blob/main/LICENSE) |
+| wheel | Build | MIT; [upstream license](https://github.com/pypa/wheel/blob/main/LICENSE.txt) |
+| actions/checkout and actions/setup-python | CI, v6 | Upstream terms: [checkout](https://github.com/actions/checkout/blob/main/LICENSE), [setup-python](https://github.com/actions/setup-python/blob/main/LICENSE). |
 
-The main tree inventory found two PDFs, one SVG and two staged license texts; filename inspection alone cannot establish provenance. No separate vendored dependency or third-party notice file was identified by the filename filter. This does not prove that all material is original.
+This list is not an SBOM of a resolved environment. Distribution wheels may include separately licensed software. Retain corresponding notices; audit the exact resolved binaries and transitive dependencies before redistributing them. No bundled environment is staged in the repository.
 
-Owner must confirm authority to license original contributions and identify exceptions. Do not infer ownership from repository administration or commit authorship. Preserve attribution, and do not license external material under NPSA's licenses without permission.
+## Remaining clearance
 
-See [LICENSING.md](../../LICENSING.md) and issue #40.
+- Confirm authorship/permissions for the specific visual assets and any external copied text, figures, code or data (including historical versions); do not infer permission from repository ownership.
+- Confirm all contributors' rights where applicable and preserve attribution. A filename inventory and selected provenance-marker scan cannot prove originality.
+- Bibliography corrections and review boundaries are recorded in [editorial errata](EDITORIAL_ERRATA.md). Full source-to-claim review is pending.
 
-## Owner clearance — 2026-12-21
-Owner explicitly confirmed authority to license original NPSA material under the agreed licenses, with third-party rights reserved. Independent item-level provenance review remains outstanding. Operative scope is in ../../LICENSING.md.
+See [#40](https://github.com/MertGedik35/NPSA/issues/40).

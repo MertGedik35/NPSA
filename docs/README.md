@@ -7,6 +7,7 @@ NPSA is an independent research investigation, not a validated alternative to ex
 | [Research proposal](research/NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | Motivation, hypotheses and proposed experiments |
 | [Technical architecture](research/technical-architecture-v2.3.1-draft/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Mathematical definitions and reference design |
 | [Publication index](release/PUBLICATION_INDEX.md) | All primary documents, provenance and historical terminology |
+| [Editorial errata](release/EDITORIAL_ERRATA.md) | Citation corrections and conceptual figure interpretation |
 | [Reference example](../examples/reference.py) | Small untrained CPU forward pass |
 | [Integration contract](spec/NPSA_G0_INTEGRATION_CONTRACT.md) | Authoritative implementation scope |
 | [Open questions](research/OPEN_QUESTIONS.md) | Independent review and falsification opportunities |
