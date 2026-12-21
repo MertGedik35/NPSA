@@ -32,6 +32,12 @@ jobs:
       - name: Run untrained example
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python examples/reference.py
+      - name: Run associative memory example
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python examples/associative_memory.py
+      - name: Run structured recurrence example
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python examples/structured_recurrence.py
   historical-reference:
     strategy:
       fail-fast: false
@@ -58,3 +64,9 @@ jobs:
       - name: Run untrained example
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: python examples/reference.py
+      - name: Run associative memory example
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python examples/associative_memory.py
+      - name: Run structured recurrence example
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: python examples/structured_recurrence.py
