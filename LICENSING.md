@@ -12,3 +12,10 @@ This document is a scope proposal, not a license grant. The applicable canonical
 - Do not treat citations alone as permission to redistribute third-party material.
 
 Track unresolved items in [release readiness #40](https://github.com/MertGedik35/NPSA/issues/40).
+
+## Staged license texts
+
+- [Apache-2.0](docs/release/license-drafts/Apache-2.0.txt) — [SPDX source](https://github.com/spdx/license-list-data/blob/main/text/Apache-2.0.txt).
+- [CC-BY-4.0](docs/release/license-drafts/CC-BY-4.0.txt) — [SPDX source](https://github.com/spdx/license-list-data/blob/main/text/CC-BY-4.0.txt).
+
+These copies are staged for review only. They do not activate the proposed licensing policy.
