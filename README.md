@@ -109,7 +109,7 @@ Counts are not additive and were not independently rerun for this README. The ea
 
 ### Current automated verification
 
-On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50870305214) at commit `8fa090d068f4e581e530b58e1de3c9b06cbcc33a` reproduced **488 passing tests** on Windows with Python 3.13.5, PyTorch 2.15.0+cpu and NumPy 2.5.4. Both Linux jobs passed 487 of 488 tests; the remaining failure concerns the historical initialization fingerprint. The untrained CPU example passed in all three environments. Cross-platform bitwise reproducibility remains under investigation; these checks do not establish scientific benefit or model quality.
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50872953610) at commit `9de862156a65ef1a628bd286f6c5d38ad62e9e34` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
 
 ### Evidence and reproducibility
 
