@@ -51,6 +51,8 @@ jobs:
           python -m pip install numpy==2.5.4 pytest==9.2.0
           python -m pip install -e '.[test]'
           python -m pip freeze
+      - name: Report per-tensor initialization fingerprints
+        run: python scripts/diagnose_reference_fingerprints.py
       - name: Run reference tests
         run: python -m pytest -ra
       - name: Run untrained example
