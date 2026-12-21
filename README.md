@@ -8,6 +8,14 @@
 
 [Research documents](#research-documents) · [Experimental status](#experimental-status) · [Reproduce](#reproduce-the-reference) · [Contribute](#call-for-research-collaboration)
 
+## An invitation to investigate
+
+NPSA is an independent research project seeking critical review, experimental collaboration and reproducible evidence. The two primary research documents are available below. The project is deliberately presented as a testable proposal, not a finished AI system or a claim of superiority.
+
+**Read the proposals:** [Architecture specification (PDF)](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) · [MREH research note (PDF)](docs/research/NPSA_MREH_v0_3_1.pdf)
+
+**Join the investigation:** [Report a finding or propose an experiment](https://github.com/MertGedik35/NPSA/issues/new) · [Review existing research questions](https://github.com/MertGedik35/NPSA/issues)
+
 ## Why NPSA?
 
 Must an intelligent system actively process every available detail to produce a useful answer? Can it maintain a coarse representation of its context, recover relevant details on demand, and update relationships locally without sacrificing accuracy?
@@ -121,6 +129,15 @@ I welcome researchers, academics, engineers, students, independent contributors 
 | Computing resources | Provide access to suitable CPU/GPU environments or collaborate on registered experiments |
 
 Start with the [research documents](#research-documents), browse [open issues](https://github.com/MertGedik35/NPSA/issues), or submit a [pull request](https://github.com/MertGedik35/NPSA/pulls). A useful contribution can be a single counterexample, a relevant paper, a reproducible failure, or a careful mathematical correction. No specialized hardware is required for many forms of review.
+
+### Where to start
+
+1. Read the architecture specification or MREH note, depending on your expertise.
+2. Identify a specific assumption, equation, implementation behavior, baseline or experiment worth investigating.
+3. Open an issue with the relevant document version or commit, your reasoning, and a proposed verification method. Include reproducible evidence when available.
+4. Discuss experimental scope and acceptance criteria before undertaking substantial implementation or training work.
+
+Independent criticism is as welcome as implementation support. Contributors do not need to endorse the architecture to participate. Researchers with access to computational resources are invited to collaborate on controlled experiments; hardware access is not a prerequisite for theoretical review.
 
 ## Scientific principles
 
