@@ -2,7 +2,7 @@
 
 # NPSA — Nested Predictive State Architecture
 
-<img src="assets/npsa-banner.svg" alt="NPSA research identity" width="760">
+<img src="assets/branding/npsa-logo.webp" alt="NPSA logo" width="224">
 
 **Open Science · Open Source · Independent Research**
 
