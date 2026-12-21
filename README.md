@@ -17,17 +17,60 @@
 
 ## The research vision
 
-**What if an AI system could develop increasingly specialized computational regions without activating every region for every task?**
+**What if we could improve AI not simply by increasing computational resources, but by rethinking how computation and information are organized?**
 
 NPSA investigates an independent AI architecture combining local nonlinear computation, selective exact-record memory access and relational state updates. Inspired by biological information processing and mathematical multiresolution representations, it asks whether computation can be organized more selectively without sacrificing quality.
 
-**Current status:** a scoped reference implementation and historical CPU evidence; not a validated replacement for existing architectures. Multiscale functional regions, efficiency gains and scientific novelty remain research questions.
+**Current status:** an initial, limited reference implementation with historical CPU evidence; not a validated replacement for existing architectures. Multiscale functional regions, efficiency gains and scientific novelty remain research questions.
 
 ![Proposed multiscale research vision](assets/npsa-research-vision.svg)
 
-NPSA is neither a brain simulation nor a chip design.
+NPSA is neither a brain simulation nor a chip design. One long-term question is whether specialized computational regions can be activated selectively without sacrificing quality.
 
 **[Explore open research questions](docs/research/OPEN_QUESTIONS.md) · [Join the research](#research-opportunities) · [Support independent research](#sponsorship-and-partnerships)**
+
+## Architecture at a glance
+
+### Core architecture
+
+<p align="center">
+  <img src="assets/npsa-architecture.png"
+       alt="Nested Predictive State Architecture (NPSA)"
+       width="850">
+</p>
+
+<p align="center">
+  <em>Figure 1 — NPSA core architecture hypothesis.</em>
+</p>
+
+The figure illustrates the proposed core architecture, not a validated model or the complete integrated implementation. Processing depth and memory hierarchy are design dimensions, not fixed architectural constants.
+
+### Key architectural principles
+
+| Principle | Role in NPSA |
+| --- | --- |
+| Local nonlinear computation | Dendritic features transform local inputs before state updates. |
+| Causal associative memory | Delta-rule updates maintain stage-local memory without access to future inputs. |
+| Structured state dynamics | Structured affine recurrence propagates state through the sequence. |
+| Selective hierarchical memory access | Progressive Relational Expansion (PRE) is the proposed mechanism; KIA provides bounded routing and exact-record retrieval in the reference implementation. |
+| Relational state updates | MREH investigates whether explicit relational processing adds value beyond matched controls. |
+
+These mechanisms are research design choices, not demonstrated advantages. Selective multiscale functional regions remain a separate future research direction.
+
+### Integrated reference architecture
+
+| Mechanism | Reference implementation |
+| --- | --- |
+| [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine recurrence and causal delta-rule associative memory |
+| [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and logical access-byte accounting |
+| [MREH](src/npsa/mreh/) | Heterogeneous relational graph states and dense finite-round proximal energy updates |
+| [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
+
+![Integrated reference architecture](assets/npsa-g0-architecture.svg)
+
+Each Core stage owns its own delta memory and structured scan state. MREH is ephemeral and does not feed back into Core or KIA. The [reference integration specification](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) defines the implemented behavior.
+
+D=2 processing stages and L=2 memory levels do not denote functional-region scales. PRE (Progressive Relational Expansion) is the proposed mechanism; KIA is the established implementation identifier. Future selective functional regions require separate specification and validation.
 
 ## News
 
@@ -53,7 +96,7 @@ The documents distinguish established mathematics and biological findings from p
 
 ## Quick start
 
-Clone the repository first (access is required while it is private):
+Clone the repository (access is required while it is private):
 
 ```bash
 git clone https://github.com/MertGedik35/NPSA.git
@@ -78,38 +121,7 @@ python3 -m venv .venv
 
 For a small untrained CPU forward pass, run `python examples/reference.py` using the activated environment (or its Python executable). See the [example source](examples/reference.py). Expected logits shape: `(1, 5, 17)`. This is a usage demonstration, not a training result or benchmark.
 
-Dependencies are defined in [pyproject.toml](pyproject.toml). The registered integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment authorizes the next phase of selective memory evaluation.
-
-## Architecture at a glance
-
-### Core architecture
-
-<p align="center">
-  <img src="assets/npsa-architecture.png"
-       alt="Nested Predictive State Architecture (NPSA)"
-       width="850">
-</p>
-
-<p align="center">
-  <em>Figure 1 — NPSA core architecture hypothesis.</em>
-</p>
-
-NPSA is a research hypothesis subject to experimental validation.
-
-### Integrated reference architecture
-
-| Mechanism | Reference implementation |
-| --- | --- |
-| [Core](src/npsa/core/) | Nonlinear dendritic features, structured 2×2 affine recurrence and causal delta-rule associative memory |
-| [KIA](src/npsa/kia/) | Two-level session-local index, bounded routing, immutable exact records and logical access-byte accounting |
-| [MREH](src/npsa/mreh/) | Heterogeneous relational graph states and dense finite-round proximal energy updates |
-| [Integrated model](src/npsa/model/) | Two learned stages, shared causal KIA snapshot, dense MREH late fusion and auditable traces |
-
-![Integrated reference architecture](assets/npsa-g0-architecture.svg)
-
-Each Core stage owns its own delta memory and structured scan state. MREH is ephemeral and does not feed back into Core or KIA. The [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md) is authoritative.
-
-D=2 processing stages and L=2 memory levels do not denote functional-region scales. PRE (Progressive Relational Expansion) is the proposed mechanism; KIA is the established implementation identifier. Future selective functional regions require separate specification and validation.
+Dependencies are defined in [pyproject.toml](pyproject.toml). The predefined controlled integration experiment is run explicitly using [scripts/run_g0_integrated_experiment.py](scripts/run_g0_integrated_experiment.py). Neither the test suite nor that experiment authorizes the next phase of selective memory evaluation.
 
 ## Experimental status
 
@@ -121,11 +133,18 @@ D=2 processing stages and L=2 memory levels do not denote functional-region scal
 | Experiment infrastructure version, 5 Nov | 447 passing tests | Different historical version |
 | Tiny registered CPU/float64 experiment | Reduced next-token loss; 100% diagnostic recall | Graph-off and relation-disabled controls also reached 100% |
 
-Counts are not additive and were not independently rerun for this README. The early training run predates parameter-definition corrections; it does not establish results for the corrected version. **Graph-specific benefit remains unconfirmed.** Formal three-arm scientific training and final evaluation remain incomplete.
+Counts are not additive and were not independently rerun for this README. The early training run predates parameter-definition corrections; it does not establish results for the corrected version. **Graph-specific benefit remains unconfirmed.** Formal controlled training with three comparison groups and final evaluation remain incomplete.
 
 ### Current automated verification
 
+On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50872953610) passed **492/492 tests on Windows CPU** and **490/492 tests in each of three Linux environments**. The untrained example passed in all four environments. A platform-associated model-state fingerprint mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+
+<details>
+<summary>Verification environment and reproducibility details</summary>
+
 On 21 December 2026, [automated reference checks](https://github.com/MertGedik35/NPSA/actions/runs/50872953610) at commit `9de862156a65ef1a628bd286f6c5d38ad62e9e34` passed **492/492 tests** on the recorded Windows CPU environment (Python 3.13.5, PyTorch 2.15.0+cpu, NumPy 2.5.4). Three Linux environments passed 490/492 tests, including the environment with matching recorded dependency versions. Both historical configuration fingerprints matched; both historical model-state fingerprints differed from Windows, with identical observed fingerprints across the three Linux jobs. The untrained CPU example passed in all four environments. The exact cause of the platform-associated state mismatch remains unresolved. These checks do not establish scientific benefit or model quality.
+
+</details>
 
 ### Evidence and reproducibility
 
@@ -157,7 +176,7 @@ These are proposed acceptance conditions, not achieved results. Logical bytes ar
 
 Multilevel functional-region organization requires a separate future specification and validation decision; it is not an automatic extension of the reference implementation.
 
-The next priority is independent review of the reference implementation and a separately registered investigation capable of distinguishing relational mechanisms from controls. Selective memory evaluation and optimization require separate approval. Negative results and failed hypotheses are valuable research outcomes.
+The next priority is independent review of the reference implementation and a separately registered investigation capable of distinguishing relational mechanisms from controls. Selective memory evaluation and optimization require a separate review and approval decision. Negative results and failed hypotheses are valuable research outcomes.
 
 ## Research opportunities
 
@@ -165,7 +184,7 @@ The next priority is independent review of the reference implementation and a se
 | --- | --- |
 | Independent reference replication | Run numerical, causal and record-integrity tests; report commit, environment and failures |
 | Mathematics | Check scan equivalence, stability and complexity; provide proofs or counterexamples |
-| MREH experiment design | Review three-arm protocol, unseen relations, leakage, capacity matching and statistical power |
+| MREH experiment design | Review the three-group comparison protocol, unseen relations, leakage, capacity matching and statistical power |
 | PRE / KIA evaluation | Review matched-budget full-scan and flat Top-K baselines, including routing and storage costs |
 | Neuroscience and prior art | Identify relevant literature and misleading biological analogies |
 | Future multiscale organization | Specify functional regions and cross-scale consistency before implementation |
@@ -245,7 +264,7 @@ NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When ref
   author = {Gedik, Mert},
   title = {NPSA: Nested Predictive State Architecture},
   year = {2026},
-  howpublished = {\\url{https://github.com/MertGedik35/NPSA}},
+  howpublished = {\url{https://github.com/MertGedik35/NPSA}},
   note = {Research software; specify the commit used}
 }
 ```
