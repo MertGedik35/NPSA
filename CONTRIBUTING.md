@@ -1,0 +1,17 @@
+# Contributing to NPSA
+
+Critical review, counterexamples, negative results and independent replication are welcome. No endorsement of NPSA is required.
+
+## Research workflow
+
+1. Read the [specification](docs/spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf), [MREH note](docs/research/NPSA_MREH_v0_3_1.pdf) and applicable [integration contract](docs/spec/NPSA_G0_INTEGRATION_CONTRACT.md).
+2. Open an issue describing the question, source version, assumptions, proposed method and falsification criteria.
+3. Agree on scope before substantial implementation or training. Do not silently alter frozen contracts or start G1.
+4. For code changes, include focused tests and report exact commands, environment, commit, seeds and failures.
+5. For experiments, register controls, budgets, metrics and acceptance criteria before running. Preserve negative results and distinguish historical reports from independent replication.
+
+## Credit and rights
+
+Credit prior work and contributors. Academic authorship is determined by substantive contributions and agreement, not automatically by a pull request. Do not submit third-party material without permission. Until licensing terms are explicitly established, public availability must not be interpreted as a general reuse license.
+
+Keep discussions respectful and evidence-focused.
