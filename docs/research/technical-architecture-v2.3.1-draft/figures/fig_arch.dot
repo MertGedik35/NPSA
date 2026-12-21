@@ -1,0 +1,18 @@
+digraph G {
+ graph [rankdir=LR, bgcolor="white", dpi=220, pad="0.12", nodesep="0.22", ranksep="0.30", fontname="DejaVu Sans", fontsize=11];
+ node [shape=box,style="rounded,filled",fillcolor="#f5f5f5",color="#333333",fontname="DejaVu Sans",fontsize=10.5, margin="0.13,0.10"];
+ edge [arrowsize=0.55,color="#444444",fontname="DejaVu Sans",fontsize=9.3];
+ x [label="Token x_t\nEmbedding H⁰"];
+ kia [label="Shared KIA\nblock-start Top-W",fillcolor="#e5e5e5"];
+ s1 [label="Stage 1\nKIA Top-K + Δ memory\nDendrite + 2×2 state"];
+ s2 [label="Stage 2\nKIA Top-K + Δ memory\nDendrite + 2×2 state"];
+ h [label="H² (pre-graph)\nCausal final state"];
+ g [label="Dense MREH\nR synchronous rounds",fillcolor="#ececec"];
+ out [label="H_fused = H²+P_rel z\nLogit / output"];
+ pub [label="Exact record at end\nAtomic publication with H²",fillcolor="#e5e5e5"];
+ x->s1->s2->h->g->out;
+ kia->s1 [label="same C_c"];
+ kia->s2 [label="same C_c"];
+ h->pub [style=dotted];
+ pub->kia [style=dotted,constraint=false,label="next block only"];
+}
