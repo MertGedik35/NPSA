@@ -168,6 +168,8 @@ Help sustain independent research. Financial support can fund Mert Gedik's resea
 
 **[Contact Mert Gedik](https://github.com/MertGedik35)** through the contact channels on his profile. For non-confidential compute or research collaboration, [open an issue](https://github.com/MertGedik35/NPSA/issues/new). A direct payment or GitHub Sponsors channel has not yet been configured; do not post confidential proposals in public issues.
 
+See [Ways to support NPSA](docs/release/RESEARCH_SUPPORT.md) for funding routes, research-time support and collaboration principles.
+
 Support does not purchase favorable conclusions, authorship or intellectual property rights. Relevant conflicts of interest should be disclosed; commercial arrangements are separate written agreements.
 
 ## Author's Note — The Origin of NPSA
