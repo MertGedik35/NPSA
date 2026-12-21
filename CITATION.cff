@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this research, please cite the relevant specification and record the repository commit."
+title: "NPSA — Nested Predictive State Architecture"
+type: software
+authors:
+  - family-names: Gedik
+    given-names: Mert
+repository-code: "https://github.com/MertGedik35/NPSA"
+abstract: "Experimental research into nested predictive state architectures and multiscale relational computation."
