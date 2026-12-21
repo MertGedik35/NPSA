@@ -28,3 +28,33 @@ The following issues are invitations to independent review and collaboration, no
 MREH §21 open questions O1–O7 map respectively to #53, #36, #52/#54, #35/#57, #55, #48/#57 and #44. These mappings preserve the distinction between current reference contracts and deferred hypotheses.
 
 Start with a related issue, identify your proposed deliverable, and coordinate overlapping work. Negative results and counterexamples are welcome. Preserve frozen contracts and registered evidence; experiment execution requires separate approval.
+
+## Source coverage index
+
+Coverage means a topic has an issue, not that its mathematics or implementation has been independently verified.
+
+| Source | Sections / research obligations | Issues |
+| --- | --- | --- |
+| [Original specification v1.4](../spec/NPSA_Nested_Predictive_State_Architecture_v1_4_EN.pdf) | §§1–7 scope, state spaces, budgets, memory and processing depth | #34, #37, #45 |
+| Same | §§8–10 PRE, exact information, distortion, storage tiers | #36, #52, #56 |
+| Same | §§11–12 dendritic features, time constants, affine closure, causal delta updates | #47, #48, #57 |
+| Same | §§13–16 commutation, residual error, routing, learning, output | #49, #52, #55, #56, #57 |
+| Same | §§17–21 cost, training, execution order, prior art, gates | #34, #38, #44, #50, #51 |
+| [MREH v0.3.1](NPSA_MREH_v0_3_1.pdf) | §§4,8–11 differentiable reference, energy terms, local transform and conditional descent | #35, #45 |
+| Same | §§12–16 residuals, screening propositions, regional certificates, counterexamples and cost | #52, #53, #44 |
+| Same | §§17–21 learning, parallelism, falsifiers and O1–O7 | #35, #36, #44, #48, #52–55, #57 |
+| Same | §25 predictive reconstruction and budgeted correction | #54 |
+| [Technical architecture editorial r1](technical-architecture-v2.3.1-editorial-r1/NPSA_Mathematical_Technical_Architecture_v2_3_1_EN.pdf) | Appendix F: cross-scale dynamics, residual bounds, budget objective, local learning and consolidation | #52, #55 |
+| [Research proposal](NPSA_Scientific_Research_Proposal_v1_7_EN.pdf) | H1 selective access; H2 relational benefit; H3 integrity; H4 multiscale regions | #36, #35, #34, #37 |
+| [KIA addendum](../spec/NPSA_v1.4.1_ADDENDUM.md), [integration contract](../spec/NPSA_G0_INTEGRATION_CONTRACT.md) | Frozen timing, exact records, stage isolation and publication | #34, #36, #45 |
+| [Core math](../G0_CORE_MATH.md), [integrated math](../G0_INTEGRATED_MATH.md) | Equation-to-code review | #34, #45, #48 |
+
+### Research coordination
+
+- #45 is the cross-cutting mathematical review; mechanism-specific findings belong in #47, #48, #52–55 and #57.
+- #34 reviews causal integrity; #43 isolates platform-specific fingerprints.
+- #35 and #36 preserve registered hypothesis controls; #51 studies broader interactions without replacing those controls.
+- #37 defines prospective regions; #52 reviews their consistency; #53 studies certified screening. #44 measures cost only after a suitable protocol is reviewed.
+- Independent work is welcome under applicable licenses. Official registered experiments and changes to frozen contracts require maintainer review.
+
+This is a section-level coverage index, not an exhaustive equation-by-equation or archive verification. Historical experiment cards and reports require a separate detailed crosswalk; no scientific gate is changed here.
