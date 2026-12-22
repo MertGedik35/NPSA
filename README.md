@@ -9,6 +9,7 @@
 [![Software license](https://img.shields.io/badge/code-Apache%202.0-blue)](LICENSE)
 [![Research license](https://img.shields.io/badge/research-CC%20BY%204.0-blue)](LICENSES/CC-BY-4.0.txt)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)](pyproject.toml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25507950.svg)](https://doi.org/10.5281/zenodo.25507950)
 [![Stage](https://img.shields.io/badge/stage-reference%20implementation-orange)](#experimental-status)
 
 [Documentation](docs/README.md) · [Research documents](#research-documents) · [Quick start](#quick-start) · [Architecture](#architecture-at-a-glance) · [Evidence](#experimental-status) · [Contribute](#research-opportunities) · [Support](#sponsorship-and-partnerships)
@@ -267,15 +268,17 @@ Independent Researcher · Originator of NPSA
 
 ## Citation and attribution
 
-NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). No DOI or peer-review status is claimed.
+NPSA was initiated by **[Mert Gedik](https://github.com/MertGedik35)**. When referring to this work, cite the relevant document version and repository commit. Academic authorship and contribution credit should reflect substantive contributions and be agreed transparently. Machine-readable citation metadata is available in [CITATION.cff](CITATION.cff). The author reports the Zenodo archival release [v0.1.0](https://doi.org/10.5281/zenodo.25507951); the [concept DOI](https://doi.org/10.5281/zenodo.25507950) identifies all versions. Independent DOI resolution is pending. Archival publication does not imply peer review.
 
 ```bibtex
 @misc{gedik2026npsa,
   author = {Gedik, Mert},
-  title = {NPSA: Nested Predictive State Architecture},
+  title = {Nested Predictive State Architecture (NPSA)},
   year = {2026},
-  howpublished = {\url{https://github.com/MertGedik35/NPSA}},
-  note = {Research software; specify the commit used}
+  version = {0.1.0},
+  publisher = {Zenodo},
+  doi = {10.5281/zenodo.25507951},
+  url = {https://doi.org/10.5281/zenodo.25507951}
 }
 ```
 

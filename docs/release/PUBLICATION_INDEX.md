@@ -27,7 +27,7 @@ This index identifies the existing research materials. It is not a peer-reviewed
 The public-facing roadmap uses descriptive phase names. Older specifications, experiment records and code retain the identifiers `G-1` (mathematical foundations), `G0` (reference implementation), `G1` (selective memory evaluation), `G2` (learning and scalability) and `G3` (hardware performance). These are aliases for the existing research phases, not new validation decisions. Legacy work-package and experiment identifiers are retained when needed to locate exact evidence. See the [historical reports directory](../../reports/) for the complete record.
 
 ## Archival release status
-The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. No DOI has been assigned or verified. Independent bibliography, translation and residual third-party rights and metadata review remain pending. Both English translation drafts are available. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
+The indexed snapshot is commit 779119494808b2ff48d8a126fad81bd5e1c3ce33. The historical snapshot predates DOI assignment. See the archival release update below. Independent bibliography, translation and residual third-party rights and metadata review remain pending. Both English translation drafts are available. Preserve original dated documents. Cite the exact version and commit using [CITATION.cff](../../CITATION.cff).
 
 ## Publication language policy
 
@@ -57,3 +57,10 @@ Baseline: `61998eb9d986dc1c6c2dfb0a3adc16b5eec8d5d7`. Each PDF was downloaded fr
 | Technical architecture v2.3.1 English draft | 49 | `786d79aa51bad654dc98808e763c2533b5610482749741dc772d64c85ba15917` | `8b4b3d1a0a20106552a93e079197538288e445c5` |
 
 The supplied original v1.4 LaTeX and repository source have equal Git object hashes; the MREH source in the supplied package differs only by trailing whitespace from the fetched repository text. PDF source identities are documented, but a byte-identical rebuild of each PDF was not performed. No encryption, page annotations, JavaScript markers or email patterns in extracted text/basic metadata detected. MREH retains a 24,296-byte Content Credentials attachment; an email-pattern scan found no match, but its cryptographic claims and complete embedded metadata have not been verified. All seven current raster image files passed format verification. See [editorial errata](EDITORIAL_ERRATA.md) for confirmed bibliography corrections and Figure 1 interpretation; consult it when reading the historical PDF drafts.
+
+## Initial public archival release — 22 December 2026
+
+- [GitHub v0.1.0](https://github.com/MertGedik35/NPSA/releases/tag/v0.1.0), commit `9a51dc0cd88dba858161dbf6dbfbe8c90adac401`.
+- Author-reported Zenodo version DOI: [10.5281/zenodo.25507951](https://doi.org/10.5281/zenodo.25507951).
+- Concept DOI shown in Zenodo preview: [10.5281/zenodo.25507950](https://doi.org/10.5281/zenodo.25507950).
+- Independent resolution and archive byte comparison remain pending. DOI assignment does not establish peer review or scientific validation. The original release tag is unchanged.
