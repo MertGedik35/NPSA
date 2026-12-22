@@ -31,9 +31,12 @@ from .card4_freeze_candidate import (
     select_card4_diagnostic_episodes,
 )
 from .card4_step0_reconstruction import (
+    MISSING_STEP0_PRODUCTION_AUTHORITY,
+    MISSING_STEP0_PUBLICATION_REQUIREMENT,
     Step0ReconstructionDisposition,
     Step0ReconstructionEvidence,
     independently_verify_step0_reconstruction_evidence,
+    verify_published_step0_reconstruction_evidence_bundle,
 )
 from .card4_step600_reconstruction import (
     Step600ReconstructionDisposition,
@@ -104,6 +107,7 @@ class Card4AuthoritativeSources:
     step0_model_state_sha256: str | None = None
     step0_model_state_reconstructed: bool = False
     step0_reconstruction_evidence: Step0ReconstructionEvidence | None = None
+    step0_published_evidence_directory: Path | None = None
     synthetic_step0_compatibility: bool = False
     step600_reconstruction_evidence: Step600ReconstructionEvidence | None = None
     dataset_manifest_sha256: str | None = None
@@ -133,6 +137,12 @@ class Card4AuthoritativeSources:
         ):
             raise ContractValidationError(
                 "step0_reconstruction_evidence must be Step0ReconstructionEvidence"
+            )
+        if self.step0_published_evidence_directory is not None and not isinstance(
+            self.step0_published_evidence_directory, Path
+        ):
+            raise ContractValidationError(
+                "step0_published_evidence_directory must be a Path"
             )
         if self.step600_reconstruction_evidence is not None and not isinstance(
             self.step600_reconstruction_evidence, Step600ReconstructionEvidence
@@ -271,6 +281,30 @@ def bind_card4_registered_sources(
     if sources.dataset_manifest_sha256 is None:
         reasons.append("dataset_manifest_sha256 source is missing")
     if sources.audited_step == 0:
+        published_step0: Step0ReconstructionEvidence | None = None
+        if sources.step0_published_evidence_directory is not None:
+            try:
+                published_step0 = (
+                    verify_published_step0_reconstruction_evidence_bundle(
+                        sources.step0_published_evidence_directory
+                    )
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        f"step-0 published evidence verification failed: {error}",
+                    ),
+                )
+            if (
+                published_step0.disposition
+                is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(published_step0.reasons)
+                    or ("step-0 published evidence failed independent reconstruction",),
+                )
         step0_evidence = sources.step0_reconstruction_evidence
         if step0_evidence is not None:
             if step0_evidence.disposition is Step0ReconstructionDisposition.FAIL:
@@ -280,7 +314,10 @@ def bind_card4_registered_sources(
                     or ("step-0 reconstruction evidence reports FAIL",),
                 )
             if step0_evidence.disposition is Step0ReconstructionDisposition.MISSING:
-                reasons.append("step-0 reconstruction evidence is MISSING")
+                # Do not let MISSING evidence mask a sealed publication FAIL;
+                # publication already verified above when present.
+                if published_step0 is None:
+                    reasons.append("step-0 reconstruction evidence is MISSING")
             elif (
                 step0_evidence.disposition
                 is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
@@ -300,8 +337,24 @@ def bind_card4_registered_sources(
                             "evidence",
                         ),
                     )
+                if (
+                    published_step0 is not None
+                    and published_step0.reconstruction_evidence_sha256
+                    != step0_evidence.reconstruction_evidence_sha256
+                ):
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            "step-0 reconstruction evidence disagrees with published "
+                            "sealed artifact",
+                        ),
+                    )
             else:
                 reasons.append("step-0 reconstruction evidence disposition is unknown")
+        elif published_step0 is not None:
+            # Sealed publication alone can supply structural identity for later
+            # verification; production PASS remains blocked under 0.1.3-draft.
+            pass
         elif sources.synthetic_step0_compatibility:
             # Explicit non-production compatibility path only.
             if sources.step0_model_state_sha256 is None:
@@ -517,7 +570,67 @@ def bind_card4_registered_sources(
 
     if sources.audited_step == 0:
         step0_evidence = sources.step0_reconstruction_evidence
-        if (
+        verified: Step0ReconstructionEvidence | None = None
+        if sources.step0_published_evidence_directory is not None:
+            try:
+                verified = verify_published_step0_reconstruction_evidence_bundle(
+                    sources.step0_published_evidence_directory
+                )
+            except ContractValidationError as error:
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=(
+                        f"step-0 published evidence verification failed: {error}",
+                    ),
+                )
+            if (
+                verified.disposition
+                is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                return Card4BindingResult(
+                    state=Card4BindingState.MISMATCH,
+                    reasons=tuple(verified.reasons)
+                    or ("step-0 published evidence failed independent reconstruction",),
+                )
+            if (
+                step0_evidence is not None
+                and step0_evidence.disposition
+                is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            ):
+                if sources.run_manifest_bytes is None:
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISSING,
+                        reasons=(
+                            "authoritative step-0 verification requires sealed "
+                            "run_manifest_bytes",
+                        ),
+                    )
+                try:
+                    object_verified = independently_verify_step0_reconstruction_evidence(
+                        step0_evidence,
+                        run_manifest_bytes=bytes(sources.run_manifest_bytes),
+                    )
+                except ContractValidationError as error:
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            f"step-0 independent verification failed: {error}",
+                        ),
+                    )
+                if (
+                    object_verified.disposition
+                    is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+                    or object_verified.reconstruction_evidence_sha256
+                    != verified.reconstruction_evidence_sha256
+                ):
+                    return Card4BindingResult(
+                        state=Card4BindingState.MISMATCH,
+                        reasons=(
+                            "step-0 reconstruction evidence disagrees with published "
+                            "sealed artifact",
+                        ),
+                    )
+        elif (
             step0_evidence is not None
             and step0_evidence.disposition
             is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
@@ -549,6 +662,7 @@ def bind_card4_registered_sources(
                     reasons=tuple(verified.reasons)
                     or ("step-0 evidence failed independent reconstruction",),
                 )
+        if verified is not None:
             model_state = verified.model_state_sha256
             if verified.arm != run.arm_id:
                 return Card4BindingResult(
@@ -966,6 +1080,23 @@ def classify_step0_terminal_missing_reason(sources: Card4AuthoritativeSources) -
         raise ContractValidationError(
             "step-0 terminal reason classification requires audited_step=0"
         )
+    published_verified = False
+    if sources.step0_published_evidence_directory is not None:
+        try:
+            published = verify_published_step0_reconstruction_evidence_bundle(
+                sources.step0_published_evidence_directory
+            )
+            published_verified = (
+                published.disposition
+                is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+            )
+        except ContractValidationError:
+            published_verified = False
+    if published_verified and not sources.synthetic_step0_compatibility:
+        return (
+            "step-0 sealed reconstruction publication independently verified; "
+            + MISSING_STEP0_PRODUCTION_AUTHORITY
+        )
     if (
         sources.step0_reconstruction_evidence is not None
         and sources.step0_reconstruction_evidence.disposition
@@ -975,7 +1106,8 @@ def classify_step0_terminal_missing_reason(sources: Card4AuthoritativeSources) -
         return (
             "step-0 structural model identity independently verified; "
             "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft "
-            "pending sealed reconstruction publication artifact"
+            "pending sealed reconstruction publication artifact "
+            f"({MISSING_STEP0_PUBLICATION_REQUIREMENT})"
         )
     if sources.synthetic_step0_compatibility:
         return (

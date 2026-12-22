@@ -3,6 +3,8 @@
 Status
 ------
 * Structural reconstruction only under active contract ``0.1.3-draft``.
+* Prospective sealed publication schema is **NOT ACTIVATED** as a production
+  publication policy; durable bytes are software-testable only.
 * Does **not** authorize Card 4 production PASS.
 * Does **not** treat ``step0_model_state_reconstructed=True`` as proof.
 * Does **not** activate ``0.1.4-draft``.
@@ -17,6 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 from typing import Any, Mapping
 
 from .arms import (
@@ -26,7 +29,12 @@ from .arms import (
     model_configuration_sha256,
     model_state_sha256,
 )
-from .artifact_validation import require_git_sha, require_sha256
+from .artifact_validation import (
+    atomic_publish_directory,
+    decode_canonical_json_line,
+    require_git_sha,
+    require_sha256,
+)
 from .runner_config import (
     CONTRACT_VERSION,
     EncoderVersion,
@@ -35,13 +43,29 @@ from .runner_config import (
 )
 from .run_provenance import RunManifest, serialize_run_manifest
 from .schema import REGISTERED_PAIRED_RUN_SEEDS, ContractValidationError
-from .serialization import canonical_json_bytes, sha256_hex
+from .serialization import canonical_json_bytes, canonical_json_line, sha256_hex
 
 
 STEP0_RECONSTRUCTION_IMPLEMENTATION_ID = (
     "npsa-g0-mreh-card4-step0-reconstruction-v1"
 )
 STEP0_RECONSTRUCTION_SCOPE = "card4-step-0-model-identity-only"
+STEP0_EVIDENCE_SCHEMA = (
+    "npsa-g0-mreh-card4-step0-reconstruction-evidence-v1"
+)
+STEP0_EVIDENCE_STATUS = "PROSPECTIVE_NOT_ACTIVATED"
+STEP0_EVIDENCE_FILENAME = "step0_reconstruction_evidence.jsonl"
+STEP0_NORMATIVE_PUBLICATION_ACTIVE = False
+
+MISSING_STEP0_PUBLICATION_REQUIREMENT = (
+    "contract 0.1.3-draft does not define a normative Card 4 step-0 "
+    "reconstruction publication/activation policy; durable evidence bytes are "
+    "prospective and non-activating"
+)
+MISSING_STEP0_PRODUCTION_AUTHORITY = (
+    "Card4BindingState.VERIFIED remains unavailable under 0.1.3-draft pending "
+    "registered Card 4 census completion and production PASS activation authority"
+)
 
 
 class Step0ReconstructionDisposition(str, Enum):
@@ -57,6 +81,9 @@ class Step0ReconstructionEvidence:
     """Sealed reconstructible step-0 identity. Structurally verified ≠ PASS."""
 
     disposition: Step0ReconstructionDisposition
+    schema: str
+    status: str
+    contract_version: str
     arm: str
     paired_run_seed: int
     pre_intervention_state_sha256: str
@@ -77,9 +104,52 @@ class Step0ReconstructionEvidence:
     reasons: tuple[str, ...]
     notes: tuple[str, ...]
 
+    def payload_without_hash(self) -> dict[str, Any]:
+        return {
+            "arm": self.arm,
+            "contract_version": self.contract_version,
+            "disposition": self.disposition.value,
+            "encoder_version": self.encoder_version,
+            "environment_identity_sha256": self.environment_identity_sha256,
+            "experiment_source_commit": self.experiment_source_commit,
+            "model_configuration_sha256": self.model_configuration_sha256,
+            "model_state_sha256": self.model_state_sha256,
+            "notes": list(self.notes),
+            "paired_run_seed": self.paired_run_seed,
+            "post_intervention_configuration_sha256": (
+                self.post_intervention_configuration_sha256
+            ),
+            "post_intervention_state_sha256": self.post_intervention_state_sha256,
+            "pre_intervention_configuration_sha256": (
+                self.pre_intervention_configuration_sha256
+            ),
+            "pre_intervention_state_sha256": self.pre_intervention_state_sha256,
+            "reasons": list(self.reasons),
+            "reconstruction_implementation_id": (
+                self.reconstruction_implementation_id
+            ),
+            "result_id": self.result_id,
+            "run_id": self.run_id,
+            "run_manifest_sha256": self.run_manifest_sha256,
+            "schema": self.schema,
+            "scope": STEP0_RECONSTRUCTION_SCOPE,
+            "status": self.status,
+            "synthetic_fixture": self.synthetic_fixture,
+        }
+
     def __post_init__(self) -> None:
         if not isinstance(self.disposition, Step0ReconstructionDisposition):
-            raise ContractValidationError("disposition must be Step0ReconstructionDisposition")
+            raise ContractValidationError(
+                "disposition must be Step0ReconstructionDisposition"
+            )
+        if self.schema != STEP0_EVIDENCE_SCHEMA:
+            raise ContractValidationError("step-0 evidence schema mismatch")
+        if self.status != STEP0_EVIDENCE_STATUS:
+            raise ContractValidationError(
+                "step-0 evidence status must remain PROSPECTIVE_NOT_ACTIVATED"
+            )
+        if self.contract_version != CONTRACT_VERSION:
+            raise ContractValidationError("step-0 contract_version mismatch")
         if self.arm not in {"A", "B", "C"}:
             raise ContractValidationError("arm must be A, B, or C")
         if (
@@ -149,14 +219,15 @@ def _seal_evidence_digest(payload: Mapping[str, Any]) -> str:
     return sha256_hex(canonical_json_bytes(dict(payload)))
 
 
-def _fail_evidence(
+def _seal_placeholder(
     *,
+    disposition: Step0ReconstructionDisposition,
     arm: str,
     paired_run_seed: int,
     reasons: tuple[str, ...],
-    notes: tuple[str, ...] = (),
+    notes: tuple[str, ...],
+    synthetic_fixture: bool,
     run_manifest: RunManifest | None = None,
-    synthetic_fixture: bool = False,
 ) -> Step0ReconstructionEvidence:
     placeholder = "0" * 64
     commit = "0" * 40
@@ -165,6 +236,12 @@ def _fail_evidence(
     run_digest = placeholder
     encoder = "missing"
     env_digest = None
+    arm_value = arm if arm in {"A", "B", "C"} else "A"
+    seed = (
+        paired_run_seed
+        if paired_run_seed in REGISTERED_PAIRED_RUN_SEEDS
+        else REGISTERED_PAIRED_RUN_SEEDS[0]
+    )
     if run_manifest is not None:
         run_id = run_manifest.run_id
         result_id = run_manifest.result_id
@@ -174,27 +251,28 @@ def _fail_evidence(
                 "experiment_commit",
                 run_manifest.execution_environment["experiment_commit"],
             )
-            env_digest = _environment_identity_sha256(run_manifest.execution_environment)
+            env_digest = _environment_identity_sha256(
+                run_manifest.execution_environment
+            )
         except (KeyError, ContractValidationError, TypeError):
             commit = "0" * 40
             env_digest = None
-    payload = {
-        "arm": arm,
-        "disposition": Step0ReconstructionDisposition.FAIL.value,
-        "paired_run_seed": paired_run_seed,
-        "reasons": list(reasons),
-        "reconstruction_implementation_id": STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        "run_manifest_sha256": run_digest,
-        "scope": STEP0_RECONSTRUCTION_SCOPE,
-    }
-    return Step0ReconstructionEvidence(
-        disposition=Step0ReconstructionDisposition.FAIL,
-        arm=arm if arm in {"A", "B", "C"} else "A",
-        paired_run_seed=(
-            paired_run_seed
-            if paired_run_seed in REGISTERED_PAIRED_RUN_SEEDS
-            else REGISTERED_PAIRED_RUN_SEEDS[0]
+    note_tuple = notes + (
+        (
+            "FAIL_outranks_MISSING"
+            if disposition is Step0ReconstructionDisposition.FAIL
+            else "MISSING_is_not_PASS"
         ),
+        "structural_identity_is_not_scientific_PASS",
+        MISSING_STEP0_PUBLICATION_REQUIREMENT,
+    )
+    provisional = Step0ReconstructionEvidence(
+        disposition=disposition,
+        schema=STEP0_EVIDENCE_SCHEMA,
+        status=STEP0_EVIDENCE_STATUS,
+        contract_version=CONTRACT_VERSION,
+        arm=arm_value,
+        paired_run_seed=seed,
         pre_intervention_state_sha256=placeholder,
         pre_intervention_configuration_sha256=placeholder,
         post_intervention_state_sha256=placeholder,
@@ -207,15 +285,63 @@ def _fail_evidence(
         encoder_version=encoder,
         experiment_source_commit=commit,
         reconstruction_implementation_id=STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        reconstruction_evidence_sha256=_seal_evidence_digest(payload),
+        reconstruction_evidence_sha256="0" * 64,
         environment_identity_sha256=env_digest,
         synthetic_fixture=synthetic_fixture,
         reasons=reasons,
-        notes=notes
-        + (
-            "FAIL_outranks_MISSING",
-            "structural_identity_is_not_scientific_PASS",
+        notes=note_tuple,
+    )
+    digest = _seal_evidence_digest(provisional.payload_without_hash())
+    return Step0ReconstructionEvidence(
+        disposition=provisional.disposition,
+        schema=provisional.schema,
+        status=provisional.status,
+        contract_version=provisional.contract_version,
+        arm=provisional.arm,
+        paired_run_seed=provisional.paired_run_seed,
+        pre_intervention_state_sha256=provisional.pre_intervention_state_sha256,
+        pre_intervention_configuration_sha256=(
+            provisional.pre_intervention_configuration_sha256
         ),
+        post_intervention_state_sha256=provisional.post_intervention_state_sha256,
+        post_intervention_configuration_sha256=(
+            provisional.post_intervention_configuration_sha256
+        ),
+        model_state_sha256=provisional.model_state_sha256,
+        model_configuration_sha256=provisional.model_configuration_sha256,
+        run_id=provisional.run_id,
+        result_id=provisional.result_id,
+        run_manifest_sha256=provisional.run_manifest_sha256,
+        encoder_version=provisional.encoder_version,
+        experiment_source_commit=provisional.experiment_source_commit,
+        reconstruction_implementation_id=(
+            provisional.reconstruction_implementation_id
+        ),
+        reconstruction_evidence_sha256=digest,
+        environment_identity_sha256=provisional.environment_identity_sha256,
+        synthetic_fixture=provisional.synthetic_fixture,
+        reasons=provisional.reasons,
+        notes=provisional.notes,
+    )
+
+
+def _fail_evidence(
+    *,
+    arm: str,
+    paired_run_seed: int,
+    reasons: tuple[str, ...],
+    notes: tuple[str, ...] = (),
+    run_manifest: RunManifest | None = None,
+    synthetic_fixture: bool = False,
+) -> Step0ReconstructionEvidence:
+    return _seal_placeholder(
+        disposition=Step0ReconstructionDisposition.FAIL,
+        arm=arm,
+        paired_run_seed=paired_run_seed,
+        reasons=reasons,
+        notes=notes,
+        synthetic_fixture=synthetic_fixture,
+        run_manifest=run_manifest,
     )
 
 
@@ -226,46 +352,16 @@ def _missing_evidence(
     reasons: tuple[str, ...],
     notes: tuple[str, ...] = (),
     synthetic_fixture: bool = False,
+    run_manifest: RunManifest | None = None,
 ) -> Step0ReconstructionEvidence:
-    placeholder = "0" * 64
-    payload = {
-        "arm": arm,
-        "disposition": Step0ReconstructionDisposition.MISSING.value,
-        "paired_run_seed": paired_run_seed,
-        "reasons": list(reasons),
-        "reconstruction_implementation_id": STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        "scope": STEP0_RECONSTRUCTION_SCOPE,
-    }
-    seed = (
-        paired_run_seed
-        if paired_run_seed in REGISTERED_PAIRED_RUN_SEEDS
-        else REGISTERED_PAIRED_RUN_SEEDS[0]
-    )
-    return Step0ReconstructionEvidence(
+    return _seal_placeholder(
         disposition=Step0ReconstructionDisposition.MISSING,
-        arm=arm if arm in {"A", "B", "C"} else "A",
-        paired_run_seed=seed,
-        pre_intervention_state_sha256=placeholder,
-        pre_intervention_configuration_sha256=placeholder,
-        post_intervention_state_sha256=placeholder,
-        post_intervention_configuration_sha256=placeholder,
-        model_state_sha256=placeholder,
-        model_configuration_sha256=placeholder,
-        run_id="missing",
-        result_id="missing",
-        run_manifest_sha256=placeholder,
-        encoder_version="missing",
-        experiment_source_commit="0" * 40,
-        reconstruction_implementation_id=STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        reconstruction_evidence_sha256=_seal_evidence_digest(payload),
-        environment_identity_sha256=None,
-        synthetic_fixture=synthetic_fixture,
+        arm=arm,
+        paired_run_seed=paired_run_seed,
         reasons=reasons,
-        notes=notes
-        + (
-            "MISSING_is_not_PASS",
-            "structural_identity_is_not_scientific_PASS",
-        ),
+        notes=notes,
+        synthetic_fixture=synthetic_fixture,
+        run_manifest=run_manifest,
     )
 
 
@@ -328,14 +424,9 @@ def reconstruct_registered_step0_model_identity(
             synthetic_fixture=True,
         )
 
-    if claimed_reconstructed_flag is True and claimed_model_state_sha256 is not None:
-        # Explicitly record that a Boolean claim is ignored as standalone proof.
-        boolean_note = (
-            "caller-supplied step0_model_state_reconstructed=True is not "
-            "standalone reconstruction proof"
-        )
-    else:
-        boolean_note = "independent reconstruction required"
+    # Sealed VERIFIED digests must not depend on caller Boolean claims.
+    boolean_note = "independent reconstruction required"
+    _ = claimed_reconstructed_flag  # Explicitly ignored as standalone proof.
 
     try:
         arm_name = _arm_name(arm)
@@ -363,24 +454,24 @@ def reconstruct_registered_step0_model_identity(
             notes=(boolean_note,),
         )
 
-    if run_manifest is None and run_manifest_bytes is None:
+    if run_manifest is not None or run_manifest_bytes is not None:
+        try:
+            manifest = _load_run_manifest(
+                run_manifest=run_manifest,
+                run_manifest_bytes=run_manifest_bytes,
+            )
+        except ContractValidationError as error:
+            return _fail_evidence(
+                arm=arm_name.value,
+                paired_run_seed=paired_run_seed,
+                reasons=(f"WP4 run manifest validation failed: {error}",),
+                notes=(boolean_note,),
+            )
+    else:
         return _missing_evidence(
             arm=arm_name.value,
             paired_run_seed=paired_run_seed,
             reasons=("sealed WP4 run manifest is missing",),
-            notes=(boolean_note,),
-        )
-
-    try:
-        manifest = _load_run_manifest(
-            run_manifest=run_manifest,
-            run_manifest_bytes=run_manifest_bytes,
-        )
-    except ContractValidationError as error:
-        return _fail_evidence(
-            arm=arm_name.value,
-            paired_run_seed=paired_run_seed,
-            reasons=(f"WP4 run manifest validation failed: {error}",),
             notes=(boolean_note,),
         )
 
@@ -512,28 +603,17 @@ def reconstruct_registered_step0_model_identity(
         model_state_sha256=model_state,
     ).value
     env_digest = _environment_identity_sha256(manifest.execution_environment)
-    payload = {
-        "arm": arm_name.value,
-        "contract_version": CONTRACT_VERSION,
-        "disposition": Step0ReconstructionDisposition.VERIFIED_STRUCTURAL.value,
-        "encoder_version": encoder,
-        "environment_identity_sha256": env_digest,
-        "experiment_source_commit": sealed_commit,
-        "model_configuration_sha256": model_config,
-        "model_state_sha256": model_state,
-        "paired_run_seed": paired_run_seed,
-        "post_intervention_configuration_sha256": post.configuration_sha256,
-        "post_intervention_state_sha256": post.state_sha256,
-        "pre_intervention_configuration_sha256": pre.configuration_sha256,
-        "pre_intervention_state_sha256": pre.state_sha256,
-        "reconstruction_implementation_id": STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        "result_id": manifest.result_id,
-        "run_id": manifest.run_id,
-        "run_manifest_sha256": manifest.run_manifest_sha256,
-        "scope": STEP0_RECONSTRUCTION_SCOPE,
-    }
-    return Step0ReconstructionEvidence(
+    notes = (
+        boolean_note,
+        "A_and_C_may_share_state_digest_but_not_configuration",
+        "structural_VERIFIED_is_not_Card4_production_PASS",
+        MISSING_STEP0_PUBLICATION_REQUIREMENT,
+    )
+    provisional = Step0ReconstructionEvidence(
         disposition=Step0ReconstructionDisposition.VERIFIED_STRUCTURAL,
+        schema=STEP0_EVIDENCE_SCHEMA,
+        status=STEP0_EVIDENCE_STATUS,
+        contract_version=CONTRACT_VERSION,
         arm=arm_name.value,
         paired_run_seed=paired_run_seed,
         pre_intervention_state_sha256=pre.state_sha256,
@@ -548,16 +628,43 @@ def reconstruct_registered_step0_model_identity(
         encoder_version=encoder,
         experiment_source_commit=sealed_commit,
         reconstruction_implementation_id=STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
-        reconstruction_evidence_sha256=_seal_evidence_digest(payload),
+        reconstruction_evidence_sha256="0" * 64,
         environment_identity_sha256=env_digest,
         synthetic_fixture=False,
         reasons=(),
-        notes=(
-            boolean_note,
-            "A_and_C_may_share_state_digest_but_not_configuration",
-            "structural_VERIFIED_is_not_Card4_production_PASS",
-            f"contract_version={CONTRACT_VERSION}",
+        notes=notes,
+    )
+    digest = _seal_evidence_digest(provisional.payload_without_hash())
+    return Step0ReconstructionEvidence(
+        disposition=provisional.disposition,
+        schema=provisional.schema,
+        status=provisional.status,
+        contract_version=provisional.contract_version,
+        arm=provisional.arm,
+        paired_run_seed=provisional.paired_run_seed,
+        pre_intervention_state_sha256=provisional.pre_intervention_state_sha256,
+        pre_intervention_configuration_sha256=(
+            provisional.pre_intervention_configuration_sha256
         ),
+        post_intervention_state_sha256=provisional.post_intervention_state_sha256,
+        post_intervention_configuration_sha256=(
+            provisional.post_intervention_configuration_sha256
+        ),
+        model_state_sha256=provisional.model_state_sha256,
+        model_configuration_sha256=provisional.model_configuration_sha256,
+        run_id=provisional.run_id,
+        result_id=provisional.result_id,
+        run_manifest_sha256=provisional.run_manifest_sha256,
+        encoder_version=provisional.encoder_version,
+        experiment_source_commit=provisional.experiment_source_commit,
+        reconstruction_implementation_id=(
+            provisional.reconstruction_implementation_id
+        ),
+        reconstruction_evidence_sha256=digest,
+        environment_identity_sha256=provisional.environment_identity_sha256,
+        synthetic_fixture=provisional.synthetic_fixture,
+        reasons=provisional.reasons,
+        notes=provisional.notes,
     )
 
 
@@ -618,6 +725,9 @@ def independently_verify_step0_reconstruction_evidence(
         return fresh
     mismatches: list[str] = []
     for name in (
+        "schema",
+        "status",
+        "contract_version",
         "arm",
         "paired_run_seed",
         "pre_intervention_state_sha256",
@@ -647,13 +757,218 @@ def independently_verify_step0_reconstruction_evidence(
     return fresh
 
 
+def serialize_step0_reconstruction_evidence(
+    evidence: Step0ReconstructionEvidence,
+) -> bytes:
+    payload = dict(evidence.payload_without_hash())
+    payload["reconstruction_evidence_sha256"] = evidence.reconstruction_evidence_sha256
+    expected = _seal_evidence_digest(evidence.payload_without_hash())
+    if evidence.reconstruction_evidence_sha256 != expected:
+        raise ContractValidationError(
+            "reconstruction_evidence_sha256 does not match payload digest"
+        )
+    return canonical_json_line(payload)
+
+
+def deserialize_step0_reconstruction_evidence(
+    data: bytes,
+) -> Step0ReconstructionEvidence:
+    value = decode_canonical_json_line(
+        data, name="step-0 reconstruction evidence"
+    )
+    if not isinstance(value, Mapping):
+        raise ContractValidationError("step-0 evidence must be a JSON object")
+    required = {
+        "arm",
+        "contract_version",
+        "disposition",
+        "encoder_version",
+        "environment_identity_sha256",
+        "experiment_source_commit",
+        "model_configuration_sha256",
+        "model_state_sha256",
+        "notes",
+        "paired_run_seed",
+        "post_intervention_configuration_sha256",
+        "post_intervention_state_sha256",
+        "pre_intervention_configuration_sha256",
+        "pre_intervention_state_sha256",
+        "reasons",
+        "reconstruction_evidence_sha256",
+        "reconstruction_implementation_id",
+        "result_id",
+        "run_id",
+        "run_manifest_sha256",
+        "schema",
+        "scope",
+        "status",
+        "synthetic_fixture",
+    }
+    missing = sorted(required.difference(value))
+    if missing:
+        raise ContractValidationError(
+            f"step-0 evidence missing required fields: {', '.join(missing)}"
+        )
+    unexpected = sorted(set(value).difference(required))
+    if unexpected:
+        raise ContractValidationError(
+            f"step-0 evidence has unexpected fields: {', '.join(unexpected)}"
+        )
+    if value["scope"] != STEP0_RECONSTRUCTION_SCOPE:
+        raise ContractValidationError("step-0 evidence scope mismatch")
+    try:
+        disposition = Step0ReconstructionDisposition(value["disposition"])
+    except ValueError as error:
+        raise ContractValidationError(
+            "step-0 evidence disposition is invalid"
+        ) from error
+    if not isinstance(value["notes"], list) or not isinstance(value["reasons"], list):
+        raise ContractValidationError("step-0 evidence notes/reasons must be lists")
+    # Digest must cover the exact serialized payload (excluding the digest field).
+    payload_for_digest = {
+        key: value[key] for key in sorted(value) if key != "reconstruction_evidence_sha256"
+    }
+    expected = _seal_evidence_digest(payload_for_digest)
+    if value["reconstruction_evidence_sha256"] != expected:
+        raise ContractValidationError(
+            "reconstruction_evidence_sha256 does not match reconstructed digest"
+        )
+    try:
+        evidence = Step0ReconstructionEvidence(
+            disposition=disposition,
+            schema=value["schema"],
+            status=value["status"],
+            contract_version=value["contract_version"],
+            arm=value["arm"],
+            paired_run_seed=value["paired_run_seed"],
+            pre_intervention_state_sha256=value["pre_intervention_state_sha256"],
+            pre_intervention_configuration_sha256=value[
+                "pre_intervention_configuration_sha256"
+            ],
+            post_intervention_state_sha256=value["post_intervention_state_sha256"],
+            post_intervention_configuration_sha256=value[
+                "post_intervention_configuration_sha256"
+            ],
+            model_state_sha256=value["model_state_sha256"],
+            model_configuration_sha256=value["model_configuration_sha256"],
+            run_id=value["run_id"],
+            result_id=value["result_id"],
+            run_manifest_sha256=value["run_manifest_sha256"],
+            encoder_version=value["encoder_version"],
+            experiment_source_commit=value["experiment_source_commit"],
+            reconstruction_implementation_id=value[
+                "reconstruction_implementation_id"
+            ],
+            reconstruction_evidence_sha256=value["reconstruction_evidence_sha256"],
+            environment_identity_sha256=value["environment_identity_sha256"],
+            synthetic_fixture=value["synthetic_fixture"],
+            reasons=tuple(value["reasons"]),
+            notes=tuple(value["notes"]),
+        )
+    except (TypeError, ValueError, ContractValidationError) as error:
+        raise ContractValidationError(
+            f"step-0 evidence fields failed validation: {error}"
+        ) from error
+    # Cross-check dataclass payload canonicalization against sealed bytes.
+    if _seal_evidence_digest(evidence.payload_without_hash()) != expected:
+        raise ContractValidationError(
+            "step-0 evidence payload canonicalization disagrees with sealed digest"
+        )
+    return evidence
+
+
+def publish_step0_reconstruction_evidence_bundle(
+    *,
+    root: Path,
+    relative_directory: str,
+    evidence: Step0ReconstructionEvidence,
+    run_manifest_bytes: bytes,
+) -> Path:
+    """Prospectively publish evidence + sealed run-manifest (non-activating)."""
+
+    if STEP0_NORMATIVE_PUBLICATION_ACTIVE:
+        raise ContractValidationError(
+            "normative step-0 publication must not be active under 0.1.3-draft"
+        )
+    if evidence.disposition is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL:
+        raise ContractValidationError(
+            "only VERIFIED_STRUCTURAL step-0 evidence may be published prospectively"
+        )
+    if evidence.synthetic_fixture:
+        raise ContractValidationError(
+            "synthetic step-0 evidence cannot be published as sealed authority"
+        )
+    sealed_manifest = (
+        run_manifest_bytes
+        if run_manifest_bytes.endswith(b"\n")
+        else run_manifest_bytes + b"\n"
+    )
+    # Write-time cross-check: refuse to publish evidence that does not reproduce
+    # against the sealed run-manifest bytes about to be stored beside it.
+    verified = independently_verify_step0_reconstruction_evidence(
+        evidence,
+        run_manifest_bytes=sealed_manifest,
+    )
+    if (
+        verified.disposition is not Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+        or verified.reconstruction_evidence_sha256
+        != evidence.reconstruction_evidence_sha256
+    ):
+        raise ContractValidationError(
+            "step-0 evidence disagrees with sealed run_manifest_bytes at publish time"
+        )
+    published = atomic_publish_directory(
+        root=root,
+        relative_directory=relative_directory,
+        child_artifacts={"run_manifest.jsonl": sealed_manifest},
+        final_manifest_name=STEP0_EVIDENCE_FILENAME,
+        final_manifest_bytes=serialize_step0_reconstruction_evidence(evidence),
+        # Prospective software publication may retry the same relative path after
+        # an interrupted attempt; WP4 scientific identities retain reservations.
+        release_reservation_on_failure=True,
+    )
+    return published.final_directory
+
+
+def verify_published_step0_reconstruction_evidence_bundle(
+    directory: Path,
+) -> Step0ReconstructionEvidence:
+    """Independently reopen published bytes and re-verify against registered arms."""
+
+    if not isinstance(directory, Path):
+        raise ContractValidationError("published step-0 directory must be a Path")
+    evidence_path = directory / STEP0_EVIDENCE_FILENAME
+    manifest_path = directory / "run_manifest.jsonl"
+    if not evidence_path.is_file():
+        raise ContractValidationError("published step-0 evidence artifact is missing")
+    if not manifest_path.is_file():
+        raise ContractValidationError(
+            "published step-0 run_manifest.jsonl artifact is missing"
+        )
+    evidence = deserialize_step0_reconstruction_evidence(evidence_path.read_bytes())
+    return independently_verify_step0_reconstruction_evidence(
+        evidence,
+        run_manifest_bytes=manifest_path.read_bytes(),
+    )
+
+
 __all__ = [
+    "MISSING_STEP0_PRODUCTION_AUTHORITY",
+    "MISSING_STEP0_PUBLICATION_REQUIREMENT",
+    "STEP0_EVIDENCE_FILENAME",
+    "STEP0_EVIDENCE_SCHEMA",
+    "STEP0_EVIDENCE_STATUS",
+    "STEP0_NORMATIVE_PUBLICATION_ACTIVE",
     "STEP0_RECONSTRUCTION_IMPLEMENTATION_ID",
     "STEP0_RECONSTRUCTION_SCOPE",
     "Step0ReconstructionDisposition",
     "Step0ReconstructionEvidence",
     "apply_step0_reconstruction_to_authoritative_fields",
+    "deserialize_step0_reconstruction_evidence",
     "independently_verify_step0_reconstruction_evidence",
+    "publish_step0_reconstruction_evidence_bundle",
     "reconstruct_registered_step0_model_identity",
     "refuse_boolean_only_step0_claim",
+    "serialize_step0_reconstruction_evidence",
+    "verify_published_step0_reconstruction_evidence_bundle",
 ]

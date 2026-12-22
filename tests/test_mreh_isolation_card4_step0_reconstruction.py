@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+import shutil
+import tempfile
+from pathlib import Path
+
 import pytest
 
 from npsa.experiments.mreh_isolation.arms import (
@@ -7,6 +11,10 @@ from npsa.experiments.mreh_isolation.arms import (
     construct_registered_arms,
     model_configuration_sha256,
     model_state_sha256,
+)
+from npsa.experiments.mreh_isolation.artifact_validation import (
+    PublicationInterrupted,
+    atomic_publish_directory,
 )
 from npsa.experiments.mreh_isolation.card4_freeze_candidate import (
     CARD4_NORMATIVE_PRODUCTION_PASS_ACTIVE,
@@ -22,13 +30,24 @@ from npsa.experiments.mreh_isolation.card4_registered_binding import (
     classify_step0_terminal_missing_reason,
 )
 from npsa.experiments.mreh_isolation.card4_step0_reconstruction import (
+    MISSING_STEP0_PRODUCTION_AUTHORITY,
+    STEP0_EVIDENCE_FILENAME,
+    STEP0_EVIDENCE_STATUS,
+    STEP0_NORMATIVE_PUBLICATION_ACTIVE,
     STEP0_RECONSTRUCTION_IMPLEMENTATION_ID,
     Step0ReconstructionDisposition,
     Step0ReconstructionEvidence,
     apply_step0_reconstruction_to_authoritative_fields,
+    deserialize_step0_reconstruction_evidence,
     independently_verify_step0_reconstruction_evidence,
+    publish_step0_reconstruction_evidence_bundle,
     reconstruct_registered_step0_model_identity,
     refuse_boolean_only_step0_claim,
+    serialize_step0_reconstruction_evidence,
+    verify_published_step0_reconstruction_evidence_bundle,
+)
+from npsa.experiments.mreh_isolation.card4_step600_reconstruction import (
+    reconstruct_registered_step600_checkpoint_identity,
 )
 from npsa.experiments.mreh_isolation.runner_config import (
     CONTRACT_VERSION,
@@ -47,6 +66,17 @@ from npsa.experiments.mreh_isolation.schema import (
 COMMIT = "c" * 40
 DATASET = "d" * 64
 ENV = "e" * 64
+
+
+@pytest.fixture
+def workspace_tmp_path() -> Path:
+    root = Path("tmp/card4-step0-publication-tests").resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    path = Path(tempfile.mkdtemp(prefix="case-", dir=root))
+    try:
+        yield path
+    finally:
+        shutil.rmtree(path)
 
 
 def _manifest(*, arm: str = "A", paired_run_seed: int = 101, commit: str = COMMIT):
@@ -248,6 +278,9 @@ def test_tampered_typed_evidence_fails_independent_verification() -> None:
     assert ok.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
     tampered = Step0ReconstructionEvidence(
         disposition=ok.disposition,
+        schema=ok.schema,
+        status=ok.status,
+        contract_version=ok.contract_version,
         arm=ok.arm,
         paired_run_seed=ok.paired_run_seed,
         pre_intervention_state_sha256=ok.pre_intervention_state_sha256,
@@ -347,3 +380,241 @@ def test_step0_and_step600_paths_remain_distinct() -> None:
     )
     assert step600.state is Card4BindingState.MISSING
     assert any("checkpoint" in reason for reason in step600.reasons)
+
+    # Step-600 MISSING evidence cannot substitute for step-0 authority.
+    step600_missing = reconstruct_registered_step600_checkpoint_identity(
+        synthetic_fixture=True,
+    )
+    substituted = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            step600_reconstruction_evidence=step600_missing,
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert substituted.state is Card4BindingState.MISSING
+    assert any("step-0" in reason.lower() for reason in substituted.reasons)
+
+
+def test_boolean_claim_does_not_change_verified_digest() -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[0]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    plain = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    with_flag = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+        claimed_model_state_sha256=plain.model_state_sha256,
+        claimed_reconstructed_flag=True,
+    )
+    assert plain.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+    assert with_flag == plain
+    verified = independently_verify_step0_reconstruction_evidence(
+        with_flag, run_manifest_bytes=payload
+    )
+    assert verified == plain
+
+
+def test_canonical_step0_publication_round_trip_and_reopen(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[6]
+    _, payload = _manifest(arm="B", paired_run_seed=seed)
+    first = reconstruct_registered_step0_model_identity(
+        arm="B",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    second = reconstruct_registered_step0_model_identity(
+        arm="B",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    assert first.disposition is Step0ReconstructionDisposition.VERIFIED_STRUCTURAL
+    assert first == second
+    assert first.reconstruction_evidence_sha256 == second.reconstruction_evidence_sha256
+    assert first.contract_version == CONTRACT_VERSION
+    assert first.status == STEP0_EVIDENCE_STATUS
+    assert STEP0_NORMATIVE_PUBLICATION_ACTIVE is False
+
+    raw = serialize_step0_reconstruction_evidence(first)
+    assert deserialize_step0_reconstruction_evidence(raw) == first
+    published = publish_step0_reconstruction_evidence_bundle(
+        root=workspace_tmp_path,
+        relative_directory="evidence/step0",
+        evidence=first,
+        run_manifest_bytes=payload,
+    )
+    reopened = verify_published_step0_reconstruction_evidence_bundle(published)
+    assert reopened == first
+
+    with pytest.raises(FileExistsError, match="already exists"):
+        publish_step0_reconstruction_evidence_bundle(
+            root=workspace_tmp_path,
+            relative_directory="evidence/step0",
+            evidence=first,
+            run_manifest_bytes=payload,
+        )
+
+
+def test_step0_publication_tamper_and_path_safety(workspace_tmp_path: Path) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[7]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    ok = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    published = publish_step0_reconstruction_evidence_bundle(
+        root=workspace_tmp_path,
+        relative_directory="evidence/ok",
+        evidence=ok,
+        run_manifest_bytes=payload,
+    )
+    evidence_path = published / "step0_reconstruction_evidence.jsonl"
+    original = evidence_path.read_bytes()
+    evidence_path.write_bytes(original[:-2] + b'0"\n')
+    with pytest.raises(ContractValidationError):
+        verify_published_step0_reconstruction_evidence_bundle(published)
+
+    evidence_path.write_bytes(b"{}\n")
+    with pytest.raises(ContractValidationError, match="missing required fields"):
+        verify_published_step0_reconstruction_evidence_bundle(published)
+
+    # Restore a valid artifact then mutate only scope under the original digest.
+    evidence_path.write_bytes(original)
+    mutated = original.replace(
+        b'"card4-step-0-model-identity-only"',
+        b'"card4-step-0-model-identity-MUTATED"',
+        1,
+    )
+    evidence_path.write_bytes(mutated)
+    with pytest.raises(ContractValidationError, match="scope mismatch|digest"):
+        verify_published_step0_reconstruction_evidence_bundle(published)
+
+    with pytest.raises(ContractValidationError, match="normalized relative"):
+        publish_step0_reconstruction_evidence_bundle(
+            root=workspace_tmp_path,
+            relative_directory="../escape",
+            evidence=ok,
+            run_manifest_bytes=payload,
+        )
+
+
+def test_step0_publication_interrupted_and_missing_manifest(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[8]
+    _, payload = _manifest(arm="C", paired_run_seed=seed)
+    ok = reconstruct_registered_step0_model_identity(
+        arm="C",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    with pytest.raises(PublicationInterrupted):
+        atomic_publish_directory(
+            root=workspace_tmp_path,
+            relative_directory="evidence/interrupted",
+            child_artifacts={"run_manifest.jsonl": payload},
+            final_manifest_name=STEP0_EVIDENCE_FILENAME,
+            final_manifest_bytes=serialize_step0_reconstruction_evidence(ok),
+            inject_interruption=True,
+            release_reservation_on_failure=True,
+        )
+    assert not (workspace_tmp_path / "evidence/interrupted").exists()
+    # Prospective step-0 publication may retry the same relative path after interrupt.
+    republished = publish_step0_reconstruction_evidence_bundle(
+        root=workspace_tmp_path,
+        relative_directory="evidence/interrupted",
+        evidence=ok,
+        run_manifest_bytes=payload,
+    )
+    assert (
+        verify_published_step0_reconstruction_evidence_bundle(republished) == ok
+    )
+
+    missing = reconstruct_registered_step0_model_identity(
+        arm="C",
+        paired_run_seed=seed,
+        run_manifest_bytes=None,
+    )
+    assert missing.disposition is Step0ReconstructionDisposition.MISSING
+    malformed = reconstruct_registered_step0_model_identity(
+        arm="C",
+        paired_run_seed=seed,
+        run_manifest_bytes=b"{}\n",
+    )
+    assert malformed.disposition is Step0ReconstructionDisposition.FAIL
+
+
+def test_step0_publish_rejects_mismatched_run_manifest(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[1]
+    evidence = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=_manifest(arm="A", paired_run_seed=seed)[1],
+    )
+    wrong_manifest = _manifest(arm="B", paired_run_seed=seed)[1]
+    with pytest.raises(ContractValidationError, match="disagrees with sealed run_manifest"):
+        publish_step0_reconstruction_evidence_bundle(
+            root=workspace_tmp_path,
+            relative_directory="evidence/mismatch",
+            evidence=evidence,
+            run_manifest_bytes=wrong_manifest,
+        )
+    assert not (workspace_tmp_path / "evidence/mismatch").exists()
+
+
+def test_sealed_publication_updates_terminal_missing_reason(
+    workspace_tmp_path: Path,
+) -> None:
+    seed = REGISTERED_PAIRED_RUN_SEEDS[9]
+    _, payload = _manifest(arm="A", paired_run_seed=seed)
+    verified = reconstruct_registered_step0_model_identity(
+        arm="A",
+        paired_run_seed=seed,
+        run_manifest_bytes=payload,
+    )
+    published = publish_step0_reconstruction_evidence_bundle(
+        root=workspace_tmp_path,
+        relative_directory="evidence/pub",
+        evidence=verified,
+        run_manifest_bytes=payload,
+    )
+    reason = classify_step0_terminal_missing_reason(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            step0_reconstruction_evidence=verified,
+            step0_published_evidence_directory=published,
+            synthetic_step0_compatibility=False,
+        )
+    )
+    assert "sealed reconstruction publication independently verified" in reason
+    assert MISSING_STEP0_PRODUCTION_AUTHORITY in reason
+
+    # Synthetic compatibility must not leak into authoritative publication reason.
+    synth = classify_step0_terminal_missing_reason(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            step0_model_state_sha256=verified.model_state_sha256,
+            step0_model_state_reconstructed=True,
+            synthetic_step0_compatibility=True,
+            step0_published_evidence_directory=published,
+        )
+    )
+    assert "synthetic step-0 compatibility" in synth
+
+    fail_bind = bind_card4_registered_sources(
+        Card4AuthoritativeSources(
+            audited_step=0,
+            step0_published_evidence_directory=workspace_tmp_path / "missing-dir",
+            dataset_manifest_sha256=DATASET,
+        )
+    )
+    assert fail_bind.state is Card4BindingState.MISMATCH
