@@ -20,6 +20,9 @@ from torch import nn
 
 from npsa.experiments.causal_data import CausalSplit, run_causal_batch, validate_disjoint_splits
 from npsa.model import IntegratedNPSA
+from npsa.experiments.transformer_baseline import CausalTransformer, run_transformer_batch
+
+ReferenceModel = IntegratedNPSA | CausalTransformer
 
 CHECKPOINT_SCHEMA = "npsa-causal-training-v1"
 
@@ -53,18 +56,29 @@ def _state_sha(state: dict) -> str:
     return digest.hexdigest()
 
 
-def model_state_sha256(model: IntegratedNPSA) -> str:
+def model_state_sha256(model: ReferenceModel) -> str:
     return _state_sha(model.state_dict())
 
 
-def architecture_sha256(model: IntegratedNPSA) -> str:
+def architecture_sha256(model: ReferenceModel) -> str:
     """Bind scoped reference config, graph specs and linear map structure.
 
     Only built-in linear graph maps supported; arbitrary custom modules need a
     separate identity contract. Code revision is separately bound by the plan.
     """
+    if type(model) is CausalTransformer:
+        specification = {
+            "kind": "independent-causal-transformer-v1",
+            "config": asdict(model.config),
+            "modules": [(name, type(m).__module__, type(m).__qualname__, m.extra_repr())
+                        for name, m in model.named_modules()],
+            "parameters": [(n, list(p.shape), str(p.dtype), p.requires_grad)
+                           for n, p in model.named_parameters()],
+            "buffers": [(n, list(p.shape), str(p.dtype)) for n, p in model.named_buffers()],
+        }
+        return _sha(_canonical(specification))
     if type(model) is not IntegratedNPSA:
-        raise ValueError("only the scoped IntegratedNPSA reference is supported")
+        raise ValueError("unsupported reference model")
     graph = model.mreh.graph
     if any(type(m) is not nn.Linear for m in
            (*graph.observation_maps.values(), *graph.edge_predictors)):
@@ -198,6 +212,19 @@ def _encoder(architecture: str, state: str) -> str:
     return f"causal-v1:{architecture}:{state}"
 
 
+def _run_model_batch(model: ReferenceModel, split: CausalSplit, indices,
+                     *, expected_manifest_sha256: str, encoder_version: str):
+    if type(model) is IntegratedNPSA:
+        adapter = run_causal_batch
+    elif type(model) is CausalTransformer:
+        adapter = run_transformer_batch
+    else:
+        raise ValueError("unsupported reference model")
+    return adapter(model, split, indices,
+                   expected_manifest_sha256=expected_manifest_sha256,
+                   encoder_version=encoder_version)
+
+
 class CausalTrainingEngine:
     """Own model/optimizer/cursor; caller must independently verify recorded GO.
 
@@ -206,7 +233,7 @@ class CausalTrainingEngine:
     permit is a caller declaration, NOT authentication of maintainer approval.
     """
 
-    def __init__(self, model: IntegratedNPSA, train: CausalSplit, validation: CausalSplit,
+    def __init__(self, model: ReferenceModel, train: CausalSplit, validation: CausalSplit,
                  plan: TrainingPlan, permit: ExecutionPermit):
         _require_environment()
         if permit.plan_sha256 != plan.sha256:
@@ -223,7 +250,8 @@ class CausalTrainingEngine:
             raise ValueError("split manifest does not bind plan")
         if architecture_sha256(model) != plan.architecture_sha256:
             raise ValueError("model architecture does not bind plan")
-        if not model.mreh.create_graph or not any(p.requires_grad for p in model.parameters()):
+        if ((type(model) is IntegratedNPSA and not model.mreh.create_graph)
+                or not any(p.requires_grad for p in model.parameters())):
             raise ValueError("training requires differentiable MREH and trainable parameters")
         _finite_state(model)
         if model_state_sha256(model) != plan.initial_state_sha256:
@@ -292,7 +320,7 @@ class CausalTrainingEngine:
         self.model.train()
         self._optimizer.zero_grad(set_to_none=True)
         try:
-            batch = run_causal_batch(self.model, self.train, indices,
+            batch = _run_model_batch(self.model, self.train, indices,
                                      expected_manifest_sha256=self.plan.train_manifest_sha256,
                                      encoder_version=before)
             batch.mean_loss.backward()
@@ -344,7 +372,7 @@ class CausalTrainingEngine:
                 for start in range(0, len(self.validation.examples), self.plan.batch_size):
                     indices = range(start, min(start + self.plan.batch_size,
                                                len(self.validation.examples)))
-                    result = run_causal_batch(
+                    result = _run_model_batch(
                         self.model, self.validation, indices,
                         expected_manifest_sha256=self.plan.validation_manifest_sha256,
                         encoder_version=self.encoder_version)
@@ -392,7 +420,7 @@ class CausalTrainingEngine:
         return _sha(raw)
 
     @classmethod
-    def resume(cls, model: IntegratedNPSA, train: CausalSplit, validation: CausalSplit,
+    def resume(cls, model: ReferenceModel, train: CausalSplit, validation: CausalSplit,
                plan: TrainingPlan, permit: ExecutionPermit, path: str | Path,
                *, expected_checkpoint_sha256: str) -> CausalTrainingEngine:
         """Load a trusted pinned checkpoint into a fresh, initial-weight model."""
