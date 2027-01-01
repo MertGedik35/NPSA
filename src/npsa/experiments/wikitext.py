@@ -36,7 +36,7 @@ def _read_text_rows(path: Path, expected_sha256: str) -> tuple[str, ...]:
         import pyarrow as pa
         import pyarrow.parquet as pq
     except ImportError as error:
-        raise RuntimeError("WikiText Parquet ingestion requires optional pyarrow") from error
+        raise RuntimeError("WikiText Parquet ingestion requires the data extra (pip install -e '.[data]')") from error
     table = pq.read_table(pa.BufferReader(raw))
     if table.column_names != ["text"]:
         raise ValueError("expected exactly the provider text column")
