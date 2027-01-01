@@ -84,8 +84,8 @@ def test_manifest_compatible_and_sensitive():
 
 
 def test_parquet_exact_bytes_and_schema(tmp_path):
-    pa = pytest.importorskip("pyarrow")
-    pq = pytest.importorskip("pyarrow.parquet")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
     path = tmp_path / "train-00000-of-00001.parquet"
     pq.write_table(pa.table({"text": ROWS}),path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -121,8 +121,8 @@ def test_end_to_end_fixture_model_forward():
 
 
 def test_three_split_public_loader_on_fixture(tmp_path, monkeypatch):
-    pa = pytest.importorskip("pyarrow")
-    pq = pytest.importorskip("pyarrow.parquet")
+    import pyarrow as pa
+    import pyarrow.parquet as pq
     pinned = []
     for split, _ in wikitext.SPLIT_FILES:
         path = tmp_path / f"{split}-00000-of-00001.parquet"
