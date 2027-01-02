@@ -16,8 +16,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# The data reader remains optional for reference-only users.
+data = ["pyarrow==25.0.1"]
 test = [
     "pytest>=8.0",
+    "pyarrow==25.0.1",
 ]
 
 [tool.setuptools.packages.find]

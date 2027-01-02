@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import cached_property
 import hashlib
 import json
 from pathlib import Path
@@ -77,10 +78,25 @@ class CausalSplit:
         if len({e.example_id for e in self.examples}) != len(self.examples):
             raise ValueError("duplicate example ID within split")
 
-    @property
+    @cached_property
     def manifest_sha256(self) -> str:
-        return _sha(json.dumps(asdict(self), sort_keys=True, separators=(",", ":"),
-                               ensure_ascii=True).encode("utf-8"))
+        # Same canonical JSON as v1, without copying/serializing the entire split
+        # at every batch. All participating dataclass fields are immutable.
+        def encode(value) -> bytes:
+            return json.dumps(value, sort_keys=True, separators=(",", ":"),
+                              ensure_ascii=True).encode("utf-8")
+
+        digest = hashlib.sha256()
+        digest.update(b'{"dataset_id":' + encode(self.dataset_id) + b',"examples":[')
+        for index, example in enumerate(self.examples):
+            if index:
+                digest.update(b",")
+            digest.update(encode(asdict(example)))
+        digest.update(b'],"revision":' + encode(self.revision))
+        digest.update(b',"split":' + encode(self.split))
+        digest.update(b',"tokenizer_sha256":' + encode(self.tokenizer_sha256))
+        digest.update(b',"tokenizer_version":' + encode(self.tokenizer_version) + b"}")
+        return digest.hexdigest()
 
 
 def _unique_object(pairs):
