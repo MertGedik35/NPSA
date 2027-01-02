@@ -1,0 +1,1234 @@
+{
+  "atol": 1e-06,
+  "candidate_revision": "cd32a8c4f586fcf19f36714722a8fb12599314e2",
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "planned_steps": 5,
+  "prior_sha256": "26248ab2a6a8a8f61205043426ebd0b793972d913fb9a2cc5e1682b0fb88a7f6",
+  "reference_revision": "14f48eb4bf30062628592c3fcc473b0936a8db8f",
+  "replay": {
+    "coordinates": [
+      {
+        "absolute_difference": 1.4230608940124512e-06,
+        "arms": {
+          "context": {
+            "after": 0.03856734186410904,
+            "delta": 0.0005574636161327362,
+            "gradient": -1.261651050299406e-08,
+            "predicted_fp64_first_step": 0.038567343290747555,
+            "prediction_residual": -1.4266385156558314e-09
+          },
+          "deferred": {
+            "after": 0.038567911833524704,
+            "delta": 0.0005580335855484009,
+            "gradient": -1.2645614333450794e-08,
+            "predicted_fp64_first_step": 0.03856791154205866,
+            "prediction_residual": 2.914660457431495e-10
+          },
+          "rank": {
+            "after": 0.03856648877263069,
+            "delta": 0.0005566105246543884,
+            "gradient": -1.257285475730896e-08,
+            "predicted_fp64_first_step": 0.038566488166295584,
+            "prediction_residual": 6.06335107122824e-10
+          },
+          "reference": {
+            "after": 0.03856648877263069,
+            "delta": 0.0005566105246543884,
+            "gradient": -1.257285475730896e-08,
+            "predicted_fp64_first_step": 0.038566488166295584,
+            "prediction_residual": 6.06335107122824e-10
+          }
+        },
+        "coordinate": [
+          71,
+          15
+        ],
+        "initial": 0.0380098782479763,
+        "parameter": "position_embedding.weight",
+        "tolerance": 1.385664887726307e-06
+      }
+    ],
+    "optimizer": {
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "eps": 1e-08,
+      "lr": 0.001,
+      "weight_decay": 0.01
+    },
+    "prior_digests_match": {
+      "context": true,
+      "deferred": true,
+      "reference": true
+    }
+  },
+  "rows": [
+    {
+      "comparisons": {
+        "context": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.3283064365386963e-09,
+              "max_tolerance_ratio": 0.0022731488457459572,
+              "worst_tensor": "21"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 1.0231815394945443e-12,
+              "max_tolerance_ratio": 1.0231755152174925e-06,
+              "worst_tensor": "21"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.70869351790293e-10,
+              "max_tolerance_ratio": 6.128287708766416e-05,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.2351741790771484e-08,
+              "max_tolerance_ratio": 0.018367285970631364,
+              "worst_tensor": "kia.chunk_projection.weight"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.530914783477783e-07,
+              "max_tolerance_ratio": 0.6156549725003054,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        },
+        "deferred": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 4.76837158203125e-07,
+              "max_tolerance_ratio": 0.23453105877587999,
+              "worst_tensor": "0/unfused_logits"
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.3283064365386963e-09,
+              "max_tolerance_ratio": 0.0022731488457459572,
+              "worst_tensor": "21"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 7.275957614183426e-12,
+              "max_tolerance_ratio": 7.273409763637338e-06,
+              "worst_tensor": "82"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 6.048843315120678e-09,
+              "max_tolerance_ratio": 0.0006493438826949874,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.421438694000244e-08,
+              "max_tolerance_ratio": 0.019486113065634872,
+              "worst_tensor": "kia.chunk_projection.weight"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 4.76837158203125e-07,
+              "max_tolerance_ratio": 0.23671462161432297,
+              "worst_tensor": "1"
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 1,
+              "failing_tensors": [
+                {
+                  "elements": 1,
+                  "max_abs": 1.4230608940124512e-06,
+                  "max_tolerance_ratio": 1.0269877707210335,
+                  "name": "position_embedding.weight"
+                }
+              ],
+              "max_abs": 1.4230608940124512e-06,
+              "max_tolerance_ratio": 1.0269877707210335,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": false,
+          "structural_failures": []
+        },
+        "rank": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        }
+      },
+      "exact": {
+        "context": {
+          "activations": true,
+          "encoder_after": false,
+          "encoder_before": true,
+          "grads": false,
+          "logits": true,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": true,
+          "weights": false
+        },
+        "deferred": {
+          "activations": false,
+          "encoder_after": false,
+          "encoder_before": true,
+          "grads": false,
+          "logits": false,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": true,
+          "weights": false
+        },
+        "rank": {
+          "activations": true,
+          "encoder_after": true,
+          "encoder_before": true,
+          "grads": true,
+          "logits": true,
+          "loss": true,
+          "model_digest": true,
+          "optimizer": true,
+          "records": true,
+          "routes": true,
+          "weights": true
+        }
+      },
+      "indices": [
+        22423,
+        82824
+      ],
+      "metrics": {
+        "context": {
+          "absent": 1,
+          "after": "0f57000f64a5c2650a31d1549cbdcd5d191a135421d2f53ec2a9f37abe306bf5",
+          "before": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:0f57000f64a5c2650a31d1549cbdcd5d191a135421d2f53ec2a9f37abe306bf5",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "grad_norm": 0.8315315771219886,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.422037311999702,
+          "loss_sum": 1104.1085205078125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "deferred": {
+          "absent": 1,
+          "after": "b085f74e9257a9190a68dd079c41b05fe132f5f3290e74a63fb4c2f80a8dd958",
+          "before": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "deferred_sessions": 2,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:b085f74e9257a9190a68dd079c41b05fe132f5f3290e74a63fb4c2f80a8dd958",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "grad_norm": 0.8315315716440146,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.5537248050000017,
+          "loss_sum": 1104.1085205078125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "rank": {
+          "absent": 1,
+          "after": "103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "before": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "grad_norm": 0.8315315776928579,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.900397267000244,
+          "loss_sum": 1104.1085205078125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "reference": {
+          "absent": 1,
+          "after": "103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "before": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+          "grad_norm": 0.8315315776928579,
+          "input_token_count": 256,
+          "instrumented_seconds": 7.394558401000268,
+          "loss_sum": 1104.1085205078125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        }
+      },
+      "step": 1
+    },
+    {
+      "comparisons": {
+        "context": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.344650268554688e-07,
+              "max_tolerance_ratio": 0.2596598925680275,
+              "worst_tensor": "0/unfused_logits"
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 4.190951585769653e-09,
+              "max_tolerance_ratio": 0.003992149432817499,
+              "worst_tensor": "22"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.3874235921539366e-12,
+              "max_tolerance_ratio": 2.3873908789452472e-06,
+              "worst_tensor": "22"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 7.929077061596956e-09,
+              "max_tolerance_ratio": 0.0008720660554320748,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 3.3527612686157227e-08,
+              "max_tolerance_ratio": 0.02641770224866689,
+              "worst_tensor": "kia.chunk_projection.bias"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.364418029785156e-07,
+              "max_tolerance_ratio": 0.25629492715180907,
+              "worst_tensor": "1"
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.530914783477783e-07,
+              "max_tolerance_ratio": 0.6189805894606754,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.384185791015625e-07,
+              "max_tolerance_ratio": 0.13259174890480158,
+              "worst_tensor": "49/route_query"
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        },
+        "rank": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        }
+      },
+      "exact": {
+        "context": {
+          "activations": false,
+          "encoder_after": false,
+          "encoder_before": false,
+          "grads": false,
+          "logits": false,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": false,
+          "weights": false
+        },
+        "rank": {
+          "activations": true,
+          "encoder_after": true,
+          "encoder_before": true,
+          "grads": true,
+          "logits": true,
+          "loss": true,
+          "model_digest": true,
+          "optimizer": true,
+          "records": true,
+          "routes": true,
+          "weights": true
+        }
+      },
+      "indices": [
+        78340,
+        49720
+      ],
+      "metrics": {
+        "context": {
+          "absent": 1,
+          "after": "9e157094e12ec9cd90abdf273d55d8611ea83a62835926e556fe07ace9e9dc73",
+          "before": "0f57000f64a5c2650a31d1549cbdcd5d191a135421d2f53ec2a9f37abe306bf5",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:9e157094e12ec9cd90abdf273d55d8611ea83a62835926e556fe07ace9e9dc73",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:0f57000f64a5c2650a31d1549cbdcd5d191a135421d2f53ec2a9f37abe306bf5",
+          "grad_norm": 0.8092289605074922,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.7923708560001614,
+          "loss_sum": 1082.959716796875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "rank": {
+          "absent": 1,
+          "after": "7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "before": "103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "grad_norm": 0.8092289525784151,
+          "input_token_count": 256,
+          "instrumented_seconds": 4.032511995999812,
+          "loss_sum": 1082.959716796875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "reference": {
+          "absent": 1,
+          "after": "7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "before": "103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:103ea70df3577b57478fcd01e82d01f75f07d07ac7d02597f839effa4353046a",
+          "grad_norm": 0.8092289525784151,
+          "input_token_count": 256,
+          "instrumented_seconds": 6.311874696999894,
+          "loss_sum": 1082.959716796875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        }
+      },
+      "step": 2
+    },
+    {
+      "comparisons": {
+        "context": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 1.0132789611816406e-06,
+              "max_tolerance_ratio": 0.777591917086182,
+              "worst_tensor": "0/stage:0"
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 3.725290298461914e-09,
+              "max_tolerance_ratio": 0.0034415089239436284,
+              "worst_tensor": "22"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.5011104298755527e-12,
+              "max_tolerance_ratio": 2.5010407597318026e-06,
+              "worst_tensor": "22"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 7.487743869383223e-09,
+              "max_tolerance_ratio": 0.0007634666759768764,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.0489096641540527e-08,
+              "max_tolerance_ratio": 0.018728581090159957,
+              "worst_tensor": "kia.chunk_projection.weight"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.960464477539062e-07,
+              "max_tolerance_ratio": 0.2926859208569753,
+              "worst_tensor": "1"
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.530914783477783e-07,
+              "max_tolerance_ratio": 0.6227291867480967,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.384185791015625e-07,
+              "max_tolerance_ratio": 0.1589249645026644,
+              "worst_tensor": "39/context_read"
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        },
+        "rank": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        }
+      },
+      "exact": {
+        "context": {
+          "activations": false,
+          "encoder_after": false,
+          "encoder_before": false,
+          "grads": false,
+          "logits": false,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": false,
+          "weights": false
+        },
+        "rank": {
+          "activations": true,
+          "encoder_after": true,
+          "encoder_before": true,
+          "grads": true,
+          "logits": true,
+          "loss": true,
+          "model_digest": true,
+          "optimizer": true,
+          "records": true,
+          "routes": true,
+          "weights": true
+        }
+      },
+      "indices": [
+        27313,
+        70439
+      ],
+      "metrics": {
+        "context": {
+          "absent": 1,
+          "after": "9793a54790546d535000e65aa95e2433c3a5553752defa2226cb02d687cd7031",
+          "before": "9e157094e12ec9cd90abdf273d55d8611ea83a62835926e556fe07ace9e9dc73",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:9793a54790546d535000e65aa95e2433c3a5553752defa2226cb02d687cd7031",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:9e157094e12ec9cd90abdf273d55d8611ea83a62835926e556fe07ace9e9dc73",
+          "grad_norm": 0.8807558289258504,
+          "input_token_count": 256,
+          "instrumented_seconds": 4.099497025999881,
+          "loss_sum": 1070.232666015625,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "rank": {
+          "absent": 1,
+          "after": "39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "before": "7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "grad_norm": 0.8807558214381065,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.626609789000213,
+          "loss_sum": 1070.232666015625,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "reference": {
+          "absent": 1,
+          "after": "39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "before": "7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:7335bbdac852d08e94f2eab8a4504cd4e4b35383aa43af3ee2121bdcda362d3b",
+          "grad_norm": 0.8807558214381065,
+          "input_token_count": 256,
+          "instrumented_seconds": 6.483609792000152,
+          "loss_sum": 1070.232666015625,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        }
+      },
+      "step": 3
+    },
+    {
+      "comparisons": {
+        "context": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.642673492431641e-07,
+              "max_tolerance_ratio": 0.2551818916805298,
+              "worst_tensor": "1/unfused_logits"
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 4.6566128730773926e-09,
+              "max_tolerance_ratio": 0.004297618453074232,
+              "worst_tensor": "21"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 3.183231456205249e-12,
+              "max_tolerance_ratio": 3.1831141411614547e-06,
+              "worst_tensor": "22"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 7.003184476772617e-09,
+              "max_tolerance_ratio": 0.0007847086011055826,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.421438694000244e-08,
+              "max_tolerance_ratio": 0.02082817862615129,
+              "worst_tensor": "kia.chunk_projection.weight"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.960464477539062e-07,
+              "max_tolerance_ratio": 0.26520668617880655,
+              "worst_tensor": "1"
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.530914783477783e-07,
+              "max_tolerance_ratio": 0.6236902912414687,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.384185791015625e-07,
+              "max_tolerance_ratio": 0.12273171991114372,
+              "worst_tensor": "47/context_read"
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        },
+        "rank": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        }
+      },
+      "exact": {
+        "context": {
+          "activations": false,
+          "encoder_after": false,
+          "encoder_before": false,
+          "grads": false,
+          "logits": false,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": false,
+          "weights": false
+        },
+        "rank": {
+          "activations": true,
+          "encoder_after": true,
+          "encoder_before": true,
+          "grads": true,
+          "logits": true,
+          "loss": true,
+          "model_digest": true,
+          "optimizer": true,
+          "records": true,
+          "routes": true,
+          "weights": true
+        }
+      },
+      "indices": [
+        5210,
+        49371
+      ],
+      "metrics": {
+        "context": {
+          "absent": 1,
+          "after": "4dec88f7ca5d18e1b667ed2e471a782b90e8aca5e6172a89de576dce9dc99a38",
+          "before": "9793a54790546d535000e65aa95e2433c3a5553752defa2226cb02d687cd7031",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:4dec88f7ca5d18e1b667ed2e471a782b90e8aca5e6172a89de576dce9dc99a38",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:9793a54790546d535000e65aa95e2433c3a5553752defa2226cb02d687cd7031",
+          "grad_norm": 0.7924566918154304,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.589980932999879,
+          "loss_sum": 1089.379638671875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "rank": {
+          "absent": 1,
+          "after": "74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "before": "39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "grad_norm": 0.7924566988186149,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.6944872150002084,
+          "loss_sum": 1089.379638671875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "reference": {
+          "absent": 1,
+          "after": "74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "before": "39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:39cae61b84927a4cfed59c72be61a7ebbdccacc108c149fd8eef0332c40286f1",
+          "grad_norm": 0.7924566988186149,
+          "input_token_count": 256,
+          "instrumented_seconds": 6.479481738999766,
+          "loss_sum": 1089.379638671875,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        }
+      },
+      "step": 4
+    },
+    {
+      "comparisons": {
+        "context": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.344650268554688e-07,
+              "max_tolerance_ratio": 0.26622318715145077,
+              "worst_tensor": "0/unfused_logits"
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 3.725290298461914e-09,
+              "max_tolerance_ratio": 0.0028089355362945845,
+              "worst_tensor": "82"
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 3.637978807091713e-12,
+              "max_tolerance_ratio": 3.636982024495253e-06,
+              "worst_tensor": "81"
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 1.2225788159625495e-09,
+              "max_tolerance_ratio": 0.0001245091672579621,
+              "worst_tensor": "norm"
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.587935447692871e-08,
+              "max_tolerance_ratio": 0.03982367816928831,
+              "worst_tensor": "kia.chunk_projection.bias"
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 5.364418029785156e-07,
+              "max_tolerance_ratio": 0.2705195172336702,
+              "worst_tensor": "0"
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 8.530914783477783e-07,
+              "max_tolerance_ratio": 0.6227559099563049,
+              "worst_tensor": "position_embedding.weight"
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 2.086162567138672e-07,
+              "max_tolerance_ratio": 0.14127202233047303,
+              "worst_tensor": "41/context_read"
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        },
+        "rank": {
+          "groups": {
+            "activations": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "exp_avg_sq": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradient_norm": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "gradients": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "logits": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "loss": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "parameters_buffers": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            },
+            "routes": {
+              "failing_elements": 0,
+              "failing_tensors": [],
+              "max_abs": 0.0,
+              "max_tolerance_ratio": 0.0
+            }
+          },
+          "pass": true,
+          "structural_failures": []
+        }
+      },
+      "exact": {
+        "context": {
+          "activations": false,
+          "encoder_after": false,
+          "encoder_before": false,
+          "grads": false,
+          "logits": false,
+          "loss": true,
+          "model_digest": false,
+          "optimizer": false,
+          "records": true,
+          "routes": false,
+          "weights": false
+        },
+        "rank": {
+          "activations": true,
+          "encoder_after": true,
+          "encoder_before": true,
+          "grads": true,
+          "logits": true,
+          "loss": true,
+          "model_digest": true,
+          "optimizer": true,
+          "records": true,
+          "routes": true,
+          "weights": true
+        }
+      },
+      "indices": [
+        64997,
+        102337
+      ],
+      "metrics": {
+        "context": {
+          "absent": 1,
+          "after": "9c2bfd756b3dfafcfb1f945926b4e65f0de3e210c92bad9ecfd1190a1f3dcaed",
+          "before": "4dec88f7ca5d18e1b667ed2e471a782b90e8aca5e6172a89de576dce9dc99a38",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:9c2bfd756b3dfafcfb1f945926b4e65f0de3e210c92bad9ecfd1190a1f3dcaed",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:4dec88f7ca5d18e1b667ed2e471a782b90e8aca5e6172a89de576dce9dc99a38",
+          "grad_norm": 0.8819187143926107,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.2917493989998547,
+          "loss_sum": 1078.997314453125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "rank": {
+          "absent": 1,
+          "after": "831e6e74aff7819feb741ca5a604e8afd984fb7b022f5df123858433a695997b",
+          "before": "74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:831e6e74aff7819feb741ca5a604e8afd984fb7b022f5df123858433a695997b",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "grad_norm": 0.8819187156151895,
+          "input_token_count": 256,
+          "instrumented_seconds": 3.631047388999832,
+          "loss_sum": 1078.997314453125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        },
+        "reference": {
+          "absent": 1,
+          "after": "831e6e74aff7819feb741ca5a604e8afd984fb7b022f5df123858433a695997b",
+          "before": "74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "deferred_sessions": 0,
+          "encoder_after": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:831e6e74aff7819feb741ca5a604e8afd984fb7b022f5df123858433a695997b",
+          "encoder_before": "causal-v1:dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f:74cfcb2dc8fb19ffb48d0c7069229832668e6212d7e41d5a9c19236d36eeee79",
+          "grad_norm": 0.8819187156151895,
+          "input_token_count": 256,
+          "instrumented_seconds": 6.814613190999808,
+          "loss_sum": 1078.997314453125,
+          "route_reads": 64,
+          "target_count": 192,
+          "zero": 0
+        }
+      },
+      "step": 5
+    }
+  ],
+  "rtol": 1e-05,
+  "runtime_sha256": "1420d0c9c208c75b9dc2ded9bd87644df263ba3aedb8308042f05ba5b360686c",
+  "scope": "Independent reference/context/rank trajectories, deferred first-step replay only; context uses strict original tolerance, rank additionally bitwise exact. No validation/test or benchmark. First-step analytical FP64 AdamW prediction is approximate.",
+  "status": {
+    "context": "PASS_5_STEPS",
+    "rank": "PASS_5_STEPS"
+  }
+}
