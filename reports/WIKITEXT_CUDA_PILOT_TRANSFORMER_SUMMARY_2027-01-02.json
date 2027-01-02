@@ -1,0 +1,38 @@
+{
+  "evidence": "Transcribed from actual Colab T4 ARM_RESULT output; full segment file retained in runtime, not yet archived",
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "go_file_sha256": "b7778c60b259427e2509338258637f0d194abe3b21063284a6b2c43010d5a952",
+  "arm": "transformer",
+  "summary": {
+    "arm_wall_seconds": 29.73061204699991,
+    "first_checkpoint": {
+      "file": "step-000000.pt",
+      "sha256": "91f935980c80650143ce3e5c0c7f2c94ac593b6cd09972f4495af108b32fae6c"
+    },
+    "first_step_bpb": 8.299587379100062,
+    "last_checkpoint": {
+      "file": "step-000100.pt",
+      "sha256": "d9e489cebc663fa043bb2a69089f7fdae254453b9678e92fd7aa4cfc2b228ace"
+    },
+    "last_step_bpb": 4.462199945532122,
+    "peak_allocated_bytes": 69929472,
+    "peak_reserved_bytes": 71303168,
+    "report_sha256": "596a6b6fc710d85c8e17896c44115cfd6677ca181ec3881a98f598eff7a78b42",
+    "step_seconds_median": 0.06190769450000744,
+    "step_seconds_sum": 7.854223706999733,
+    "steps": 100,
+    "train_nll_per_byte": 4.013798734034164,
+    "train_order_sha256": "c2774678d4b7e8d660a9c80cdd4a20c9840db35165b81bae6241ac11b758e978",
+    "train_target_bytes": 19214,
+    "validation": {
+      "bits_per_byte": 4.629030073218804,
+      "byte_perplexity": 24.744398594310855,
+      "encoder_version": "causal-v1:8b4ba2738725a3c8341a85758941789d1eb2a704ca951ac7590a4ee7fae0cabb:102724db28e18001241a4403c1065b7e757ffee431661c588c15a26cc5d4de08",
+      "input_token_count": 16311,
+      "loss_sum": 39193.03854370117,
+      "nll_per_byte": 3.2085991439788106,
+      "target_bytes": 12215,
+      "target_count": 12215
+    }
+  }
+}
