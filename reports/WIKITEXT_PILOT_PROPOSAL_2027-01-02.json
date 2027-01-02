@@ -1,0 +1,123 @@
+{
+  "allocated_parameter_relative_gap": 0.009820736320278176,
+  "baseline_candidate_count": 84,
+  "code_revision": "32f6fe6e0cba66460d1fe650e82d3710f4e546dd",
+  "comparison": {
+    "authorization": "not granted",
+    "batch_order": "same deterministic hash order and step budget for both arms",
+    "device": "cuda:0",
+    "loss": "masked next-byte cross entropy, summed then divided by target count",
+    "precision": "float32",
+    "repeat_policy": "retain official train occurrences, same title group; validation/test strict",
+    "test_policy": "metadata only; no model evaluation"
+  },
+  "dataset_id": "Salesforce/wikitext:wikitext-2-raw-v1",
+  "dataset_revision": "b08601e04326c79dfdd32d625aee71d232d685c3",
+  "initialization_environment": {
+    "byteorder": "little",
+    "default_dtype": "torch.float32",
+    "deterministic": true,
+    "interop_threads": 1,
+    "machine": "x86_64",
+    "pyarrow": "25.0.1",
+    "python": "3.13.18",
+    "system": "Linux",
+    "threads": 1,
+    "torch": "2.14.1+cpu",
+    "torch_build_sha256": "3c1440a866c0ec1ecdffb9c62da237523c25701ab893521410516ba91173c365",
+    "warn_only": false
+  },
+  "max_sequence_length": 128,
+  "models": {
+    "npsa": {
+      "architecture_sha256": "dccabe6ac0bc97ae627726512104e49eeb7570df4ef536b98b848069afbba20f",
+      "construction_sha256": "cad4ca87261866854010c83bbfa82fd6360e9e62ba2073e3031c2d18802a956c",
+      "initial_state_sha256": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+      "parameter_budget": {
+        "allocated": 42563,
+        "frozen": 0,
+        "trainable": 42563
+      }
+    },
+    "transformer": {
+      "architecture_sha256": "8b4ba2738725a3c8341a85758941789d1eb2a704ca951ac7590a4ee7fae0cabb",
+      "config": {
+        "feedforward_dim": 96,
+        "heads": 2,
+        "layers": 2,
+        "max_sequence_length": 128,
+        "model_dim": 32,
+        "vocab_size": 257
+      },
+      "initial_state_sha256": "71e2528fca1539f2c8bd7b9d169e310b330d35e4d18567a1bad7f4738a4f817c",
+      "parameter_budget": {
+        "allocated": 42145,
+        "frozen": 0,
+        "trainable": 42145
+      }
+    }
+  },
+  "proposal_sha256": "c4edf62c6f08cf905128bd196cc0f9180df835f186c5b5b24a17b33afa2b003d",
+  "schema": "npsa-wikitext-pilot-proposal-v1",
+  "settings": {
+    "batch_size": 2,
+    "context_bytes": 32,
+    "learning_rate": 0.001,
+    "max_gradient_norm": 1000.0,
+    "max_steps": 100,
+    "order_seed": 123,
+    "seed": 1,
+    "weight_decay": 0.01
+  },
+  "splits": [
+    {
+      "documents": 629,
+      "duplicate_content_excess": 5,
+      "duplicate_title_excess": 9,
+      "duplicate_title_groups": 4,
+      "examples": 113813,
+      "input_tokens": 14537362,
+      "manifest_sha256": "64eb6ab618b1313e92214b2e1687897e5fccfece78f958aac7587e2b2bd9a7a2",
+      "parquet_sha256": "e83889baabc497075506f91975be5fac0d45c5290b6b20582c8cd1e853d0c9f7",
+      "rows": 36718,
+      "source_bytes": 10914845,
+      "split": "train",
+      "target_bytes": 10914845,
+      "tokenizer_sha256": "c2f30a9380afe2176ceec6a13337407f50144b61d966c38a4eb461404a1e700a",
+      "tokenizer_version": "utf8-byte-bos-v1"
+    },
+    {
+      "documents": 60,
+      "duplicate_content_excess": 0,
+      "duplicate_title_excess": 0,
+      "duplicate_title_groups": 0,
+      "examples": 11932,
+      "input_tokens": 1524212,
+      "manifest_sha256": "84231595e732efac234562d1b46a7377c716ee39babebba3b49294fa98b3fa82",
+      "parquet_sha256": "204929b7ff9d6184953f867dedb860e40aa69c078fc1e54b3baaa8fb28511c4c",
+      "rows": 3760,
+      "source_bytes": 1144248,
+      "split": "validation",
+      "target_bytes": 1144248,
+      "tokenizer_sha256": "c2f30a9380afe2176ceec6a13337407f50144b61d966c38a4eb461404a1e700a",
+      "tokenizer_version": "utf8-byte-bos-v1"
+    },
+    {
+      "documents": 62,
+      "duplicate_content_excess": 0,
+      "duplicate_title_excess": 0,
+      "duplicate_title_groups": 0,
+      "examples": 13423,
+      "input_tokens": 1715270,
+      "manifest_sha256": "3296a2622dc3464bae070406efa804c20de66d7d708bdfe4aabedb1e82e51e3b",
+      "parquet_sha256": "5f1bea067869d04849c0f975a2b29c4ff47d867f484f5010ea5e861eab246d91",
+      "rows": 4358,
+      "source_bytes": 1287656,
+      "split": "test",
+      "target_bytes": 1287656,
+      "tokenizer_sha256": "c2f30a9380afe2176ceec6a13337407f50144b61d966c38a4eb461404a1e700a",
+      "tokenizer_version": "utf8-byte-bos-v1"
+    }
+  ],
+  "status": "PROPOSAL_ONLY_NO_GO"
+}
