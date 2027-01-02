@@ -64,7 +64,7 @@ class CausalTransformer(nn.Module):
     def forward(self, tokens: Tensor) -> Tensor:
         if (tokens.dtype != torch.int64 or tokens.ndim != 2
                 or not 1 <= tokens.shape[1] <= self.config.max_sequence_length
-                or tokens.shape[0] < 1 or tokens.device.type != "cpu"
+                or tokens.shape[0] < 1 or tokens.device != self.token_embedding.weight.device
                 or (tokens < 0).any() or (tokens >= self.config.vocab_size).any()):
             raise ValueError("invalid baseline token input")
         length = tokens.shape[1]
