@@ -1,0 +1,120 @@
+{
+  "candidate_revision": "0db9916d80d4038904fb74b173b8a08637982ee6",
+  "counts_by_batch": [
+    {
+      "grouped": {
+        "get_record": 204,
+        "validate": 744,
+        "validate_coherence": 400
+      },
+      "indices": [
+        22423,
+        82824
+      ],
+      "reference": {
+        "get_record": 928,
+        "validate": 1264,
+        "validate_coherence": 1060
+      },
+      "route_reads": 64
+    },
+    {
+      "grouped": {
+        "get_record": 205,
+        "validate": 746,
+        "validate_coherence": 401
+      },
+      "indices": [
+        93114,
+        78843
+      ],
+      "reference": {
+        "get_record": 928,
+        "validate": 1264,
+        "validate_coherence": 1060
+      },
+      "route_reads": 64
+    }
+  ],
+  "grouped_speedup_vs_prior": 1.4531755306372551,
+  "initial_state_unchanged": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+  "medians": {
+    "grouped": {
+      "backward_s": 1.387449469999865,
+      "forward_s": 1.9846430630000214,
+      "total_s": 3.3720925329998863
+    },
+    "prior_best": {
+      "backward_s": 1.6725326609998774,
+      "forward_s": 3.014923738000107,
+      "total_s": 4.900242356000035
+    },
+    "reference": {
+      "backward_s": 1.3920409320003273,
+      "forward_s": 4.194554133999645,
+      "total_s": 5.573491940000167
+    }
+  },
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "parity": "bit-exact logits, loss, all parameter gradients, spans/token IDs and complete KIAReadResult for both batches",
+  "reference_revision": "14f48eb4bf30062628592c3fcc473b0936a8db8f",
+  "scope": "first registered batch 3 interleaved synchronized forward/backward runs per path; separate two-batch full route and access parity and call count instrumented runs; no optimizer",
+  "speedups": {
+    "grouped": 1.6528288845744896,
+    "prior_best": 1.1373910788669015,
+    "reference": 1.0
+  },
+  "timings": {
+    "grouped": [
+      {
+        "backward_s": 1.387449469999865,
+        "forward_s": 1.9846430630000214,
+        "total_s": 3.3720925329998863
+      },
+      {
+        "backward_s": 1.4096892849997857,
+        "forward_s": 2.0212219820000428,
+        "total_s": 3.4309112669998285
+      },
+      {
+        "backward_s": 1.381205257000147,
+        "forward_s": 1.9718739649997588,
+        "total_s": 3.3530792219999057
+      }
+    ],
+    "prior_best": [
+      {
+        "backward_s": 1.6725326609998774,
+        "forward_s": 3.2462766759999795,
+        "total_s": 4.918809336999857
+      },
+      {
+        "backward_s": 1.8853186179999284,
+        "forward_s": 3.014923738000107,
+        "total_s": 4.900242356000035
+      },
+      {
+        "backward_s": 1.3552240760000132,
+        "forward_s": 2.746604470999955,
+        "total_s": 4.101828546999968
+      }
+    ],
+    "reference": [
+      {
+        "backward_s": 1.4322280639999008,
+        "forward_s": 4.1412638760002665,
+        "total_s": 5.573491940000167
+      },
+      {
+        "backward_s": 1.3784326540003349,
+        "forward_s": 4.194554133999645,
+        "total_s": 5.57298678799998
+      },
+      {
+        "backward_s": 1.3920409320003273,
+        "forward_s": 4.77237206799964,
+        "total_s": 6.164412999999968
+      }
+    ]
+  }
+}
