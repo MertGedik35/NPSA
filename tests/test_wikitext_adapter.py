@@ -133,3 +133,29 @@ def test_three_split_public_loader_on_fixture(tmp_path, monkeypatch):
     assert tuple(p.split.split for p in prepared) == ("train","validation","test")
     assert tuple(p.parquet_sha256 for p in prepared) == tuple(h for _,h in pinned)
     assert all(p.source_byte_count == p.supervised_byte_count for p in prepared)
+
+
+def test_explicit_train_repeat_policy_preserves_bytes_and_group_identity():
+    rows = (" = Alpha = \n", "same\n", " = Alpha = \n", "same\n",
+            " = Alpha = \n", "different\n")
+    with pytest.raises(ValueError, match="duplicate"):
+        prepare(rows)
+    result = wikitext._prepare_rows(rows, split="train", parquet_sha256="a"*64,
+                                    max_sequence_length=8, context_bytes=3,
+                                    allow_repeated_train_titles=True)
+    assert result.document_count == 3
+    assert result.duplicate_title_groups == 1
+    assert result.duplicate_title_excess == 2
+    assert result.duplicate_content_excess == 1
+    assert result.source_byte_count == result.supervised_byte_count == len("".join(rows).encode())
+    assert len({e.example_id for e in result.split.examples}) == len(result.split.examples)
+    assert len({e.group_id for e in result.split.examples}) == 1
+    assert len({e.source_sha256 for e in result.split.examples}) == 2
+    assert any(":repeat-1:" in e.example_id for e in result.split.examples)
+    validation = prepare((" = Alpha = \n", "new\n"), split="validation")
+    with pytest.raises(ValueError, match="group_id"):
+        validate_disjoint_splits((result.split, validation.split))
+    with pytest.raises(ValueError, match="duplicate"):
+        wikitext._prepare_rows(rows, split="validation", parquet_sha256="a"*64,
+                               max_sequence_length=8, context_bytes=3,
+                               allow_repeated_train_titles=True)
