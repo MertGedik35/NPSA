@@ -19,6 +19,7 @@ from npsa.model import IntegratedNPSA
 # Prospective diagnostic thresholds, NOT registered global FP32 tolerances.
 ATOL = 1e-5
 RTOL = 1e-4
+ADAMW_EPS = 1e-6  # Fixture-only; near-zero gradients amplify roundoff at eps=1e-8.
 SEED = 1
 TOKENS = tuple((i * 13 + 7) % 257 for i in range(25))
 
@@ -45,7 +46,8 @@ def compare_tensors(reference: dict, actual: dict, *, label: str) -> Comparison:
         a, b = left.detach().cpu().double(), right.detach().cpu().double()
         if a.numel():
             maximum = max(maximum, float((a-b).abs().max()))
-        torch.testing.assert_close(b, a, atol=ATOL, rtol=RTOL, msg=f"{label}: {name}")
+        torch.testing.assert_close(b, a, atol=ATOL, rtol=RTOL,
+                                   msg=lambda message: f"{label}: {name}\n{message}")
         compared += 1
     if not compared:
         raise ValueError(f"{label}: no comparable tensors")
@@ -93,7 +95,7 @@ def _fixture(model):
     device = next(model.parameters()).device
     tokens = torch.tensor([TOKENS], dtype=torch.int64, device=device)
     model.train()
-    opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=0., foreach=False, fused=False)
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4, weight_decay=0., eps=ADAMW_EPS, foreach=False, fused=False)
     tensors, trace = _forward(model, tokens)
     loss = F.cross_entropy(tensors["logits"][:, :-1].reshape(-1, model.config.vocab_size), tokens[:, 1:].reshape(-1))
     if not torch.isfinite(loss):
@@ -164,5 +166,5 @@ def run_preflight(*, device: str = "cuda", code_revision: str) -> dict:
             "code_revision": code_revision, "device": device, "torch": str(torch.__version__),
             "python": platform.python_version(), "hardware": torch.cuda.get_device_name(0) if device == "cuda" else platform.machine(),
             "cuda_runtime": torch.version.cuda, "atol": ATOL, "rtol": RTOL,
-            "seed": SEED, "token_count": len(TOKENS), "npsa": _test_model(initial, device),
+            "adamw_eps": ADAMW_EPS, "seed": SEED, "token_count": len(TOKENS), "npsa": _test_model(initial, device),
             "transformer": _test_model(baseline, device)}
