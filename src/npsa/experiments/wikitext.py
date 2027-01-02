@@ -3,6 +3,7 @@
 The public loader never downloads files and never executes a model.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
@@ -46,7 +47,7 @@ def _read_text_rows(path: Path, expected_sha256: str) -> tuple[str, ...]:
     return rows
 
 
-def _articles(rows: Iterable[str]) -> tuple[tuple[str, bytes], ...]:
+def _articles(rows: Iterable[str], *, allow_repeated_titles: bool = False) -> tuple[tuple[str, bytes], ...]:
     """Group top-level title rows; preserve all UTF-8 bytes of provider strings.
 
     This is a format-specific parser, not proof of Wikipedia article identity.
@@ -66,7 +67,7 @@ def _articles(rows: Iterable[str]) -> tuple[tuple[str, bytes], ...]:
                 articles.append((title, "".join(parts).encode("utf-8")))
                 parts = []
             title = match[1].strip()
-            if not title or title in seen:
+            if not title or (title in seen and not allow_repeated_titles):
                 raise ValueError("empty or duplicate top-level title")
             seen.add(title)
         elif title is None and row.strip():
@@ -87,6 +88,9 @@ class PreparedWikiText:
     source_byte_count: int
     max_sequence_length: int
     context_bytes: int
+    duplicate_title_groups: int = 0
+    duplicate_title_excess: int = 0
+    duplicate_content_excess: int = 0
 
     @property
     def supervised_byte_count(self) -> int:
@@ -94,19 +98,28 @@ class PreparedWikiText:
 
 
 def _prepare_rows(rows: tuple[str, ...], *, split: str, parquet_sha256: str,
-                  max_sequence_length: int, context_bytes: int) -> PreparedWikiText:
+                  max_sequence_length: int, context_bytes: int,
+                  allow_repeated_train_titles: bool = False) -> PreparedWikiText:
     if (type(max_sequence_length) is not int or max_sequence_length < 2
             or type(context_bytes) is not int
             or not 1 <= context_bytes < max_sequence_length):
         raise ValueError("require 1 <= context_bytes < max_sequence_length")
     if split not in {name for name, _ in SPLIT_FILES}:
         raise ValueError("unknown provider split")
-    articles = _articles(rows)
+    if type(allow_repeated_train_titles) is not bool:
+        raise ValueError("explicit boolean repeated-title policy required")
+    articles = _articles(rows, allow_repeated_titles=allow_repeated_train_titles and split == "train")
+    title_counts = Counter(title for title, _ in articles)
+    content_counts = Counter()
     examples = []
     total = 0
     for title, content in articles:
         total += len(content)
         digest = _sha(content)
+        occurrence = content_counts[digest]
+        content_counts[digest] += 1
+        # Retain legacy identities for first occurrence; distinguish repeated bytes.
+        document_id = digest if occurrence == 0 else f"{digest}:repeat-{occurrence}"
         group_id = "wikitext-title:" + title
         start = 0
         while start < len(content):
@@ -115,14 +128,16 @@ def _prepare_rows(rows: tuple[str, ...], *, split: str, parquet_sha256: str,
             end = min(len(content), start + max_sequence_length - len(prefix))
             payload = tuple(content[start:end])
             examples.append(CausalExample(
-                f"{split}:{digest}:{start}", group_id, digest, prefix + payload,
+                f"{split}:{document_id}:{start}", group_id, digest, prefix + payload,
                 (False,) * len(prefix) + (True,) * len(payload)))
             start = end
     result = PreparedWikiText(
         CausalSplit(DATASET_ID, REVISION, split, TOKENIZER_VERSION,
                     TOKENIZER_SHA256, tuple(examples)),
         parquet_sha256, len(rows), len(articles), total, max_sequence_length,
-        context_bytes,
+        context_bytes, sum(n > 1 for n in title_counts.values()),
+        sum(n - 1 for n in title_counts.values()),
+        sum(n - 1 for n in content_counts.values()),
     )
     if result.supervised_byte_count != total:
         raise RuntimeError("source-byte accounting mismatch")
@@ -130,7 +145,8 @@ def _prepare_rows(rows: tuple[str, ...], *, split: str, parquet_sha256: str,
 
 
 def load_wikitext_split(directory: str | Path, *, split: str,
-                        max_sequence_length: int, context_bytes: int) -> PreparedWikiText:
+                        max_sequence_length: int, context_bytes: int,
+                        allow_repeated_train_titles: bool = False) -> PreparedWikiText:
     """Accept only the exact provider-published file for the requested split."""
     checksums = dict(SPLIT_FILES)
     if split not in checksums:
@@ -138,14 +154,16 @@ def load_wikitext_split(directory: str | Path, *, split: str,
     digest = checksums[split]
     rows = _read_text_rows(Path(directory) / f"{split}-00000-of-00001.parquet", digest)
     return _prepare_rows(rows, split=split, parquet_sha256=digest,
-                         max_sequence_length=max_sequence_length, context_bytes=context_bytes)
+                         max_sequence_length=max_sequence_length, context_bytes=context_bytes,
+                         allow_repeated_train_titles=allow_repeated_train_titles)
 
 
 def load_wikitext(directory: str | Path, *, max_sequence_length: int,
-                  context_bytes: int) -> tuple[PreparedWikiText, ...]:
+                  context_bytes: int, allow_repeated_train_titles: bool = False) -> tuple[PreparedWikiText, ...]:
     """Load official train/validation/test in order and check exact group overlap."""
     prepared = tuple(load_wikitext_split(
         directory, split=name, max_sequence_length=max_sequence_length,
-        context_bytes=context_bytes) for name, _ in SPLIT_FILES)
+        context_bytes=context_bytes, allow_repeated_train_titles=allow_repeated_train_titles)
+        for name, _ in SPLIT_FILES)
     validate_disjoint_splits(p.split for p in prepared)
     return prepared
