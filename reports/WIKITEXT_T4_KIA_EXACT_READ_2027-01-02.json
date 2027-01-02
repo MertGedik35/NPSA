@@ -1,0 +1,115 @@
+{
+  "candidate_revision": "f0d7213ba185a03038857e53b54969bb79b04714",
+  "first_indices": [
+    22423,
+    82824
+  ],
+  "initial_state_unchanged": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+  "medians": {
+    "batched": {
+      "backward_s": 1.7747389529999964,
+      "forward_s": 2.9562527070002034,
+      "total_s": 4.74881631199969
+    },
+    "batched_hash": {
+      "backward_s": 1.3998413790000086,
+      "forward_s": 2.7701931309998145,
+      "total_s": 4.170034509999823
+    },
+    "combined": {
+      "backward_s": 1.3960846729996774,
+      "forward_s": 2.6849510489996646,
+      "total_s": 4.209963221999715
+    },
+    "reference": {
+      "backward_s": 1.3797850220003056,
+      "forward_s": 4.39481766300014,
+      "total_s": 5.779293829999915
+    }
+  },
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "parity": "bit-exact logits, loss, gradients, spans and tokens; second batch route and access parity",
+  "reference_revision": "14f48eb4bf30062628592c3fcc473b0936a8db8f",
+  "scope": "first registered batch, warmup plus 3 interleaved repeats/path; additional registered batch at initial weights with exact route/score/weight/context/access and gradient parity; no optimizer",
+  "second_indices": [
+    93114,
+    78843
+  ],
+  "second_route_reads": 64,
+  "speedups": {
+    "batched": 1.2169967104005122,
+    "batched_hash": 1.3859103122866387,
+    "combined": 1.3727658711599802,
+    "reference": 1.0
+  },
+  "timings": {
+    "batched": [
+      {
+        "backward_s": 1.4603882729998077,
+        "forward_s": 3.5294754070000636,
+        "total_s": 4.989863679999871
+      },
+      {
+        "backward_s": 1.799114204000034,
+        "forward_s": 2.9497021079996557,
+        "total_s": 4.74881631199969
+      },
+      {
+        "backward_s": 1.7747389529999964,
+        "forward_s": 2.9562527070002034,
+        "total_s": 4.7309916600002
+      }
+    ],
+    "batched_hash": [
+      {
+        "backward_s": 1.3998413790000086,
+        "forward_s": 2.7701931309998145,
+        "total_s": 4.170034509999823
+      },
+      {
+        "backward_s": 1.381793258000016,
+        "forward_s": 2.762402164999912,
+        "total_s": 4.144195422999928
+      },
+      {
+        "backward_s": 1.4339665840002453,
+        "forward_s": 2.8578319149996787,
+        "total_s": 4.291798498999924
+      }
+    ],
+    "combined": [
+      {
+        "backward_s": 1.52501217300005,
+        "forward_s": 2.6849510489996646,
+        "total_s": 4.209963221999715
+      },
+      {
+        "backward_s": 1.3830012660000648,
+        "forward_s": 3.2583864070002164,
+        "total_s": 4.641387673000281
+      },
+      {
+        "backward_s": 1.3960846729996774,
+        "forward_s": 2.6463192700002764,
+        "total_s": 4.042403942999954
+      }
+    ],
+    "reference": [
+      {
+        "backward_s": 1.3797850220003056,
+        "forward_s": 4.17109604199959,
+        "total_s": 5.550881063999896
+      },
+      {
+        "backward_s": 1.3844761669997752,
+        "forward_s": 4.39481766300014,
+        "total_s": 5.779293829999915
+      },
+      {
+        "backward_s": 1.3580570899998747,
+        "forward_s": 4.734092103999956,
+        "total_s": 6.0921491939998305
+      }
+    ]
+  }
+}
