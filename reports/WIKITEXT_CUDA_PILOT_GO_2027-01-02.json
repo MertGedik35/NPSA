@@ -1,0 +1,11 @@
+{
+  "schema": "npsa-wikitext-pilot-go-v1",
+  "decision": "GO",
+  "scope": "paired-engineering-pilot",
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "plan_sha256": {
+    "npsa": "fefb0dd945dc601959ac53b1cb6c1b6c7aa1e6b56033c90f676078a1bff564c2",
+    "transformer": "8c2145f648a6bc0741d62aaa92f97b4bfe627e08f56bcc50e956bfb76e7d147d"
+  },
+  "record": "2027-01-02: repository owner explicitly approved ('Onaylıyorum') the presented paired WikiText-2 Tesla T4 pilot (100 optimizer steps per arm, single seed, fixed 128-window validation, no held-out test). Execution conditional on all required Reference checks succeeding at PR #74 evidence head 809f83cf33bf8b7c375a7d2af487f8eb18beedb3. No larger experiment or paid compute authorized."
+}
