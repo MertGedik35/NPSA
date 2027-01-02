@@ -1,0 +1,157 @@
+{
+  "candidate_revision": "8992f8da2a2649b7961784a844fb2da0e481793f",
+  "checks": {
+    "context": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "max_abs_loss_logits_grad": 2.2351741790771484e-08,
+        "route_reads": 64
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "max_abs_loss_logits_grad": 1.862645149230957e-08,
+        "route_reads": 64
+      }
+    ],
+    "grouped": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "max_abs_loss_logits_grad": 0.0,
+        "route_reads": 64
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "max_abs_loss_logits_grad": 0.0,
+        "route_reads": 64
+      }
+    ],
+    "rank": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "max_abs_loss_logits_grad": 0.0,
+        "route_reads": 64
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "max_abs_loss_logits_grad": 0.0,
+        "route_reads": 64
+      }
+    ],
+    "reference": []
+  },
+  "failed": {},
+  "initial_state_unchanged": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+  "medians": {
+    "context": {
+      "backward_s": 1.2854907230002937,
+      "forward_s": 1.7655535130002136,
+      "total_s": 3.060729657000138
+    },
+    "grouped": {
+      "backward_s": 1.5015185150000434,
+      "forward_s": 2.0733710989998144,
+      "total_s": 3.934727622000082
+    },
+    "rank": {
+      "backward_s": 1.5291690009999002,
+      "forward_s": 2.240119476000018,
+      "total_s": 3.9387227299998813
+    },
+    "reference": {
+      "backward_s": 1.404221814000266,
+      "forward_s": 4.226843104999716,
+      "total_s": 5.653906448999805
+    }
+  },
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "reference_revision": "14f48eb4bf30062628592c3fcc473b0936a8db8f",
+  "scope": "Two registered train batches at initial weights; three interleaved repeats for accepted paths; no optimizer; context FP32 tolerance 1e-5 relative 1e-6 absolute, all discrete metadata exact",
+  "timings": {
+    "context": [
+      {
+        "backward_s": 1.284570586999962,
+        "forward_s": 1.7761590700001761,
+        "total_s": 3.060729657000138
+      },
+      {
+        "backward_s": 1.2854907230002937,
+        "forward_s": 1.7506764929999008,
+        "total_s": 3.0361672160001945
+      },
+      {
+        "backward_s": 1.3698685310000656,
+        "forward_s": 1.7655535130002136,
+        "total_s": 3.135422044000279
+      }
+    ],
+    "grouped": [
+      {
+        "backward_s": 1.865346344000045,
+        "forward_s": 2.069381278000037,
+        "total_s": 3.934727622000082
+      },
+      {
+        "backward_s": 1.4499849120002182,
+        "forward_s": 2.0733710989998144,
+        "total_s": 3.5233560110000326
+      },
+      {
+        "backward_s": 1.5015185150000434,
+        "forward_s": 2.7558211569999003,
+        "total_s": 4.257339671999944
+      }
+    ],
+    "rank": [
+      {
+        "backward_s": 1.3801567489999798,
+        "forward_s": 2.116590924999855,
+        "total_s": 3.4967476739998347
+      },
+      {
+        "backward_s": 1.8433766560001459,
+        "forward_s": 2.240119476000018,
+        "total_s": 4.083496132000164
+      },
+      {
+        "backward_s": 1.5291690009999002,
+        "forward_s": 2.409553728999981,
+        "total_s": 3.9387227299998813
+      }
+    ],
+    "reference": [
+      {
+        "backward_s": 1.404221814000266,
+        "forward_s": 4.262101665000046,
+        "total_s": 5.666323479000312
+      },
+      {
+        "backward_s": 1.4270633440000893,
+        "forward_s": 4.226843104999716,
+        "total_s": 5.653906448999805
+      },
+      {
+        "backward_s": 1.3686061439998412,
+        "forward_s": 4.15251869299982,
+        "total_s": 5.521124836999661
+      }
+    ]
+  }
+}
