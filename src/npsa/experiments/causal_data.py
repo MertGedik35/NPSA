@@ -185,6 +185,14 @@ def run_causal_batch(model: IntegratedNPSA, split: CausalSplit, indices: Iterabl
     tokenizer implementation, checkpoint identity verification or performance claim.
     The caller must bind encoder_version to actual weights in a future runner.
     """
+    return _run_causal_batch(model, split, indices,
+                         expected_manifest_sha256=expected_manifest_sha256,
+                         encoder_version=encoder_version,
+                         device=torch.device("cpu"), dtype=torch.float64)
+
+
+def _run_causal_batch(model, split, indices, *, expected_manifest_sha256,
+                         encoder_version, device, dtype) -> CausalBatchResult:
     _name(encoder_version)
     _digest(expected_manifest_sha256)
     manifest = split.manifest_sha256
@@ -200,9 +208,10 @@ def run_causal_batch(model: IntegratedNPSA, split: CausalSplit, indices: Iterabl
     if torch.is_grad_enabled() and not model.mreh.create_graph:
         raise ValueError("differentiation requires MREH create_graph=True")
     for tensor in (*model.parameters(), *model.buffers()):
-        if tensor.device.type != "cpu" or (tensor.is_floating_point()
-                                          and tensor.dtype != torch.float64):
-            raise ValueError("adapter reference requires CPU float64")
+        if tensor.device != device or (tensor.is_floating_point()
+                                          and tensor.dtype != dtype):
+            raise ValueError("adapter reference requires CPU float64" if device.type == "cpu"
+                             else f"adapter requires {device} {dtype}")
     for example in examples:
         if len(example.token_ids) > model.config.max_sequence_length:
             raise ValueError("sequence exceeds configured position range; no truncation")
@@ -212,14 +221,14 @@ def run_causal_batch(model: IntegratedNPSA, split: CausalSplit, indices: Iterabl
     for index, example in zip(indices, examples):
         session_id = f"causal:{manifest}:{index}"
         store = model.create_store(session_id=session_id, encoder_version=encoder_version)
-        tokens = torch.tensor(example.token_ids, dtype=torch.int64)
+        tokens = torch.tensor(example.token_ids, dtype=torch.int64, device=device)
         output = model(tokens.unsqueeze(0), encoder_version=encoder_version,
                        session_ids=(session_id,), stores=(store,),
                        tokenizer_version=split.tokenizer_version, source_id=session_id)
         logits = output.logits[0]
         if not torch.isfinite(logits).all():
             raise FloatingPointError("nonfinite causal logits")
-        mask = torch.tensor(example.target_mask[1:], dtype=torch.bool)
+        mask = torch.tensor(example.target_mask[1:], dtype=torch.bool, device=device)
         loss = F.cross_entropy(logits[:-1][mask], tokens[1:][mask], reduction="sum")
         if not torch.isfinite(loss):
             raise FloatingPointError("nonfinite causal loss")
