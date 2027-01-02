@@ -1,0 +1,279 @@
+{
+  "candidate_revision": "10c0195bbf99c418d7a04726264e1521d7515b6f",
+  "checks": {
+    "context": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "max_abs_loss_logits_grad": 2.2351741790771484e-08,
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 32,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 744,
+            "calls_validate_coherence": 400,
+            "get_record": 204,
+            "validate": 744,
+            "validate_coherence": 400
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.08016155000007075,
+            "forward": 0.3614519759998984,
+            "read_prepared": 0.7827989640003352,
+            "sequential_affine_scan": 0.06301357400002416,
+            "validate": 0.4937708530009104,
+            "validate_coherence": 0.18875556200032406
+          }
+        },
+        "route_reads": 64
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "max_abs_loss_logits_grad": 1.862645149230957e-08,
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 32,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 746,
+            "calls_validate_coherence": 401,
+            "get_record": 205,
+            "validate": 746,
+            "validate_coherence": 401
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.07944383699998525,
+            "forward": 0.3535619069995164,
+            "read_prepared": 0.7930784120002272,
+            "sequential_affine_scan": 0.06185390900020593,
+            "validate": 0.4935181469992358,
+            "validate_coherence": 0.19322620899993126
+          }
+        },
+        "route_reads": 64
+      }
+    ],
+    "deferred": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "max_abs_loss_logits_grad": 4.76837158203125e-07,
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 2,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 744,
+            "calls_validate_coherence": 400,
+            "get_record": 204,
+            "validate": 744,
+            "validate_coherence": 400
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.07982980600013434,
+            "forward": 0.023531540000135465,
+            "read_prepared": 0.7951179430001503,
+            "sequential_affine_scan": 0.06849190699961127,
+            "validate": 0.49663878800083694,
+            "validate_coherence": 0.1927706039966779
+          }
+        },
+        "route_reads": 64
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "max_abs_loss_logits_grad": 0.0001220703125,
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 2,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 746,
+            "calls_validate_coherence": 401,
+            "get_record": 205,
+            "validate": 746,
+            "validate_coherence": 401
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.08335292599997501,
+            "forward": 0.023611430999949334,
+            "read_prepared": 0.814558429000499,
+            "sequential_affine_scan": 0.06512688099996922,
+            "validate": 0.5063890289983419,
+            "validate_coherence": 0.19561253700078396
+          }
+        },
+        "route_reads": 64
+      }
+    ],
+    "reference": [
+      {
+        "indices": [
+          22423,
+          82824
+        ],
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 32,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 1264,
+            "calls_validate_coherence": 1060,
+            "get_record": 928,
+            "validate": 1264,
+            "validate_coherence": 1060
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.09544853299985334,
+            "forward": 0.44478319000040756,
+            "read_prepared": 3.5250934670000333,
+            "sequential_affine_scan": 0.07221441799958939,
+            "validate": 1.0126501110015624,
+            "validate_coherence": 1.8589918939993595
+          }
+        }
+      },
+      {
+        "indices": [
+          93114,
+          78843
+        ],
+        "profile": {
+          "counts": {
+            "calls_delta_memory_sequential": 64,
+            "calls_forward": 32,
+            "calls_sequential_affine_scan": 64,
+            "calls_validate": 1264,
+            "calls_validate_coherence": 1060,
+            "get_record": 928,
+            "validate": 1264,
+            "validate_coherence": 1060
+          },
+          "inclusive_host_s": {
+            "delta_memory_sequential": 0.0832883519999541,
+            "forward": 0.3771380709998766,
+            "read_prepared": 3.4635861419997127,
+            "sequential_affine_scan": 0.06852705400035575,
+            "validate": 1.0082510259999253,
+            "validate_coherence": 1.883823184000562
+          }
+        }
+      }
+    ]
+  },
+  "failed": {},
+  "initial_state_unchanged": "60f9d005fd1f4700fc092cedfc85d08d29ae8029cfcf2539ecbd0903aa8c0627",
+  "matches_original_runtime": true,
+  "medians": {
+    "context": {
+      "backward_s": 1.3286020440000357,
+      "forward_s": 1.7637818649999417,
+      "total_s": 3.096583140000007
+    },
+    "deferred": {
+      "backward_s": 1.1812063209999906,
+      "forward_s": 1.4772655980000309,
+      "total_s": 2.737248105000049
+    }
+  },
+  "pair_sha256": "9eebda5faef2dc961b9bfff6e0522788dbb63cae4be4e75b0ca137187cfa6f0f",
+  "profiler": {
+    "context": {
+      "profiler_cudaDeviceGetAttribute": 672,
+      "profiler_cudaDeviceSynchronize": 3,
+      "profiler_cudaFuncGetAttributes": 168,
+      "profiler_cudaLaunchKernel": 139240,
+      "profiler_cudaMemcpyAsync": 14494,
+      "profiler_cudaOccupancyMaxActiveBlocksPerMultiprocessor": 1984,
+      "profiler_cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags": 168,
+      "profiler_cudaPeekAtLastError": 1120,
+      "profiler_cudaStreamIsCapturing": 4308,
+      "profiler_cudaStreamSynchronize": 10110,
+      "profiler_cuda_device_events": 153734
+    },
+    "deferred": {
+      "profiler_cudaDeviceGetAttribute": 672,
+      "profiler_cudaDeviceSynchronize": 3,
+      "profiler_cudaFuncGetAttributes": 168,
+      "profiler_cudaLaunchKernel": 115466,
+      "profiler_cudaMemcpyAsync": 12724,
+      "profiler_cudaOccupancyMaxActiveBlocksPerMultiprocessor": 1036,
+      "profiler_cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags": 168,
+      "profiler_cudaPeekAtLastError": 1120,
+      "profiler_cudaStreamIsCapturing": 4308,
+      "profiler_cudaStreamSynchronize": 8760,
+      "profiler_cuda_device_events": 128190
+    }
+  },
+  "reference_revision": "14f48eb4bf30062628592c3fcc473b0936a8db8f",
+  "runtime_sha256": "1420d0c9c208c75b9dc2ded9bd87644df263ba3aedb8308042f05ba5b360686c",
+  "scope": "Independent new session using two previously recorded train batch indices at verified initial weights, diagnostic encoder label, prior MREH-result SHA verified; five interleaved repeats on first batch for accepted paths; no optimizer; reference FP32 tolerance 1e-5 relative 1e-6 absolute; deferred output and gradient tolerance to context; exact KIA routes, stage states and publication hashes in detailed runs; separate profiled passes excluded from timings",
+  "timings": {
+    "context": [
+      {
+        "backward_s": 1.320086951999997,
+        "forward_s": 1.7637818649999417,
+        "total_s": 3.0838688169999386
+      },
+      {
+        "backward_s": 1.3390458439999975,
+        "forward_s": 1.8298616719999927,
+        "total_s": 3.16890751599999
+      },
+      {
+        "backward_s": 1.3286020440000357,
+        "forward_s": 1.7512146919999623,
+        "total_s": 3.079816735999998
+      },
+      {
+        "backward_s": 1.3252299769999354,
+        "forward_s": 1.9862668940000958,
+        "total_s": 3.311496871000031
+      },
+      {
+        "backward_s": 1.3695136549999916,
+        "forward_s": 1.7270694850000154,
+        "total_s": 3.096583140000007
+      }
+    ],
+    "deferred": [
+      {
+        "backward_s": 1.1584847789999912,
+        "forward_s": 1.5787633260000575,
+        "total_s": 2.737248105000049
+      },
+      {
+        "backward_s": 1.5906425460000264,
+        "forward_s": 1.6019939239999985,
+        "total_s": 3.192636470000025
+      },
+      {
+        "backward_s": 1.163884306,
+        "forward_s": 1.373050998999929,
+        "total_s": 2.536935304999929
+      },
+      {
+        "backward_s": 1.5285444549999738,
+        "forward_s": 1.4772655980000309,
+        "total_s": 3.0058100530000047
+      },
+      {
+        "backward_s": 1.1812063209999906,
+        "forward_s": 1.3705128430000286,
+        "total_s": 2.551719164000019
+      }
+    ],
+    "reference": []
+  }
+}
