@@ -1,0 +1,11 @@
+{
+  "decision": "GO",
+  "pair_sha256": "d8f80be680e3ea59ce06618947e826595bb28f202c9f2bca29801fbda619742a",
+  "plan_sha256": {
+    "npsa": "a7cdc2bd8e7ad8422ba166e7a79c305e003489f0bda72ef4f924ce0d4e0244e2",
+    "transformer": "6ac9fbcd194092a232691b01d932e3cd493c1a53e5ae59242c1d76aaa4602e04"
+  },
+  "record": "Maintainer Mert Gedik explicitly approved the proposed 100-step-per-arm Rank KIA vs Transformer WikiText-2 T4 engineering pilot in ChatGPT on 2027-01-02 (Europe/Istanbul): “Onaylıyorum”. No held-out test evaluation, new issues, main merge or architecture modification authorized.",
+  "schema": "npsa-wikitext-rank-pilot-go-v1",
+  "scope": "rank-kia-paired-engineering-pilot"
+}
