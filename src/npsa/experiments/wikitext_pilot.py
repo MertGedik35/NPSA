@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from npsa.experiments.causal_training import (
-    _canonical, _sha, architecture_sha256, model_state_sha256,
+    _canonical, _sha, _environment, architecture_sha256, model_state_sha256,
 )
 from npsa.experiments.model_factory import (
     build_reference, parameter_budget, proposed_wikitext_grid, proposed_wikitext_reference,
@@ -50,6 +50,9 @@ def _split_summary(prepared):
         "input_tokens": sum(len(e.token_ids) for e in split.examples),
         "tokenizer_sha256": split.tokenizer_sha256,
         "tokenizer_version": split.tokenizer_version,
+        "duplicate_title_groups": prepared.duplicate_title_groups,
+        "duplicate_title_excess": prepared.duplicate_title_excess,
+        "duplicate_content_excess": prepared.duplicate_content_excess,
     }
 
 
@@ -66,7 +69,7 @@ def prepare_proposal(directory: str | Path, *, code_revision: str,
         raise ValueError("explicit pilot settings required")
     spec = proposed_wikitext_reference()
     splits = load_wikitext(directory, max_sequence_length=spec.config.max_sequence_length,
-                           context_bytes=settings.context_bytes)
+                           context_bytes=settings.context_bytes, allow_repeated_train_titles=True)
     npsa = build_reference(spec, seed=settings.seed).float()
     match = proposed_wikitext_grid(parameter_budget(npsa).allocated)
     transformer = build_transformer(match.config, seed=settings.seed).float()
@@ -75,9 +78,11 @@ def prepare_proposal(directory: str | Path, *, code_revision: str,
         return {"architecture_sha256": architecture_sha256(model),
                 "initial_state_sha256": model_state_sha256(model),
                 "parameter_budget": asdict(parameter_budget(model))}
+    import pyarrow
     proposal = {
         "schema": "npsa-wikitext-pilot-proposal-v1",
         "status": "PROPOSAL_ONLY_NO_GO", "code_revision": code_revision,
+        "initialization_environment": {**_environment(), "pyarrow": pyarrow.__version__},
         "dataset_id": DATASET_ID, "dataset_revision": REVISION,
         "max_sequence_length": spec.config.max_sequence_length,
         "settings": asdict(settings),
@@ -89,6 +94,7 @@ def prepare_proposal(directory: str | Path, *, code_revision: str,
         "comparison": {"precision": "float32", "device": "cuda:0",
                        "loss": "masked next-byte cross entropy, summed then divided by target count",
                        "test_policy": "metadata only; no model evaluation",
+                       "repeat_policy": "retain official train occurrences, same title group; validation/test strict",
                        "batch_order": "same deterministic hash order and step budget for both arms",
                        "authorization": "not granted"},
     }
