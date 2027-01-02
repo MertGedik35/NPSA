@@ -112,6 +112,14 @@ def run_transformer_batch(model: CausalTransformer, split: CausalSplit,
                           indices: Iterable[int], *, expected_manifest_sha256: str,
                           encoder_version: str) -> BaselineBatch:
     """Same target-mask semantics as NPSA; no fabricated KIA records."""
+    return _run_transformer_batch(model, split, indices,
+                         expected_manifest_sha256=expected_manifest_sha256,
+                         encoder_version=encoder_version,
+                         device=torch.device("cpu"), dtype=torch.float64)
+
+
+def _run_transformer_batch(model, split, indices, *, expected_manifest_sha256,
+                         encoder_version, device, dtype) -> BaselineBatch:
     if split.manifest_sha256 != expected_manifest_sha256:
         raise ValueError("split manifest digest mismatch")
     if not isinstance(encoder_version, str) or not encoder_version.strip():
@@ -121,8 +129,9 @@ def run_transformer_batch(model: CausalTransformer, split: CausalSplit,
                            for i in indices) or len(set(indices)) != len(indices)):
         raise ValueError("unique and valid batch indices required")
     for t in (*model.parameters(), *model.buffers()):
-        if t.device.type != "cpu" or (t.is_floating_point() and t.dtype != torch.float64):
-            raise ValueError("baseline reference requires CPU float64")
+        if t.device != device or (t.is_floating_point() and t.dtype != dtype):
+            raise ValueError("baseline reference requires CPU float64" if device.type == "cpu"
+                             else f"baseline requires {device} {dtype}")
     examples = tuple(split.examples[i] for i in indices)
     for example in examples:
         if (len(example.token_ids) > model.config.max_sequence_length
@@ -130,9 +139,9 @@ def run_transformer_batch(model: CausalTransformer, split: CausalSplit,
             raise ValueError("sequence exceeds baseline position/vocabulary bounds")
     rows, losses = [], []
     for example in examples:
-        ids = torch.tensor(example.token_ids, dtype=torch.int64)
+        ids = torch.tensor(example.token_ids, dtype=torch.int64, device=device)
         logits = model(ids[None])[0]
-        mask = torch.tensor(example.target_mask[1:], dtype=torch.bool)
+        mask = torch.tensor(example.target_mask[1:], dtype=torch.bool, device=device)
         loss = F.cross_entropy(logits[:-1][mask], ids[1:][mask], reduction="sum")
         if not torch.isfinite(logits).all() or not torch.isfinite(loss):
             raise FloatingPointError("nonfinite baseline logits/loss")
