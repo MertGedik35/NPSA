@@ -233,9 +233,26 @@ class CausalTrainingEngine:
     permit is a caller declaration, NOT authentication of maintainer approval.
     """
 
+    _checkpoint_schema = CHECKPOINT_SCHEMA
+    _require_runtime = staticmethod(_require_environment)
+    _runtime_metadata = staticmethod(_environment)
+    _validate_state = staticmethod(_finite_state)
+    _state_digest = staticmethod(model_state_sha256)
+    _batch = staticmethod(_run_model_batch)
+
+    @staticmethod
+    def _validate_adamw(state, groups, model, steps, *, checkpoint=False):
+        _validate_optimizer(state, groups, model, steps)
+
+    def _after_restore(self, steps):
+        pass
+
+    def _checkpoint_states(self):
+        return self.model.state_dict(), self._optimizer.state_dict()
+
     def __init__(self, model: ReferenceModel, train: CausalSplit, validation: CausalSplit,
                  plan: TrainingPlan, permit: ExecutionPermit):
-        _require_environment()
+        self._require_runtime()
         if permit.plan_sha256 != plan.sha256:
             raise ValueError("permit does not bind plan")
         if train.split != "train" or validation.split != "validation":
@@ -253,8 +270,8 @@ class CausalTrainingEngine:
         if ((type(model) is IntegratedNPSA and not model.mreh.create_graph)
                 or not any(p.requires_grad for p in model.parameters())):
             raise ValueError("training requires differentiable MREH and trainable parameters")
-        _finite_state(model)
-        if model_state_sha256(model) != plan.initial_state_sha256:
+        self._validate_state(model)
+        if self._state_digest(model) != plan.initial_state_sha256:
             raise ValueError("initial weights do not bind plan")
         for split in (train, validation):
             if any(len(e.token_ids) > model.config.max_sequence_length
@@ -266,7 +283,7 @@ class CausalTrainingEngine:
                                            weight_decay=plan.weight_decay,
                                            foreach=False, fused=False)
         self._groups = deepcopy(self._optimizer.state_dict()["param_groups"])
-        self._runtime = _environment()
+        self._runtime = self._runtime_metadata()
         self._steps = 0
         self._state_sha = plan.initial_state_sha256
         self._failed = False
@@ -286,13 +303,13 @@ class CausalTrainingEngine:
         return _encoder(self.plan.architecture_sha256, self._state_sha)
 
     def _check(self):
-        _require_environment()
-        if _environment() != self._runtime:
+        self._require_runtime()
+        if self._runtime_metadata() != self._runtime:
             raise RuntimeError("runtime environment changed")
         if self._failed:
             raise RuntimeError("engine stopped; resume a verified earlier checkpoint")
         if (architecture_sha256(self.model) != self.plan.architecture_sha256
-                or model_state_sha256(self.model) != self._state_sha):
+                or self._state_digest(self.model) != self._state_sha):
             self._failed = True
             raise RuntimeError("model identity changed outside training engine")
 
@@ -320,7 +337,7 @@ class CausalTrainingEngine:
         self.model.train()
         self._optimizer.zero_grad(set_to_none=True)
         try:
-            batch = _run_model_batch(self.model, self.train, indices,
+            batch = self._batch(self.model, self.train, indices,
                                      expected_manifest_sha256=self.plan.train_manifest_sha256,
                                      encoder_version=before)
             batch.mean_loss.backward()
@@ -343,10 +360,10 @@ class CausalTrainingEngine:
                     or norm > self.plan.max_gradient_norm):
                 raise FloatingPointError("gradient stop condition")
             self._optimizer.step()
-            _finite_state(self.model)
-            _validate_optimizer(self._optimizer.state_dict(),
+            self._validate_state(self.model)
+            self._validate_adamw(self._optimizer.state_dict(),
                                 self._groups, self.model, self._steps + 1)
-            next_sha = model_state_sha256(self.model)
+            next_sha = self._state_digest(self.model)
             metrics = StepMetrics(self._steps + 1, indices, float(batch.loss_sum.detach()),
                                   batch.target_count, batch.input_token_count, norm, absent, zero,
                                   before, _encoder(self.plan.architecture_sha256, next_sha))
@@ -372,7 +389,7 @@ class CausalTrainingEngine:
                 for start in range(0, len(self.validation.examples), self.plan.batch_size):
                     indices = range(start, min(start + self.plan.batch_size,
                                                len(self.validation.examples)))
-                    result = _run_model_batch(
+                    result = self._batch(
                         self.model, self.validation, indices,
                         expected_manifest_sha256=self.plan.validation_manifest_sha256,
                         encoder_version=self.encoder_version)
@@ -392,11 +409,12 @@ class CausalTrainingEngine:
     def save_checkpoint(self, path: str | Path) -> str:
         """Publish a new immutable file; return SHA-256 for external registration."""
         self._check()
+        model_state, optimizer_state = self._checkpoint_states()
         payload = {
-            "schema": CHECKPOINT_SCHEMA, "plan": asdict(self.plan),
-            "permit": asdict(self.permit), "environment": _environment(),
+            "schema": self._checkpoint_schema, "plan": asdict(self.plan),
+            "permit": asdict(self.permit), "environment": self._runtime_metadata(),
             "steps": self._steps, "state_sha256": self._state_sha,
-            "model": self.model.state_dict(), "optimizer": self._optimizer.state_dict(),
+            "model": model_state, "optimizer": optimizer_state,
             "history": [asdict(m) for m in self.history],
         }
         buffer = io.BytesIO()
@@ -433,9 +451,9 @@ class CausalTrainingEngine:
         if (type(payload) is not dict or set(payload) != {
                 "schema", "plan", "permit", "environment", "steps", "state_sha256",
                 "model", "optimizer", "history"}
-                or payload["schema"] != CHECKPOINT_SCHEMA
+                or payload["schema"] != engine._checkpoint_schema
                 or payload["plan"] != asdict(plan) or payload["permit"] != asdict(permit)
-                or payload["environment"] != _environment()):
+                or payload["environment"] != engine._runtime_metadata()):
             raise ValueError("checkpoint metadata mismatch")
         steps = payload["steps"]
         if type(steps) is not int or not 0 <= steps <= plan.max_steps:
@@ -448,8 +466,8 @@ class CausalTrainingEngine:
                        or not torch.isfinite(state[k]).all() for k, v in expected.items())
                 or _state_sha(state) != payload["state_sha256"]):
             raise ValueError("checkpoint tensor state mismatch")
-        _validate_optimizer(payload["optimizer"],
-                            engine._groups, model, steps)
+        engine._validate_adamw(payload["optimizer"],
+                               engine._groups, model, steps, checkpoint=True)
         if type(payload["history"]) is not list:
             raise ValueError("checkpoint history must be a list")
         history = [StepMetrics(**entry) for entry in payload["history"]]
@@ -479,11 +497,12 @@ class CausalTrainingEngine:
             raise ValueError("checkpoint final encoder mismatch")
         model.load_state_dict(state, strict=True)
         engine._optimizer.load_state_dict(payload["optimizer"])
+        engine._after_restore(steps)
         engine._steps, engine._state_sha, engine._history = steps, payload["state_sha256"], history
         return engine
 
 
-def _validate_optimizer(state, groups, model, steps):
+def _validate_optimizer(state, groups, model, steps, *, device=torch.device("cpu")):
     """Validate fixed AdamW groups and moment shapes; absent gradients are legal."""
     if (type(state) is not dict or set(state) != {"state", "param_groups"}
             or state["param_groups"] != groups or len(groups) != 1):
@@ -502,7 +521,7 @@ def _validate_optimizer(state, groups, model, steps):
         for name in ("exp_avg", "exp_avg_sq"):
             moment = entry[name]
             if (not isinstance(moment, torch.Tensor) or moment.shape != params[index].shape
-                    or moment.dtype != params[index].dtype or moment.device.type != "cpu"
+                    or moment.dtype != params[index].dtype or moment.device != device
                     or not torch.isfinite(moment).all()
                     or (name == "exp_avg_sq" and (moment < 0).any())):
                 raise ValueError("optimizer moment mismatch")
